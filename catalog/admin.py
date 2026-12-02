@@ -1,6 +1,11 @@
 from django.contrib import admin
 
-from .models import Product
+from .models import Product, ProductBuild
+
+
+class ProductBuildInline(admin.TabularInline):
+    model = ProductBuild
+    extra = 0
 
 
 @admin.register(Product)
@@ -11,3 +16,4 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ["title", "short_description", "developer"]
     prepopulated_fields = {"slug": ["title"]}
     readonly_fields = ["download_count", "created_at", "updated_at"]
+    inlines = [ProductBuildInline]

@@ -30,7 +30,7 @@
       <span>
         {% if p.is_published %}<span class="status-paid">{% translate "Опубликован" %}</span>{% else %}<span class="muted">{% translate "Скрыт" %}</span>{% endif %}
         {% if p.is_featured %}<span class="tag">★</span>{% endif %}
-        {% if not p.file %}<span class="tag" title="{% translate 'Файл не загружен' %}">⚠ {% translate "нет файла" %}</span>{% endif %}
+        {% if not p.has_downloads %}<span class="tag" title="{% translate 'Файл не загружен' %}">⚠ {% translate "нет файла" %}</span>{% endif %}
       </span>
       <span class="row-actions">
         <a href="{{ p.get_absolute_url }}" title="{% translate 'Открыть на сайте' %}">↗</a>

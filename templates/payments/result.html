@@ -20,7 +20,7 @@
       <dt>{% translate "Дата" %}</dt><dd>{{ order.created_at|date:"DATETIME_FORMAT" }}</dd>
     </dl>
     <div class="hero-actions">
-      {% if order.status == "paid" and order.product.file %}
+      {% if order.status == "paid" and order.product.has_downloads %}
         <a class="btn" href="{% url 'catalog:download' order.product.slug %}">⬇ {% translate "Скачать" %}</a>
       {% elif order.status != "pending" %}
         <a class="btn" href="{{ order.product.get_absolute_url }}">{% translate "Попробовать снова" %}</a>

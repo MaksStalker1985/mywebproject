@@ -784,3 +784,5 @@ html.lb-open { overflow: hidden; }
   .invoice-paper *, .invoice-bank { color: #000 !important; border-color: #bbb !important; background: transparent !important; }
   .container.page { padding: 0; max-width: none; }
 }
+.field[hidden] { display: none; }
+.btn .btn-size { opacity: .75; font-weight: 400; font-size: .8em; margin-left: 4px; }

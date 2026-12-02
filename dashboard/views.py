@@ -79,7 +79,8 @@ class ProductListView(StaffRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        qs = Product.objects.annotate(sales=Count("orders", filter=Q(orders__status="paid"))).order_by("-created_at")
+        qs = (Product.objects.annotate(sales=Count("orders", filter=Q(orders__status="paid")))
+              .prefetch_related("builds").order_by("-created_at"))
         if q := self.request.GET.get("q", "").strip():
             qs = qs.filter(Q(title__icontains=q) | Q(developer__icontains=q))
         if kind := self.request.GET.get("kind"):
@@ -113,6 +114,7 @@ class ProductFormMixin:
         if form.upload is not None:
             from .uploads import attach_upload
             attach_upload(form.upload, self.object)
+        form.save_builds(self.object)
         if form.cleaned_data.get("screenshots"):
             from core.images import save_image
             start = (self.object.images.aggregate(m=Max("order"))["m"] or 0) + 1

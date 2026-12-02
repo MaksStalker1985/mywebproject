@@ -12,7 +12,7 @@
 
   {% if order.status == "paid" %}
     <p class="msg msg-success no-print">{% translate "Счёт оплачен. Спасибо!" %}
-      {% if order.product.file %}<a href="{% url 'catalog:download' order.product.slug %}">⬇ {% translate "Скачать" %}</a>{% endif %}</p>
+      {% if order.product.has_downloads %}<a href="{% url 'catalog:download' order.product.slug %}">⬇ {% translate "Скачать" %}</a>{% endif %}</p>
   {% elif order.status == "pending" %}
     <p class="msg msg-info no-print">{% if invoice.is_overdue %}{% translate "Срок оплаты счёта истёк, но его ещё можно оплатить. Если оплата уже отправлена — напишите нам." %}{% else %}{% translate "Ожидаем оплату. Доступ к скачиванию откроется, как только деньги поступят — мы сообщим по e-mail." %}{% endif %}</p>
   {% else %}

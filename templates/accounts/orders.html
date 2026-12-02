@@ -21,7 +21,7 @@
       <span class="muted">{{ o.provider|capfirst }}</span>
       <span class="muted">{{ o.created_at|date:"SHORT_DATETIME_FORMAT" }}{% if o.paid_at %}<small>{% translate "оплачен" %} {{ o.paid_at|date:"SHORT_DATETIME_FORMAT" }}</small>{% endif %}</span>
       <span>
-        {% if o.status == "paid" and o.product.file %}<a class="btn btn-sm" href="{% url 'catalog:download' o.product.slug %}">⬇ {% translate "Скачать" %}</a>
+        {% if o.status == "paid" and o.product.has_downloads %}<a class="btn btn-sm" href="{% url 'catalog:download' o.product.slug %}">⬇ {% translate "Скачать" %}</a>
         {% elif o.status == "pending" %}<a class="btn btn-ghost btn-sm" href="{{ o.get_absolute_url }}">{% translate "Проверить" %}</a>
         {% elif o.product.is_published %}<a class="btn btn-ghost btn-sm" href="{{ o.product.get_absolute_url }}">{% translate "Купить снова" %}</a>{% endif %}
       </span>

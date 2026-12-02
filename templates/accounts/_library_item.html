@@ -11,7 +11,7 @@
     <p class="muted small">{% if p.purchased_at %}{% translate "Куплено" %} {{ p.purchased_at|date:"DATE_FORMAT" }}{% else %}{% blocktranslate with role=user_role_label %}Доступно по роли «{{ role }}»{% endblocktranslate %}{% endif %}</p>
   </div>
   <div class="library-actions">
-    {% if p.file %}<a class="btn" href="{% url 'catalog:download' p.slug %}">⬇ {% translate "Скачать" %}</a>
+    {% if p.has_downloads %}<a class="btn" href="{% url 'catalog:download' p.slug %}">⬇ {% translate "Скачать" %}</a>
     {% else %}<span class="btn disabled">{% translate "Файл ещё не загружен" %}</span>{% endif %}
   </div>
 </div>

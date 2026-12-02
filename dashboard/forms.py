@@ -7,7 +7,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import Role
-from catalog.models import Product, Upload
+from catalog.models import Product, ProductBuild, Upload
 from core.images import MultipleImageField
 from core.models import Page
 from forum.models import Category, CategoryAccess, Subforum
@@ -40,22 +40,77 @@ class ProductForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         self.upload = None
+        self.build_uploads = {}
         self.fields["slug"].required = False
         self.fields["file"].help_text = _(
             "Большие файлы загружаются по частям с индикатором прогресса; при обрыве связи загрузка "
-            "продолжится. Можно сохранять форму после того, как загрузка завершится.")
+            "продолжится. Можно сохранять форму после того, как загрузка завершится. "
+            "Для кроссплатформенного продукта сюда можно загрузить общий архив для всех ОС или оставить поле пустым.")
+        self.fields["upload_id"].widget.attrs["data-upload-for"] = "file"
 
-    def clean_upload_id(self):
-        upload_id = self.cleaned_data.get("upload_id")
-        if not upload_id:
-            return None
+        # Отдельные файлы для Windows / Linux / macOS — сразу после основного файла
+        builds = {b.os: b for b in self.instance.builds.all()} if self.instance.pk else {}
+        fields = {}
+        for name, field in self.fields.items():
+            fields[name] = field
+            if name == "file":
+                for os_name, os_label in ProductBuild.OS.choices:
+                    build = builds.get(os_name)
+                    fields[f"build_{os_name}"] = forms.FileField(
+                        label=_("Файл для %(os)s") % {"os": os_label}, required=False,
+                        initial=build.file if build else None,
+                        widget=forms.ClearableFileInput(attrs={"data-os-build": os_name}),
+                        help_text=_("Для кроссплатформенного продукта: установщик или архив под эту ОС."),
+                    )
+                    fields[f"build_{os_name}_upload"] = forms.UUIDField(
+                        required=False, widget=forms.HiddenInput(attrs={"data-upload-for": f"build_{os_name}"}))
+        self.fields = fields
+
+    def _complete_upload(self, upload_id):
         upload = Upload.objects.filter(pk=upload_id, user=self.user).first()
         if upload is None:
             raise forms.ValidationError(_("Загрузка файла не найдена — выберите файл ещё раз."))
         if not upload.is_complete:
             raise forms.ValidationError(_("Файл ещё загружается — дождитесь окончания загрузки."))
-        self.upload = upload
+        return upload
+
+    def clean_upload_id(self):
+        upload_id = self.cleaned_data.get("upload_id")
+        if not upload_id:
+            return None
+        self.upload = self._complete_upload(upload_id)
         return upload_id
+
+    def clean(self):
+        data = super().clean()
+        for os_name in ProductBuild.OS.values:
+            upload_id = data.get(f"build_{os_name}_upload")
+            if upload_id:
+                try:
+                    self.build_uploads[os_name] = self._complete_upload(upload_id)
+                except forms.ValidationError as exc:
+                    self.add_error(f"build_{os_name}", exc)
+        return data
+
+    def save_builds(self, product):
+        """Сохраняет файлы для ОС: загруженный по частям, обычный (без JavaScript) или удаление."""
+        from .uploads import attach_upload
+
+        for os_name in ProductBuild.OS.values:
+            build = ProductBuild.objects.filter(product=product, os=os_name).first() or ProductBuild(
+                product=product, os=os_name)
+            value = self.cleaned_data.get(f"build_{os_name}")
+            if os_name in self.build_uploads:
+                attach_upload(self.build_uploads[os_name], build)
+            elif value:  # обычная отправка файла в форме
+                old = build.file.name if build.file else ""
+                build.file = value
+                build.save()
+                from catalog.models import file_in_use
+                if old and old != build.file.name and not file_in_use(old):
+                    build.file.storage.delete(old)
+            elif value is False and build.pk:  # отмечено «Очистить»
+                build.delete()
 
     def clean_slug(self):
         slug = self.cleaned_data.get("slug") or slugify(self.cleaned_data.get("title", "")) or uuid.uuid4().hex[:8]

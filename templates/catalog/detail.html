@@ -33,7 +33,7 @@
       <dt>{% translate "Тип" %}</dt><dd>{{ product.get_kind_display }}{% if product.genre %} · {{ product.genre }}{% endif %}</dd>
       <dt>{% translate "Разработчик" %}</dt><dd>{{ product.developer|default:"—" }}</dd>
       <dt>{% translate "Версия" %}</dt><dd>{{ product.version }} · {{ product.get_release_stage_display }}</dd>
-      <dt>{% translate "Платформа" %}</dt><dd>{{ product.get_platform_display }}</dd>
+      <dt>{% translate "Платформа" %}</dt><dd>{{ product.get_platform_display }}{% if product.os_builds %} · {% for b in product.os_builds %}{{ b.get_os_display }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</dd>
       {% if product.file_size %}<dt>{% translate "Размер" %}</dt><dd>{{ product.file_size|filesizeformat }}</dd>{% endif %}
       <dt>{% translate "Обновлено" %}</dt><dd>{{ product.updated_at|date:"DATE_FORMAT" }}</dd>
       <dt>{% translate "Скачиваний" %}</dt><dd>{{ product.download_count }}</dd>
@@ -45,11 +45,15 @@
         {% elif has_access %}<span class="tag">{% blocktranslate with role=user_role_label %}Бесплатно по роли «{{ role }}»{% endblocktranslate %}</span>{% endif %}
       {% endif %}
     </p>
-    <div class="hero-actions">
-      {% if not product.file %}
+    <div class="hero-actions" id="downloads">
+      {% if not product.has_downloads %}
         <span class="btn btn-lg disabled">{% translate "Скоро будет доступно" %}</span>
       {% elif has_access %}
-        <a class="btn btn-lg" href="{% url 'catalog:download' product.slug %}">⬇ {% translate "Скачать" %}</a>
+        {% for b in product.os_builds %}
+          <a class="btn btn-lg{% if visitor_os and b.os != visitor_os %} btn-ghost{% endif %}" href="{% url 'catalog:download_os' product.slug b.os %}"
+             {% if b.os == visitor_os %}aria-describedby="your-os"{% endif %}>⬇ {{ b.get_os_display }}{% if b.file_size %} <small class="btn-size">{{ b.file_size|filesizeformat }}</small>{% endif %}</a>
+        {% endfor %}
+        {% if product.file %}<a class="btn btn-lg{% if product.os_builds %} btn-ghost{% endif %}" href="{% url 'catalog:download' product.slug %}">⬇ {% if product.os_builds %}{% translate "Общий архив" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
       {% elif user.is_authenticated %}
         <form method="post" action="{% url 'payments:checkout' product.slug %}" class="inline">
           {% csrf_token %}
@@ -61,6 +65,7 @@
       {% endif %}
       <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
     </div>
+    {% if has_access and visitor_os %}{% for b in product.os_builds %}{% if b.os == visitor_os %}<p class="muted small" id="your-os">{% blocktranslate with os=b.get_os_display %}Выделена версия для вашей системы ({{ os }}).{% endblocktranslate %}</p>{% endif %}{% endfor %}{% endif %}
     {% if not product.is_free and not has_access %}
       {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'refunds' as refunds_url %}
       <p class="muted small buy-note">{% blocktranslate %}Покупая, вы соглашаетесь с <a href="{{ terms_url }}">условиями использования</a>. Вернуть деньги можно в течение 14 дней, если игра или программа ещё не скачана, — подробнее в <a href="{{ refunds_url }}">правилах возврата</a>.{% endblocktranslate %}</p>

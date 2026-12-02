@@ -140,6 +140,65 @@ class Product(models.Model):
         except FileNotFoundError:
             return None
 
+    @property
+    def os_builds(self):
+        """Сборки под отдельные ОС в порядке Windows → Linux → macOS (кеш на время запроса)."""
+        if not hasattr(self, "_os_builds"):
+            order = {os_: i for i, os_ in enumerate(ProductBuild.OS.values)}
+            self._os_builds = sorted((b for b in self.builds.all() if b.file), key=lambda b: order[b.os])
+        return self._os_builds
+
+    @property
+    def has_downloads(self):
+        return bool(self.file) or bool(self.pk and self.os_builds)
+
+    def build_for(self, os_name):
+        return next((b for b in self.os_builds if b.os == os_name), None)
+
+
+class ProductBuild(models.Model):
+    """Отдельный установочный файл для конкретной ОС (кроссплатформенные игры и программы)."""
+
+    class OS(models.TextChoices):
+        WINDOWS = "windows", "Windows"
+        LINUX = "linux", "Linux"
+        MACOS = "macos", "macOS"
+
+    product = models.ForeignKey(Product, verbose_name=_("продукт"), on_delete=models.CASCADE, related_name="builds")
+    os = models.CharField(_("ОС"), max_length=10, choices=OS.choices)
+    file = models.FileField(_("файл"), upload_to="downloads/")
+    updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["product", "os"], name="unique_build_per_os")]
+        verbose_name = _("сборка для ОС")
+        verbose_name_plural = _("сборки для ОС")
+
+    def __str__(self):
+        return f"{self.product} — {self.get_os_display()}"
+
+    @property
+    def file_size(self):
+        try:
+            return self.file.size if self.file else None
+        except FileNotFoundError:
+            return None
+
+    @property
+    def filename(self):
+        return self.file.name.rsplit("/", 1)[-1] if self.file else ""
+
+
+def file_in_use(name):
+    """Используется ли файл каким-либо продуктом или сборкой (файлы могут совпадать после копирования)."""
+    return Product.objects.filter(file=name).exists() or ProductBuild.objects.filter(file=name).exists()
+
+
+@receiver(post_delete, sender=ProductBuild)
+def _delete_build_file(sender, instance, **kwargs):
+    if instance.file and not file_in_use(instance.file.name):
+        instance.file.storage.delete(instance.file.name)
+
 
 class Upload(models.Model):
     """Загрузка большого файла по частям (панель управления): файл собирается в

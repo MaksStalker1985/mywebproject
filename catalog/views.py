@@ -58,7 +58,7 @@ def product_list(request, kind=None):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product, slug=slug)
+    product = get_object_or_404(Product.objects.prefetch_related("builds"), slug=slug)
     if not product.is_visible_to(request.user):
         raise Http404
     related = Product.objects.filter(is_published=True, kind=product.kind).exclude(pk=product.pk)[:3]
@@ -70,6 +70,7 @@ def product_detail(request, slug):
             "related": related,
             "has_access": product.is_available_to(request.user),
             "purchased": product.is_purchased_by(request.user),
+            "visitor_os": visitor_os(request),
             "invoices_enabled": not product.is_free and InvoiceSettings.accepting(),
         },
     )
@@ -92,27 +93,63 @@ def _count_download(request, product):
         Product.objects.filter(pk=product.pk).update(download_count=F("download_count") + 1)
 
 
-def product_download(request, slug):
+def visitor_os(request):
+    """ОС посетителя по User-Agent: windows / macos / linux или None (телефоны и неизвестные)."""
+    ua = request.headers.get("User-Agent", "")
+    if "Android" in ua or "iPhone" in ua or "iPad" in ua:
+        return None
+    if "Windows" in ua:
+        return "windows"
+    if "Macintosh" in ua or "Mac OS X" in ua:
+        return "macos"
+    if "Linux" in ua or "X11" in ua:
+        return "linux"
+    return None
+
+
+def product_download(request, slug, os_name=None):
+    """Скачивание основного файла или сборки для конкретной ОС (/download/windows/ и т.п.).
+    Без указания ОС у продукта только со сборками под ОС отдаётся сборка под систему посетителя."""
     product = get_object_or_404(Product, slug=slug)
     if not product.is_visible_to(request.user):
         raise Http404
-    if not product.file:
+    if os_name is not None:
+        build = product.build_for(os_name)
+        if build is None:
+            raise Http404
+        fieldfile = build.file
+    elif product.file:
+        fieldfile = product.file
+    elif product.os_builds:
+        build = product.build_for(visitor_os(request))
+        if build is None and len(product.os_builds) == 1:
+            build = product.os_builds[0]
+        if build is None:
+            if product.is_available_to(request.user):
+                messages.info(request, _("Выберите версию для вашей операционной системы."))
+            return redirect(product.get_absolute_url() + "#downloads")
+        fieldfile = build.file
+    else:
         raise Http404
     if not product.is_available_to(request.user):
         messages.info(request, _("Этот продукт платный. Купите его, чтобы скачать."))
         return redirect(product)
-    filename = product.file.name.rsplit("/", 1)[-1]
+    return _serve_file(request, product, fieldfile)
+
+
+def _serve_file(request, product, fieldfile):
+    filename = fieldfile.name.rsplit("/", 1)[-1]
     if settings.DOWNLOADS_ACCEL_PREFIX:
         # Продакшен: права проверены здесь, сам файл отдаёт nginx из internal-локации
-        if not product.file.storage.exists(product.file.name):
+        if not fieldfile.storage.exists(fieldfile.name):
             raise Http404
         _count_download(request, product)
         response = HttpResponse(content_type="application/octet-stream")
-        response["X-Accel-Redirect"] = settings.DOWNLOADS_ACCEL_PREFIX.rstrip("/") + "/" + quote(product.file.name)
+        response["X-Accel-Redirect"] = settings.DOWNLOADS_ACCEL_PREFIX.rstrip("/") + "/" + quote(fieldfile.name)
         response["Content-Disposition"] = content_disposition_header(True, filename)
         return response
     try:
-        handle = product.file.open("rb")
+        handle = fieldfile.open("rb")
     except FileNotFoundError:
         raise Http404
     _count_download(request, product)

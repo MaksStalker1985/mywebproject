@@ -2316,3 +2316,40 @@ msgstr "Currency"
 
 msgid "0 — бесплатно. Валюта задаётся в Панели → Заказы → Валюта."
 msgstr "0 means free. The currency is set in Dashboard → Orders → Currency."
+
+msgid "Общий архив"
+msgstr "All-OS archive"
+
+#, python-format
+msgid "Выделена версия для вашей системы (%(os)s)."
+msgstr "The version for your system (%(os)s) is highlighted."
+
+msgid "ОС"
+msgstr "OS"
+
+msgid "сборка для ОС"
+msgstr "OS build"
+
+msgid "сборки для ОС"
+msgstr "OS builds"
+
+msgid "Выберите версию для вашей операционной системы."
+msgstr "Choose the version for your operating system."
+
+msgid ""
+"Большие файлы загружаются по частям с индикатором прогресса; при обрыве "
+"связи загрузка продолжится. Можно сохранять форму после того, как загрузка "
+"завершится. Для кроссплатформенного продукта сюда можно загрузить общий "
+"архив для всех ОС или оставить поле пустым."
+msgstr ""
+"Large files are uploaded in parts with a progress bar; if the connection "
+"drops, the upload resumes. You can save the form once the upload has "
+"finished. For a cross-platform product you can upload a common archive for "
+"all OSes here or leave this field empty."
+
+#, python-format
+msgid "Файл для %(os)s"
+msgstr "File for %(os)s"
+
+msgid "Для кроссплатформенного продукта: установщик или архив под эту ОС."
+msgstr "For a cross-platform product: installer or archive for this OS."

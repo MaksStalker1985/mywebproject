@@ -120,18 +120,23 @@ class UploadChunkView(StaffRequiredMixin, View):
         return JsonResponse({"received": upload.received, "size": upload.size, "complete": upload.is_complete})
 
 
-def attach_upload(upload, product):
-    """Переносит собранный файл в downloads/ (на том же диске — мгновенно) и привязывает к продукту.
-    Старый файл продукта удаляется, если им больше никто не пользуется."""
+def attach_upload(upload, obj):
+    """Переносит собранный файл в downloads/ (на том же диске — мгновенно) и привязывает к продукту
+    или сборке для ОС (поле file). Старый файл удаляется, если им больше никто не пользуется."""
+    from catalog.models import file_in_use
+
     name = default_storage.get_available_name(f"downloads/{upload.filename}")
     target = os.path.join(settings.MEDIA_ROOT, name)
     os.makedirs(os.path.dirname(target), exist_ok=True)
     os.replace(upload.temp_path, target)
     os.chmod(target, 0o640)
-    old = product.file.name if product.file else ""
-    product.file.name = name
-    product.save(update_fields=["file"])
+    old = obj.file.name if obj.file else ""
+    obj.file.name = name
+    if obj.pk:
+        obj.save(update_fields=["file"])
+    else:
+        obj.save()
     upload.delete()
-    if old and old != name and not type(product).objects.filter(file=old).exists():
+    if old and old != name and not file_in_use(old):
         default_storage.delete(old)
     return name
