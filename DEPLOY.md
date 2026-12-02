@@ -83,7 +83,7 @@
       `/etc/techvault/techvault.env`:
       ```
       PAYMENTS_PROVIDER=paddle
-      PAYMENTS_CURRENCY=USD
+      PAYMENTS_CURRENCY=USD        # начальная валюта; дальше меняется в Панели → Заказы → Валюта
       PADDLE_SANDBOX=1            # 0 — боевой режим
       PADDLE_API_KEY=pdl_sdbx_apikey_…
       PADDLE_CLIENT_TOKEN=test_…
@@ -182,7 +182,7 @@ sudo DOMAIN=example.com LETSENCRYPT_EMAIL=you@example.com bash /var/www/django-s
 
    Чтобы письма не попадали в спам, настройте у домена SPF, DKIM и DMARC по инструкции почтового сервиса.
 
-3. **Платежи** — в том же файле: `PAYMENTS_PROVIDER` (`paddle` или `stripe`), `PAYMENTS_CURRENCY` и ключи.
+3. **Платежи** — в том же файле: `PAYMENTS_PROVIDER` (`paddle` или `stripe`), `PAYMENTS_CURRENCY` (начальная валюта — потом её меняют в Панели → Заказы → 💱 Валюта) и ключи. Счета через Payoneer включаются в Панели → Заказы → 🧾 Счета и Payoneer.
    Адреса для кабинета платёжной системы:
    - Paddle: Default payment link `https://example.com/payments/paddle/pay/`,
      уведомления `https://example.com/payments/webhook/paddle/`;

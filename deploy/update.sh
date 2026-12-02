@@ -36,6 +36,15 @@ else
     rm -f /etc/nginx/conf.d/techvault-files.conf
 fi
 
+# Старые конфигурации открывали всю папку media и не знали /protected-media/ — исправляем автоматически
+echo "==> nginx: закрытая папка media и скачивание через X-Accel"
+mapfile -t NGX_FILES < <(grep -lE "location[[:space:]]+/media/[[:space:]]*\{" /etc/nginx/sites-enabled/* 2>/dev/null || true)
+if (( ${#NGX_FILES[@]} )); then
+    if python3 "$APP_DIR/deploy/fix_nginx_media.py" "${NGX_FILES[@]}"; then
+        systemctl reload nginx
+    fi
+fi
+
 # Проверка конфигурации nginx: скачивание через X-Accel и закрытая папка media
 NGX=$(nginx -T 2>/dev/null || true)
 if ! grep -q "location /protected-media/" <<<"$NGX"; then

@@ -5,7 +5,10 @@
 {% block dash %}
 <div class="section-head">
   <h1>{% translate "Заказы" %}</h1>
-  <a class="btn btn-ghost" href="{% url 'dashboard:invoice_settings' %}">🧾 {% translate "Счета и Payoneer" %}</a>
+  <span class="hero-actions">
+    <a class="btn btn-ghost" href="{% url 'dashboard:currency' %}">💱 {% translate "Валюта" %}</a>
+    <a class="btn btn-ghost" href="{% url 'dashboard:invoice_settings' %}">🧾 {% translate "Счета и Payoneer" %}</a>
+  </span>
 </div>
 <div class="tabs">
   <a href="?" {% if not request.GET.status and not request.GET.provider %}class="active"{% endif %}>{% translate "Все" %}</a>

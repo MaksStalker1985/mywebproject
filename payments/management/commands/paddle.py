@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.urls import reverse
 
+from payments.models import current_currency
 from payments.providers import PaddleError, PaddleProvider, paddle_config_problems
 
 
@@ -35,7 +36,7 @@ class Command(BaseCommand):
         self.stdout.write(f"  Режим                {mode}")
         self.stdout.write(f"  Платёжная система    {settings.PAYMENTS_PROVIDER}"
                           + ("" if settings.PAYMENTS_PROVIDER == "paddle" else "  ← укажите PAYMENTS_PROVIDER=paddle"))
-        self.stdout.write(f"  Валюта               {settings.PAYMENTS_CURRENCY}")
+        self.stdout.write(f"  Валюта               {current_currency()}")
         problems = paddle_config_problems()
         for p in problems:
             self.stdout.write(self.style.WARNING(f"  ! {p}"))

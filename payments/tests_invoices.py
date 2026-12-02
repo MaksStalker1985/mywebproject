@@ -10,7 +10,9 @@ from django.urls import reverse
 
 from catalog.models import Product
 
-from .models import Invoice, InvoiceSettings, Order
+from django.core.cache import cache
+
+from .models import Invoice, InvoiceSettings, Order, PaymentSettings
 
 MEDIA = tempfile.mkdtemp()
 
@@ -141,3 +143,37 @@ class InvoiceTests(TestCase):
                                "seller_email": "office@example.com", "payoneer_email": "pay@example.com",
                                "due_days": 10})
         self.assertEqual(InvoiceSettings.load().payoneer_email, "pay@example.com")
+
+    def test_bank_details_match_invoice_currency(self):
+        InvoiceSettings.objects.filter(pk=1).update(bank_details_usd="USD ACCOUNT 111", bank_details_eur="EUR IBAN 222")
+        self._request()
+        page = self.client.get(reverse("payments:invoice", args=[Order.objects.get().pk]))
+        self.assertContains(page, "USD ACCOUNT 111")
+        self.assertNotContains(page, "EUR IBAN 222")
+        self.assertNotContains(page, "IBAN: DE00")  # общие реквизиты не нужны, есть USD
+
+
+@override_settings(PAYMENTS_CURRENCY="UAH")
+class CurrencySettingsTests(TestCase):
+    def setUp(self):
+        self.addCleanup(cache.clear)
+        self.staff = User.objects.create_user("staff", "s@example.com", "S3cure-pass!", is_staff=True)
+        self.user = User.objects.create_user("u", "u@example.com", "S3cure-pass!")
+        self.product = Product.objects.create(kind="software", slug="p", title="P", short_description="s",
+                                              description="d", price=Decimal("100"), is_published=True)
+
+    def test_default_comes_from_env(self):
+        self.assertEqual(self.product.currency, "UAH")
+
+    def test_admin_changes_currency(self):
+        url = reverse("dashboard:currency")
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {"currency": "EUR"})
+        self.assertEqual(PaymentSettings.load().currency, "EUR")
+        self.assertEqual(Product.objects.get(pk=self.product.pk).currency, "EUR")
+        self.assertContains(self.client.get(self.product.get_absolute_url()), "100 EUR")
+        self.client.post(url, {"currency": "XXX"})
+        self.assertEqual(PaymentSettings.load().currency, "EUR")

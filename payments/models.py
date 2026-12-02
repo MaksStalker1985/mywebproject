@@ -1,8 +1,63 @@
 from django.conf import settings
+from django.core.cache import cache
+from django.core.signals import setting_changed
+from django.dispatch import receiver
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+
+CURRENCY_CHOICES = [
+    ("USD", "USD — US dollar"),
+    ("EUR", "EUR — Euro"),
+    ("UAH", "UAH — Українська гривня"),
+    ("GBP", "GBP — Pound sterling"),
+    ("PLN", "PLN — Polski złoty"),
+]
+_CURRENCY_CACHE_KEY = "payments:currency"
+
+
+class PaymentSettings(models.Model):
+    """Валюта цен сайта. Одна запись, правится в Панели. Пока записи нет — берётся PAYMENTS_CURRENCY."""
+
+    currency = models.CharField(
+        _("валюта цен"), max_length=3, choices=CURRENCY_CHOICES,
+        help_text=_("В этой валюте показываются цены и создаются новые заказы и счета. Цены продуктов не "
+                    "пересчитываются: после смены валюты проверьте их в разделе «Игры и ПО». "
+                    "Уже созданные заказы остаются в своей валюте."),
+    )
+
+    class Meta:
+        verbose_name = _("валюта сайта")
+        verbose_name_plural = _("валюта сайта")
+
+    def __str__(self):
+        return self.currency
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+        cache.delete(_CURRENCY_CACHE_KEY)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first() or cls(pk=1, currency=settings.PAYMENTS_CURRENCY)
+
+
+@receiver(setting_changed)
+def _reset_currency_cache(setting, **kwargs):
+    if setting == "PAYMENTS_CURRENCY":
+        cache.delete(_CURRENCY_CACHE_KEY)
+
+
+def current_currency():
+    """Валюта цен. Кешируется на минуту: у каждого процесса gunicorn свой кеш, если нет Redis."""
+    value = cache.get(_CURRENCY_CACHE_KEY)
+    if value is None:
+        value = PaymentSettings.load().currency
+        cache.set(_CURRENCY_CACHE_KEY, value, 60)
+    return value
 
 
 class Order(models.Model):
@@ -94,10 +149,18 @@ class InvoiceSettings(models.Model):
         _("e-mail аккаунта Payoneer"), blank=True,
         help_text=_("Клиент с аккаунтом Payoneer может перевести деньги на этот адрес."),
     )
+    bank_details_usd = models.TextField(
+        _("реквизиты для оплаты в USD"), blank=True,
+        help_text=_("Payoneer → Receive → Receiving accounts → USD: банк, получатель, routing (ABA), номер счёта, "
+                    "SWIFT. Каждая строка печатается отдельно."),
+    )
+    bank_details_eur = models.TextField(
+        _("реквизиты для оплаты в EUR"), blank=True,
+        help_text=_("Payoneer → Receive → Receiving accounts → EUR: банк, получатель, IBAN, BIC."),
+    )
     bank_details = models.TextField(
-        _("банковские реквизиты Payoneer"), blank=True,
-        help_text=_("Реквизиты счёта для приёма платежей из Payoneer → Receive → Receiving accounts: "
-                    "банк, получатель, номер счёта / IBAN, SWIFT или routing number. Каждая строка печатается отдельно."),
+        _("реквизиты для других валют"), blank=True,
+        help_text=_("Показываются в счетах в других валютах (UAH, GBP, PLN…)."),
     )
     due_days = models.PositiveSmallIntegerField(_("срок оплаты, дней"), default=14)
     footer = models.TextField(_("примечание в счёте"), blank=True)
@@ -115,13 +178,17 @@ class InvoiceSettings(models.Model):
         return obj
 
     @classmethod
-    def accepting(cls):
+    def accepting(cls, currency=None):
         obj = cls.objects.filter(pk=1).first()
-        return bool(obj and obj.enabled and obj.can_pay)
+        return bool(obj and obj.enabled and obj.can_pay(currency or current_currency()))
 
-    @property
-    def can_pay(self):
-        return bool(self.payoneer_email or self.bank_details.strip())
+    def bank_details_for(self, currency):
+        """Реквизиты в валюте счёта: деньги приходят без конвертации."""
+        specific = {"USD": self.bank_details_usd, "EUR": self.bank_details_eur}.get(currency, "")
+        return (specific or self.bank_details).strip()
+
+    def can_pay(self, currency):
+        return bool(self.payoneer_email or self.bank_details_for(currency))
 
 
 class Invoice(models.Model):

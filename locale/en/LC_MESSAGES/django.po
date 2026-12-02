@@ -2249,3 +2249,70 @@ msgstr ""
 "Hello!\n"
 "\n"
 "Payment for invoice %(number)s has been received, thank you! “%(product)s” is now available for download:"
+
+msgid "валюта цен"
+msgstr "price currency"
+
+msgid ""
+"В этой валюте показываются цены и создаются новые заказы и счета. Цены "
+"продуктов не пересчитываются: после смены валюты проверьте их в разделе "
+"«Игры и ПО». Уже созданные заказы остаются в своей валюте."
+msgstr ""
+"Prices are shown, and new orders and invoices are created, in this currency."
+" Product prices are not converted: after changing the currency, check them "
+"under “Games & Software”. Existing orders keep their currency."
+
+msgid "валюта сайта"
+msgstr "site currency"
+
+msgid "реквизиты для оплаты в USD"
+msgstr "details for payment in USD"
+
+msgid ""
+"Payoneer → Receive → Receiving accounts → USD: банк, получатель, routing "
+"(ABA), номер счёта, SWIFT. Каждая строка печатается отдельно."
+msgstr ""
+"Payoneer → Receive → Receiving accounts → USD: bank, beneficiary, routing "
+"(ABA), account number, SWIFT. Each line is printed separately."
+
+msgid "реквизиты для оплаты в EUR"
+msgstr "details for payment in EUR"
+
+msgid ""
+"Payoneer → Receive → Receiving accounts → EUR: банк, получатель, IBAN, BIC."
+msgstr ""
+"Payoneer → Receive → Receiving accounts → EUR: bank, beneficiary, IBAN, BIC."
+
+msgid "реквизиты для других валют"
+msgstr "details for other currencies"
+
+msgid "Показываются в счетах в других валютах (UAH, GBP, PLN…)."
+msgstr "Shown on invoices in other currencies (UAH, GBP, PLN…)."
+
+msgid "Валюта цен"
+msgstr "Price currency"
+
+#, python-format
+msgid ""
+"Валюта изменена: %(old)s → %(new)s. Проверьте цены продуктов — числа "
+"остались прежними."
+msgstr ""
+"Currency changed: %(old)s → %(new)s. Check product prices — the numbers "
+"stayed the same."
+
+msgid "Сохранено."
+msgstr "Saved."
+
+#, python-format
+msgid "Или банковским переводом в %(currency)s по реквизитам:"
+msgstr "Or by bank transfer in %(currency)s using these details:"
+
+#, python-format
+msgid "Банковским переводом в %(currency)s по реквизитам:"
+msgstr "By bank transfer in %(currency)s using these details:"
+
+msgid "Валюта"
+msgstr "Currency"
+
+msgid "0 — бесплатно. Валюта задаётся в Панели → Заказы → Валюта."
+msgstr "0 means free. The currency is set in Dashboard → Orders → Currency."

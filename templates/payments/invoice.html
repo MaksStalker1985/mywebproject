@@ -23,7 +23,7 @@
     <header class="invoice-head">
       <div>
         <h1>{% translate "Счёт" %} <span class="invoice-no">{{ invoice.number }}</span></h1>
-        <p class="invoice-sub">Invoice</p>
+        {% get_current_language as LANG %}{% if LANG != "en" %}<p class="invoice-sub">Invoice</p>{% endif %}
       </div>
       <dl class="invoice-meta">
         <dt>{% translate "Дата" %}</dt><dd>{{ order.created_at|date:"DATE_FORMAT" }}</dd>
@@ -67,9 +67,9 @@
         <p><a class="btn no-print" href="{{ invoice.payoneer_link }}" target="_blank" rel="noopener">💳 {% translate "Оплатить через Payoneer" %}</a>
           <span class="print-only">{{ invoice.payoneer_link }}</span></p>
       {% endif %}
-      {% if seller.bank_details %}
-        <p>{% if invoice.payoneer_link %}{% translate "Или банковским переводом по реквизитам:" %}{% else %}{% translate "Банковским переводом по реквизитам:" %}{% endif %}</p>
-        <pre class="invoice-bank">{{ seller.bank_details }}</pre>
+      {% if bank_details %}
+        <p>{% if invoice.payoneer_link %}{% blocktranslate with currency=order.currency %}Или банковским переводом в {{ currency }} по реквизитам:{% endblocktranslate %}{% else %}{% blocktranslate with currency=order.currency %}Банковским переводом в {{ currency }} по реквизитам:{% endblocktranslate %}{% endif %}</p>
+        <pre class="invoice-bank">{{ bank_details }}</pre>
       {% endif %}
       {% if seller.payoneer_email %}
         <p>{% blocktranslate with email=seller.payoneer_email %}С аккаунта Payoneer — переводом на {{ email }}.{% endblocktranslate %}</p>

@@ -18,8 +18,8 @@ from catalog.models import Product, ProductImage
 from core.models import ContactMessage, Page
 from forum.models import Category, Subforum, Topic
 from payments import invoices
-from payments.forms import InvoicePaymentForm, InvoiceSettingsForm
-from payments.models import InvoiceSettings, Order
+from payments.forms import InvoicePaymentForm, InvoiceSettingsForm, PaymentSettingsForm
+from payments.models import InvoiceSettings, Order, PaymentSettings, current_currency
 
 from accounts.models import Role
 
@@ -58,10 +58,11 @@ class IndexView(StaffRequiredMixin, TemplateView):
                 "software": Product.objects.filter(kind=Product.Kind.SOFTWARE).count(),
                 "users": User.objects.count(),
                 "sales": paid.count(),
-                "revenue": paid.aggregate(s=Sum("amount"))["s"] or 0,
+                # После смены валюты в базе есть заказы в разных валютах — выручка по каждой отдельно
+                "revenue": list(paid.values("currency").annotate(total=Sum("amount")).order_by("-total")),
                 "new_messages": ContactMessage.objects.filter(is_processed=False).count(),
                 "downloads": Product.objects.aggregate(s=Sum("download_count"))["s"] or 0,
-                "currency": settings.PAYMENTS_CURRENCY,
+                "currency": current_currency(),
             },
             top_products=Product.objects.annotate(sales=Count("orders", filter=Q(orders__status="paid")))
             .order_by("-sales", "-download_count")[:5],
@@ -502,6 +503,29 @@ class OrderInvoiceView(StaffRequiredMixin, View):
             order.mark(Order.Status.CANCELLED)
             messages.info(request, _("Счёт %(number)s отменён.") % {"number": invoice.number})
         return redirect(back)
+
+
+class CurrencySettingsView(StaffRequiredMixin, UpdateView):
+    form_class = PaymentSettingsForm
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:currency")
+
+    def get_object(self, queryset=None):
+        return PaymentSettings.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Валюта цен"), back_url=reverse("dashboard:orders"), **kwargs)
+
+    def form_valid(self, form):
+        old = PaymentSettings.load().currency
+        response = super().form_valid(form)
+        new = self.object.currency
+        if old != new:
+            messages.success(self.request, _("Валюта изменена: %(old)s → %(new)s. Проверьте цены продуктов — "
+                                             "числа остались прежними.") % {"old": old, "new": new})
+        else:
+            messages.success(self.request, _("Сохранено."))
+        return response
 
 
 class InvoiceSettingsView(StaffRequiredMixin, UpdateView):

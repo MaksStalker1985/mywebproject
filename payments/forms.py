@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .models import Invoice, InvoiceSettings
+from .models import Invoice, InvoiceSettings, PaymentSettings
 
 
 class InvoiceRequestForm(forms.ModelForm):
@@ -26,19 +26,29 @@ class InvoiceSettingsForm(forms.ModelForm):
     class Meta:
         model = InvoiceSettings
         fields = ["enabled", "seller_name", "seller_address", "seller_tax_id", "seller_email",
-                  "payoneer_email", "bank_details", "due_days", "footer"]
+                  "payoneer_email", "bank_details_usd", "bank_details_eur", "bank_details", "due_days", "footer"]
         widgets = {
             "seller_address": forms.Textarea(attrs={"rows": 2}),
-            "bank_details": forms.Textarea(attrs={"rows": 7}),
+            "bank_details_usd": forms.Textarea(attrs={"rows": 7}),
+            "bank_details_eur": forms.Textarea(attrs={"rows": 6}),
+            "bank_details": forms.Textarea(attrs={"rows": 4}),
             "footer": forms.Textarea(attrs={"rows": 3}),
         }
 
     def clean(self):
         data = super().clean()
-        if data.get("enabled") and not (data.get("payoneer_email") or (data.get("bank_details") or "").strip()):
+        if data.get("enabled") and not (
+                data.get("payoneer_email")
+                or any((data.get(f) or "").strip() for f in ("bank_details_usd", "bank_details_eur", "bank_details"))):
             raise forms.ValidationError(
                 _("Чтобы включить счета, укажите e-mail Payoneer или банковские реквизиты Payoneer."))
         return data
+
+
+class PaymentSettingsForm(forms.ModelForm):
+    class Meta:
+        model = PaymentSettings
+        fields = ["currency"]
 
 
 class InvoicePaymentForm(forms.ModelForm):

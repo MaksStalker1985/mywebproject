@@ -76,7 +76,7 @@ def invoice_request(request, slug):
     if product.is_free or product.is_available_to(request.user):
         return redirect(product)
     seller = InvoiceSettings.load()
-    if not (seller.enabled and seller.can_pay):
+    if not (seller.enabled and seller.can_pay(product.currency)):
         raise Http404
     existing = (Order.objects.filter(user=request.user, product=product, provider="invoice",
                                      status=Order.Status.PENDING, invoice__isnull=False).first())
@@ -119,8 +119,10 @@ def _invoice_order(request, pk):
 def invoice_detail(request, pk):
     """Счёт для печати / сохранения в PDF."""
     order = _invoice_order(request, pk)
+    seller = InvoiceSettings.load()
     return render(request, "payments/invoice.html", {
-        "order": order, "invoice": order.invoice, "seller": InvoiceSettings.load(),
+        "order": order, "invoice": order.invoice, "seller": seller,
+        "bank_details": seller.bank_details_for(order.currency),
     })
 
 

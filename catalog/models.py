@@ -72,7 +72,7 @@ class Product(models.Model):
     price = models.DecimalField(
         _("цена"), max_digits=10, decimal_places=2, default=Decimal("0"),
         validators=[MinValueValidator(Decimal("0"))],
-        help_text=_("0 — бесплатно. Валюта задаётся в настройках (PAYMENTS_CURRENCY)."),
+        help_text=_("0 — бесплатно. Валюта задаётся в Панели → Заказы → Валюта."),
     )
     download_count = models.PositiveIntegerField(_("скачиваний"), default=0)
     is_featured = models.BooleanField(_("на главной"), default=False)
@@ -103,7 +103,9 @@ class Product(models.Model):
 
     @property
     def currency(self):
-        return settings.PAYMENTS_CURRENCY
+        from payments.models import current_currency  # payments зависит от catalog
+
+        return current_currency()
 
     def is_available_to(self, user):
         """Может ли пользователь скачать продукт: бесплатный, куплен, или у его группы есть право
