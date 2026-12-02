@@ -280,3 +280,29 @@ def get_provider(name=None):
         return PROVIDERS[name]()
     except KeyError:
         raise ImproperlyConfigured(f"Неизвестная платёжная система: {name}")
+
+
+def card_provider_problems():
+    """Что мешает принимать карты (пустой список — платёжная система настроена)."""
+    name = settings.PAYMENTS_PROVIDER
+    if name == "paddle":
+        return paddle_config_problems()
+    if name in {"invoice", ""}:
+        return ["PAYMENTS_PROVIDER не указывает на платёжную систему для карт (paddle или stripe)"]
+    try:
+        get_provider(name)
+    except Exception as exc:
+        return [str(exc)]
+    return []
+
+
+def card_checkout_available():
+    """Можно ли сейчас оплатить картой: способ включён в Панели и платёжная система настроена.
+    Если нет — в окне оплаты остаются только счета (если они включены)."""
+    from .models import PaymentSettings
+
+    if not PaymentSettings.load().card_enabled or settings.PAYMENTS_PROVIDER == "invoice":
+        return False
+    if settings.PAYMENTS_PROVIDER == "paddle":
+        return bool(settings.PADDLE_API_KEY and settings.PADDLE_CLIENT_TOKEN)
+    return not card_provider_problems()

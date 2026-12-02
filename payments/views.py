@@ -20,7 +20,7 @@ from accounts import roles
 from . import invoices
 from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
-from .providers import PaddleProvider, StripeProvider, get_provider
+from .providers import PaddleProvider, StripeProvider, card_checkout_available, get_provider
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +32,13 @@ def checkout(request, slug):
     if product.is_free or product.is_available_to(request.user):
         return redirect(product)
 
+    if not card_checkout_available():
+        # Оплата картой не настроена (например, нет ключей Paddle) — предлагаем счёт, а не ошибку 500
+        log.error("Оплата картой недоступна: PAYMENTS_PROVIDER=%s не настроен", settings.PAYMENTS_PROVIDER)
+        if InvoiceSettings.accepting():
+            return redirect("payments:invoice_request", product.slug)
+        messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))
+        return redirect(product)
     provider = get_provider()
     order = Order.objects.create(
         user=request.user,

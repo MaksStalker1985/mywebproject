@@ -19,7 +19,8 @@ _CURRENCY_CACHE_KEY = "payments:currency"
 
 
 class PaymentSettings(models.Model):
-    """Валюта цен сайта. Одна запись, правится в Панели. Пока записи нет — берётся PAYMENTS_CURRENCY."""
+    """Валюта цен и включённые способы оплаты. Одна запись, правится в Панели → Заказы → Способы оплаты.
+    Пока записи нет — валюта берётся из PAYMENTS_CURRENCY, оплата картой включена."""
 
     currency = models.CharField(
         _("валюта цен"), max_length=3, choices=CURRENCY_CHOICES,
@@ -28,9 +29,14 @@ class PaymentSettings(models.Model):
                     "Уже созданные заказы остаются в своей валюте."),
     )
 
+    card_enabled = models.BooleanField(
+        _("оплата картой"), default=True,
+        help_text=_("Платёжная система (Paddle или Stripe) должна быть настроена на сервере."),
+    )
+
     class Meta:
-        verbose_name = _("валюта сайта")
-        verbose_name_plural = _("валюта сайта")
+        verbose_name = _("настройки оплаты")
+        verbose_name_plural = _("настройки оплаты")
 
     def __str__(self):
         return self.currency

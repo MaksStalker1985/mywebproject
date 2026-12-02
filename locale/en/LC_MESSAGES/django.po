@@ -2353,3 +2353,115 @@ msgstr "File for %(os)s"
 
 msgid "Для кроссплатформенного продукта: установщик или архив под эту ОС."
 msgstr "For a cross-platform product: installer or archive for this OS."
+
+msgid "оплата картой"
+msgstr "card payment"
+
+msgid ""
+"Платёжная система (Paddle или Stripe) должна быть настроена на сервере."
+msgstr ""
+"The payment system (Paddle or Stripe) must be configured on the server."
+
+msgid "настройки оплаты"
+msgstr "payment settings"
+
+msgid "Оплата по счёту (инвойс)"
+msgstr "Payment by invoice"
+
+msgid ""
+"Реквизиты продавца и банковские реквизиты — на странице «Счета и Payoneer»."
+msgstr ""
+"Seller details and bank details are on the “Invoices and Payoneer” page."
+
+msgid "Оплата банковской картой"
+msgstr "Bank card payment"
+
+#, python-format
+msgid ""
+"Нет реквизитов для оплаты в %(currency)s. Заполните их на странице «Счета и "
+"Payoneer»."
+msgstr ""
+"There are no details for payment in %(currency)s. Fill them in on the "
+"“Invoices and Payoneer” page."
+
+msgid "Оплата временно недоступна. Напишите нам — мы поможем с покупкой."
+msgstr ""
+"Payment is temporarily unavailable. Write to us and we will help you with "
+"the purchase."
+
+msgid "Все способы оплаты выключены — купить платные продукты сейчас нельзя."
+msgstr ""
+"All payment methods are disabled — paid products cannot be purchased right "
+"now."
+
+msgid "Способы оплаты и валюта"
+msgstr "Payment methods and currency"
+
+msgid "Покупка временно недоступна"
+msgstr "Purchase temporarily unavailable"
+
+msgid "Способ оплаты"
+msgstr "Payment method"
+
+msgid "Банковская карта"
+msgstr "Bank card"
+
+msgid ""
+"Visa, Mastercard, Apple Pay, Google Pay. Доступ к скачиванию — сразу после "
+"оплаты."
+msgstr ""
+"Visa, Mastercard, Apple Pay, Google Pay. Download access right after "
+"payment."
+
+msgid "Счёт (инвойс)"
+msgstr "Invoice"
+
+msgid ""
+"Для компаний и частных лиц: оплата банковским переводом или через Payoneer. "
+"Доступ — после поступления оплаты."
+msgstr ""
+"For companies and individuals: payment by bank transfer or via Payoneer. "
+"Access after the payment arrives."
+
+#, python-format
+msgid "Оплатить %(price)s %(currency)s"
+msgstr "Pay %(price)s %(currency)s"
+
+msgid "Способы оплаты"
+msgstr "Payment methods"
+
+msgid ""
+"Покупатель нажимает «Оплатить» и выбирает один из включённых и настроенных "
+"способов."
+msgstr ""
+"The customer clicks “Pay” and chooses one of the enabled and configured "
+"methods."
+
+msgid "Не настроено — покупатели не увидят этот способ:"
+msgstr "Not configured — customers will not see this method:"
+
+msgid ""
+"Добавьте ключи в файл на сервере и выполните: sudo systemctl restart django-"
+"site. Проверка: sudo techvault-manage paddle check"
+msgstr ""
+"Add the keys to the file on the server and run: sudo systemctl restart "
+"django-site. Check: sudo techvault-manage paddle check"
+
+msgid "Платёжная система настроена."
+msgstr "The payment system is configured."
+
+#, python-format
+msgid ""
+"Платёжная система: %(provider)s. Ключи хранятся на сервере в "
+"/etc/techvault/techvault.env — в базе сайта их нет."
+msgstr ""
+"Payment system: %(provider)s. Keys are stored on the server in "
+"/etc/techvault/techvault.env — they are not in the site database."
+
+#, python-format
+msgid "Реквизиты для оплаты в %(currency)s заполнены."
+msgstr "Details for payment in %(currency)s are filled in."
+
+#, python-format
+msgid "Нет реквизитов для оплаты в %(currency)s — счета нельзя включить."
+msgstr "No details for payment in %(currency)s — invoices cannot be enabled."

@@ -786,3 +786,27 @@ html.lb-open { overflow: hidden; }
 }
 .field[hidden] { display: none; }
 .btn .btn-size { opacity: .75; font-weight: 400; font-size: .8em; margin-left: 4px; }
+
+/* --- Окно выбора способа оплаты --- */
+.pay-dialog { width: min(480px, calc(100vw - 32px)); border: 1px solid var(--border); border-radius: 16px;
+  background: var(--surface); color: var(--text); padding: 24px; position: fixed; }
+.pay-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.pay-dialog h2 { margin: 0 0 4px; }
+.pay-dialog-close { position: absolute; top: 12px; right: 14px; margin: 0; }
+.pay-dialog-close button { font-size: 1.1rem; }
+.pay-methods { display: grid; gap: 10px; margin-top: 16px; }
+.pay-methods form { margin: 0; }
+.pay-method { display: flex; gap: 14px; align-items: flex-start; width: 100%; text-align: left; font: inherit;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; cursor: pointer; text-decoration: none; }
+.pay-method:hover, .pay-method:focus-visible { border-color: var(--accent); text-decoration: none; }
+.pay-method-icon { font-size: 1.6rem; line-height: 1; }
+.pay-method strong { display: block; }
+.pay-method small { display: block; margin-top: 2px; }
+.pay-settings { display: grid; gap: 14px; max-width: 720px; }
+.pay-setting { display: grid; gap: 8px; }
+.pay-setting .msg { margin: 0; }
+.pay-setting .msg ul { margin: 6px 0; padding-left: 20px; }
+.pay-setting-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.pay-setting-toggle input { width: 18px; height: 18px; }
+.pay-setting .btn-sm { justify-self: start; }

@@ -1,0 +1,52 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Способы оплаты" %}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:orders' %}">← {% translate "Заказы" %}</a></nav>
+<h1>{% translate "Способы оплаты и валюта" %}</h1>
+<p class="muted">{% translate "Покупатель нажимает «Оплатить» и выбирает один из включённых и настроенных способов." %}</p>
+
+<form method="post" class="form pay-settings">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="card pay-setting">
+    <label class="pay-setting-toggle">{{ form.card_enabled }} <strong>💳 {{ form.card_enabled.label }}</strong></label>
+    <p class="muted small">{% blocktranslate %}Платёжная система: {{ provider }}. Ключи хранятся на сервере в /etc/techvault/techvault.env — в базе сайта их нет.{% endblocktranslate %}</p>
+    {% if card_problems %}
+      <div class="msg msg-error">
+        <strong>{% translate "Не настроено — покупатели не увидят этот способ:" %}</strong>
+        <ul>{% for p in card_problems %}<li>{{ p }}</li>{% endfor %}</ul>
+        <small>{% translate "Добавьте ключи в файл на сервере и выполните: sudo systemctl restart django-site. Проверка: sudo techvault-manage paddle check" %}</small>
+      </div>
+    {% else %}
+      <p class="status-paid small">✓ {% translate "Платёжная система настроена." %}</p>
+    {% endif %}
+    {% for error in form.card_enabled.errors %}<small class="error">{{ error }}</small>{% endfor %}
+  </section>
+
+  <section class="card pay-setting">
+    <label class="pay-setting-toggle">{{ form.invoice_enabled }} <strong>🧾 {{ form.invoice_enabled.label }}</strong></label>
+    <p class="muted small">{{ form.invoice_enabled.help_text }}</p>
+    {% if invoice_ready %}
+      <p class="status-paid small">✓ {% blocktranslate %}Реквизиты для оплаты в {{ currency }} заполнены.{% endblocktranslate %}</p>
+    {% else %}
+      <p class="msg msg-error">{% blocktranslate %}Нет реквизитов для оплаты в {{ currency }} — счета нельзя включить.{% endblocktranslate %}</p>
+    {% endif %}
+    {% for error in form.invoice_enabled.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'dashboard:invoice_settings' %}">{% translate "Счета и Payoneer" %} →</a>
+  </section>
+
+  <section class="card pay-setting">
+    <div class="field{% if form.currency.errors %} has-error{% endif %}">
+      <label for="{{ form.currency.id_for_label }}"><strong>💱 {{ form.currency.label|capfirst }}</strong></label>
+      {{ form.currency }}
+      <small class="help">{{ form.currency.help_text }}</small>
+      {% for error in form.currency.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </div>
+  </section>
+
+  <div class="form-actions"><button class="btn">{% translate "Сохранить" %}</button></div>
+</form>
+{% endblock %}

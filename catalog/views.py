@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from core.utils import client_ip
 
 from payments.models import InvoiceSettings
+from payments.providers import card_checkout_available
 
 from .models import Product
 
@@ -72,6 +73,7 @@ def product_detail(request, slug):
             "purchased": product.is_purchased_by(request.user),
             "visitor_os": visitor_os(request),
             "invoices_enabled": not product.is_free and InvoiceSettings.accepting(),
+            "card_enabled": not product.is_free and card_checkout_available(),
         },
     )
 

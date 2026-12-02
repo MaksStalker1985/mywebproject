@@ -46,9 +46,38 @@ class InvoiceSettingsForm(forms.ModelForm):
 
 
 class PaymentSettingsForm(forms.ModelForm):
+    """Способы оплаты и валюта: оплата картой (PaymentSettings) и по счёту (InvoiceSettings.enabled)."""
+
+    invoice_enabled = forms.BooleanField(
+        label=_("Оплата по счёту (инвойс)"), required=False,
+        help_text=_("Реквизиты продавца и банковские реквизиты — на странице «Счета и Payoneer»."),
+    )
+
     class Meta:
         model = PaymentSettings
-        fields = ["currency"]
+        fields = ["card_enabled", "invoice_enabled", "currency"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.invoice_settings = InvoiceSettings.load()
+        self.fields["invoice_enabled"].initial = self.invoice_settings.enabled
+        self.fields["card_enabled"].label = _("Оплата банковской картой")
+
+    def clean(self):
+        data = super().clean()
+        currency = data.get("currency")
+        if data.get("invoice_enabled") and currency and not self.invoice_settings.can_pay(currency):
+            self.add_error("invoice_enabled", _(
+                "Нет реквизитов для оплаты в %(currency)s. Заполните их на странице «Счета и Payoneer».")
+                % {"currency": currency})
+        return data
+
+    def save(self, commit=True):
+        obj = super().save(commit)
+        if commit and self.invoice_settings.enabled != self.cleaned_data["invoice_enabled"]:
+            self.invoice_settings.enabled = self.cleaned_data["invoice_enabled"]
+            self.invoice_settings.save(update_fields=["enabled"])
+        return obj
 
 
 class InvoicePaymentForm(forms.ModelForm):

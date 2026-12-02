@@ -507,21 +507,36 @@ class OrderInvoiceView(StaffRequiredMixin, View):
         return redirect(back)
 
 
-class CurrencySettingsView(StaffRequiredMixin, UpdateView):
+class PaymentMethodsView(StaffRequiredMixin, UpdateView):
+    """Способы оплаты (карта, счёт) и валюта цен. Ключи платёжных систем хранятся на сервере, здесь —
+    только включение и проверка настройки."""
+
     form_class = PaymentSettingsForm
-    template_name = "dashboard/form.html"
-    success_url = reverse_lazy("dashboard:currency")
+    template_name = "dashboard/payment_methods.html"
+    success_url = reverse_lazy("dashboard:payment_methods")
 
     def get_object(self, queryset=None):
         return PaymentSettings.load()
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(heading=_("Валюта цен"), back_url=reverse("dashboard:orders"), **kwargs)
+        from payments.providers import card_provider_problems
+
+        invoice = InvoiceSettings.load()
+        currency = PaymentSettings.load().currency
+        return super().get_context_data(
+            provider=settings.PAYMENTS_PROVIDER,
+            card_problems=card_provider_problems(),
+            invoice=invoice,
+            invoice_ready=invoice.can_pay(currency),
+            currency=currency,
+            **kwargs)
 
     def form_valid(self, form):
         old = PaymentSettings.load().currency
         response = super().form_valid(form)
         new = self.object.currency
+        if not form.cleaned_data["card_enabled"] and not form.cleaned_data["invoice_enabled"]:
+            messages.warning(self.request, _("Все способы оплаты выключены — купить платные продукты сейчас нельзя."))
         if old != new:
             messages.success(self.request, _("Валюта изменена: %(old)s → %(new)s. Проверьте цены продуктов — "
                                              "числа остались прежними.") % {"old": old, "new": new})

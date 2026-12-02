@@ -13,7 +13,7 @@
   <div class="stat"><strong>{{ stats.software }}</strong><span>{% translate "программ" %}</span></div>
   <div class="stat"><strong>{{ stats.downloads }}</strong><span>{% translate "скачиваний" %}</span></div>
   <div class="stat"><strong>{{ stats.sales }}</strong><span>{% translate "продаж" %}</span></div>
-  <div class="stat"><strong>{% for r in stats.revenue %}{{ r.total|floatformat:"-2" }} {{ r.currency }}{% if not forloop.last %}<br>{% endif %}{% empty %}0 {{ stats.currency }}{% endfor %}</strong><span>{% translate "выручка" %} · <a href="{% url 'dashboard:currency' %}">{% translate "валюта цен" %}: {{ stats.currency }}</a></span></div>
+  <div class="stat"><strong>{% for r in stats.revenue %}{{ r.total|floatformat:"-2" }} {{ r.currency }}{% if not forloop.last %}<br>{% endif %}{% empty %}0 {{ stats.currency }}{% endfor %}</strong><span>{% translate "выручка" %} · <a href="{% url 'dashboard:payment_methods' %}">{% translate "валюта цен" %}: {{ stats.currency }}</a></span></div>
   <div class="stat"><strong>{{ stats.users }}</strong><span>{% translate "пользователей" %}</span></div>
 </div>
 

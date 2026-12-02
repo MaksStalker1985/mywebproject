@@ -54,12 +54,11 @@
              {% if b.os == visitor_os %}aria-describedby="your-os"{% endif %}>⬇ {{ b.get_os_display }}{% if b.file_size %} <small class="btn-size">{{ b.file_size|filesizeformat }}</small>{% endif %}</a>
         {% endfor %}
         {% if product.file %}<a class="btn btn-lg{% if product.os_builds %} btn-ghost{% endif %}" href="{% url 'catalog:download' product.slug %}">⬇ {% if product.os_builds %}{% translate "Общий архив" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
+      {% elif not card_enabled and not invoices_enabled %}
+        <span class="btn btn-lg disabled">{% translate "Покупка временно недоступна" %}</span>
       {% elif user.is_authenticated %}
-        <form method="post" action="{% url 'payments:checkout' product.slug %}" class="inline">
-          {% csrf_token %}
-          <button class="btn btn-lg">💳 {% blocktranslate with price=product.price|floatformat:"-2" currency=product.currency %}Купить за {{ price }} {{ currency }}{% endblocktranslate %}</button>
-        </form>
-        {% if invoices_enabled %}<a class="btn btn-lg btn-ghost" href="{% url 'payments:invoice_request' product.slug %}">🧾 {% translate "Счёт для компании" %}</a>{% endif %}
+        {# Одна кнопка «Оплатить» → окно со способами оплаты, которые сейчас настроены #}
+        <button type="button" class="btn btn-lg" data-open-dialog="pay-dialog">💳 {% blocktranslate with price=product.price|floatformat:"-2" currency=product.currency %}Оплатить {{ price }} {{ currency }}{% endblocktranslate %}</button>
       {% else %}
         <a class="btn btn-lg" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">💳 {% translate "Войдите, чтобы купить" %}</a>
       {% endif %}
@@ -72,6 +71,42 @@
     {% endif %}
   </div>
 </article>
+
+{% if user.is_authenticated and not has_access and product.has_downloads and card_enabled|default:invoices_enabled %}
+<dialog class="pay-dialog" id="pay-dialog" aria-labelledby="pay-dialog-title">
+  <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
+  <h2 id="pay-dialog-title">{% translate "Способ оплаты" %}</h2>
+  <p class="muted">{{ product.title }} · <strong>{{ product.price|floatformat:"-2" }} {{ product.currency }}</strong></p>
+  <div class="pay-methods">
+    {% if card_enabled %}
+    <form method="post" action="{% url 'payments:checkout' product.slug %}">
+      {% csrf_token %}
+      <button class="pay-method">
+        <span class="pay-method-icon">💳</span>
+        <span><strong>{% translate "Банковская карта" %}</strong>
+          <small class="muted">{% translate "Visa, Mastercard, Apple Pay, Google Pay. Доступ к скачиванию — сразу после оплаты." %}</small></span>
+      </button>
+    </form>
+    {% endif %}
+    {% if invoices_enabled %}
+    <a class="pay-method" href="{% url 'payments:invoice_request' product.slug %}">
+      <span class="pay-method-icon">🧾</span>
+      <span><strong>{% translate "Счёт (инвойс)" %}</strong>
+        <small class="muted">{% translate "Для компаний и частных лиц: оплата банковским переводом или через Payoneer. Доступ — после поступления оплаты." %}</small></span>
+    </a>
+    {% endif %}
+  </div>
+</dialog>
+<script>
+  document.querySelectorAll("[data-open-dialog]").forEach(function (btn) {
+    var dlg = document.getElementById(btn.getAttribute("data-open-dialog"));
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    btn.addEventListener("click", function () { dlg.showModal(); });
+    // Клик по затемнённому фону закрывает окно
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  });
+</script>
+{% endif %}
 
 {% if shots %}
 <section class="product-section gallery" id="screenshots" aria-label="{% translate 'Скриншоты' %}">

@@ -7,6 +7,7 @@ from django.core import mail
 from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import translation
 
 from catalog.models import Product
 
@@ -26,6 +27,8 @@ class InvoiceTests(TestCase):
         shutil.rmtree(MEDIA, ignore_errors=True)
 
     def setUp(self):
+        # Запросы к /en/ и /uk/ оставляют язык активным — возвращаем русский для следующих тестов
+        self.addCleanup(translation.activate, "ru")
         self.user = User.objects.create_user("buyer", "b@example.com", "S3cure-pass!")
         self.other = User.objects.create_user("other", "o@example.com", "S3cure-pass!")
         self.staff = User.objects.create_user("staff", "s@example.com", "S3cure-pass!", is_staff=True)
@@ -166,14 +169,104 @@ class CurrencySettingsTests(TestCase):
         self.assertEqual(self.product.currency, "UAH")
 
     def test_admin_changes_currency(self):
-        url = reverse("dashboard:currency")
+        url = reverse("dashboard:payment_methods")
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(url).status_code, 403)
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get(url).status_code, 200)
-        self.client.post(url, {"currency": "EUR"})
+        self.client.post(url, {"currency": "EUR", "card_enabled": "on"})
         self.assertEqual(PaymentSettings.load().currency, "EUR")
         self.assertEqual(Product.objects.get(pk=self.product.pk).currency, "EUR")
         self.assertContains(self.client.get(self.product.get_absolute_url()), "100 EUR")
-        self.client.post(url, {"currency": "XXX"})
+        self.client.post(url, {"currency": "XXX", "card_enabled": "on"})
         self.assertEqual(PaymentSettings.load().currency, "EUR")
+
+
+@override_settings(PAYMENTS_PROVIDER="paddle", PADDLE_API_KEY="", PADDLE_CLIENT_TOKEN="", PAYMENTS_CURRENCY="USD",
+                   DEBUG=False)
+class UnconfiguredCardPaymentsTests(TestCase):
+    """На сервере PAYMENTS_PROVIDER=paddle без ключей: вместо ошибки 500 — покупка по счёту."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user("buyer", "b@example.com", "S3cure-pass!")
+        self.product = Product.objects.create(kind="software", slug="tool", title="Tool", short_description="s",
+                                              description="d", price=Decimal("100"))
+        self.product.file.save("tool-unconf.zip", ContentFile(b"bin"))
+        self.addCleanup(self.product.file.delete, save=False)
+        self.client.force_login(self.user)
+
+    def _enable_invoices(self):
+        s = InvoiceSettings.load()
+        s.enabled, s.bank_details_usd = True, "Bank: X"
+        s.save()
+
+    def test_checkout_redirects_to_invoice(self):
+        self._enable_invoices()
+        resp = self.client.post(reverse("payments:checkout", args=["tool"]))
+        self.assertRedirects(resp, reverse("payments:invoice_request", args=["tool"]))
+        self.assertFalse(Order.objects.exists())
+        page = self.client.get(self.product.get_absolute_url())
+        self.assertNotContains(page, reverse("payments:checkout", args=["tool"]))
+        self.assertContains(page, reverse("payments:invoice_request", args=["tool"]))
+
+    def test_no_payment_method_shows_message(self):
+        resp = self.client.post(reverse("payments:checkout", args=["tool"]))
+        self.assertRedirects(resp, self.product.get_absolute_url(), fetch_redirect_response=False)
+        page = self.client.get(self.product.get_absolute_url())
+        self.assertNotContains(page, reverse("payments:checkout", args=["tool"]))
+
+
+@override_settings(DEBUG=True, PAYMENTS_PROVIDER="demo", PAYMENTS_CURRENCY="USD")
+class PaymentMethodsTests(TestCase):
+    """Панель → Способы оплаты: администратор включает карту и счета; окно «Оплатить» показывает включённые."""
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.staff = User.objects.create_user("staff", "s@example.com", "S3cure-pass!", is_staff=True)
+        self.user = User.objects.create_user("u", "u@example.com", "S3cure-pass!")
+        self.product = Product.objects.create(kind="software", slug="m", title="M", short_description="s",
+                                              description="d", price=Decimal("100"))
+        self.product.file.save("m-methods.zip", ContentFile(b"bin"))
+        self.addCleanup(self.product.file.delete, save=False)
+        self.url = reverse("dashboard:payment_methods")
+        self.checkout = reverse("payments:checkout", args=["m"])
+        self.invoice = reverse("payments:invoice_request", args=["m"])
+
+    def _page(self):
+        self.client.force_login(self.user)
+        return self.client.get(self.product.get_absolute_url())
+
+    def test_toggle_methods(self):
+        self.client.force_login(self.staff)
+        page = self.client.get(self.url)
+        self.assertContains(page, 'name="card_enabled"')
+        # Без реквизитов счета не включить
+        resp = self.client.post(self.url, {"currency": "USD", "card_enabled": "on", "invoice_enabled": "on"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(InvoiceSettings.load().enabled)
+
+        InvoiceSettings.objects.update_or_create(pk=1, defaults={"bank_details_usd": "Bank: X"})
+        self.client.post(self.url, {"currency": "USD", "card_enabled": "on", "invoice_enabled": "on"})
+        self.assertTrue(InvoiceSettings.load().enabled)
+        page = self._page()
+        self.assertContains(page, 'id="pay-dialog"')
+        self.assertContains(page, self.checkout)
+        self.assertContains(page, self.invoice)
+
+        # Карта выключена — в окне только счёт, прямой POST на оплату картой уводит к счёту
+        self.client.force_login(self.staff)
+        self.client.post(self.url, {"currency": "USD", "invoice_enabled": "on"})
+        self.assertFalse(PaymentSettings.load().card_enabled)
+        page = self._page()
+        self.assertNotContains(page, self.checkout)
+        self.assertContains(page, self.invoice)
+        self.assertRedirects(self.client.post(self.checkout), self.invoice)
+
+        # Всё выключено — окна нет
+        self.client.force_login(self.staff)
+        self.client.post(self.url, {"currency": "USD"})
+        page = self._page()
+        self.assertNotContains(page, 'id="pay-dialog"')
+        self.assertContains(page, "Покупка временно недоступна")
