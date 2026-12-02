@@ -1890,3 +1890,362 @@ msgstr ""
 "Service</a>. You can get a refund within 14 days if the game or software has"
 " not been downloaded yet — see the <a href=\"%(refunds_url)s\">Refund "
 "Policy</a>."
+
+msgid "принимать оплату по счёту"
+msgstr "accept payment by invoice"
+
+msgid "продавец"
+msgstr "seller"
+
+msgid "адрес продавца"
+msgstr "seller address"
+
+msgid "налоговый номер продавца"
+msgstr "seller tax ID"
+
+msgid "e-mail для вопросов по счетам"
+msgstr "e-mail for invoice questions"
+
+msgid "e-mail аккаунта Payoneer"
+msgstr "Payoneer account e-mail"
+
+msgid "Клиент с аккаунтом Payoneer может перевести деньги на этот адрес."
+msgstr "A customer with a Payoneer account can send money to this address."
+
+msgid "банковские реквизиты Payoneer"
+msgstr "Payoneer bank details"
+
+msgid ""
+"Реквизиты счёта для приёма платежей из Payoneer → Receive → Receiving "
+"accounts: банк, получатель, номер счёта / IBAN, SWIFT или routing number. "
+"Каждая строка печатается отдельно."
+msgstr ""
+"Details of the account for receiving payments from Payoneer → Receive → "
+"Receiving accounts: bank, beneficiary, account number / IBAN, SWIFT or "
+"routing number. Each line is printed separately."
+
+msgid "срок оплаты, дней"
+msgstr "payment term, days"
+
+msgid "примечание в счёте"
+msgstr "note on the invoice"
+
+msgid "настройки счетов"
+msgstr "invoice settings"
+
+msgid "Реквизиты для счетов"
+msgstr "Invoice details"
+
+msgid "компания или ФИО плательщика"
+msgstr "company or payer's full name"
+
+msgid "налоговый номер / VAT"
+msgstr "tax ID / VAT"
+
+msgid "страна"
+msgstr "country"
+
+msgid "e-mail для счёта"
+msgstr "invoice e-mail"
+
+msgid "комментарий"
+msgstr "comment"
+
+msgid "язык"
+msgstr "language"
+
+msgid "оплатить до"
+msgstr "due date"
+
+msgid "ссылка на оплату Payoneer"
+msgstr "Payoneer payment link"
+
+msgid ""
+"Ссылка из Payoneer → Request a payment. Клиент получит её в письме и увидит "
+"в счёте."
+msgstr ""
+"Link from Payoneer → Request a payment. The customer will receive it by "
+"e-mail and see it on the invoice."
+
+msgid "счёт"
+msgstr "invoice"
+
+msgid "счета"
+msgstr "invoices"
+
+msgid "Будет указано в счёте как плательщик."
+msgstr "Will be shown on the invoice as the payer."
+
+msgid "Если нужен в счёте: ЕДРПОУ, ИНН, VAT ID и т.п."
+msgstr "If needed on the invoice: company registration number, VAT ID, etc."
+
+msgid "Сюда придёт счёт и ссылка на оплату."
+msgstr "The invoice and payment link will be sent here."
+
+msgid "Например, номер заказа в вашей бухгалтерии."
+msgstr "For example, the order number in your accounting system."
+
+msgid ""
+"Чтобы включить счета, укажите e-mail Payoneer или банковские реквизиты "
+"Payoneer."
+msgstr "To enable invoices, enter a Payoneer e-mail or Payoneer bank details."
+
+#, python-format
+msgid "Счёт %(number)s — TechVault"
+msgstr "Invoice %(number)s — TechVault"
+
+#, python-format
+msgid "Запрошен счёт %(number)s: %(product)s, %(company)s"
+msgstr "Invoice %(number)s requested: %(product)s, %(company)s"
+
+#, python-format
+msgid "Ссылка на оплату счёта %(number)s"
+msgstr "Payment link for invoice %(number)s"
+
+#, python-format
+msgid "Оплата по счёту %(number)s получена"
+msgstr "Payment for invoice %(number)s received"
+
+msgid "По этому продукту у вас уже есть неоплаченный счёт."
+msgstr "You already have an unpaid invoice for this product."
+
+#, python-format
+msgid "Счёт %(number)s создан и отправлен на %(email)s."
+msgstr "Invoice %(number)s has been created and sent to %(email)s."
+
+msgid "Счёт отменён."
+msgstr "Invoice cancelled."
+
+#, python-format
+msgid ""
+"Заказ #%(pk)s отмечен как возврат, доступ к скачиванию закрыт. Верните "
+"деньги покупателю вручную в Payoneer."
+msgstr ""
+"Order #%(pk)s is marked as refunded and download access is closed. Refund "
+"the customer manually in Payoneer."
+
+#, python-format
+msgid "Счёт %(number)s уже не ожидает оплаты."
+msgstr "Invoice %(number)s is no longer awaiting payment."
+
+#, python-format
+msgid "Ссылка на оплату сохранена и отправлена на %(email)s."
+msgstr "The payment link has been saved and sent to %(email)s."
+
+msgid "Ссылка сохранена, но письмо отправить не удалось."
+msgstr "The link has been saved, but the e-mail could not be sent."
+
+msgid "Укажите корректную ссылку Payoneer."
+msgstr "Enter a valid Payoneer link."
+
+#, python-format
+msgid "Счёт %(number)s оплачен: покупателю открыт доступ и отправлено письмо."
+msgstr ""
+"Invoice %(number)s is paid: the customer now has access and has been "
+"notified by e-mail."
+
+#, python-format
+msgid "Счёт %(number)s отменён."
+msgstr "Invoice %(number)s cancelled."
+
+msgid "Счета и Payoneer"
+msgstr "Invoices and Payoneer"
+
+msgid "Настройки счетов сохранены."
+msgstr "Invoice settings saved."
+
+msgid "Счёт"
+msgstr "Invoice"
+
+msgid "Распечатать / сохранить PDF"
+msgstr "Print / save as PDF"
+
+msgid "Счёт оплачен. Спасибо!"
+msgstr "The invoice is paid. Thank you!"
+
+msgid ""
+"Срок оплаты счёта истёк, но его ещё можно оплатить. Если оплата уже "
+"отправлена — напишите нам."
+msgstr ""
+"The invoice is past due, but it can still be paid. If you have already sent "
+"the payment, please contact us."
+
+msgid ""
+"Ожидаем оплату. Доступ к скачиванию откроется, как только деньги поступят — "
+"мы сообщим по e-mail."
+msgstr ""
+"Awaiting payment. Download access will open as soon as the money arrives — "
+"we will let you know by e-mail."
+
+msgid "Оплатить до"
+msgstr "Due date"
+
+msgid "Продавец"
+msgstr "Seller"
+
+msgid "Налоговый номер"
+msgstr "Tax ID"
+
+msgid "Плательщик"
+msgstr "Payer"
+
+msgid "Наименование"
+msgstr "Description"
+
+msgid "Кол-во"
+msgstr "Qty"
+
+msgid "Лицензия на программное обеспечение, цифровая поставка (скачивание)"
+msgstr "Software license, digital delivery (download)"
+
+msgid "Итого к оплате"
+msgstr "Total due"
+
+msgid "Комментарий"
+msgstr "Comment"
+
+msgid "Как оплатить"
+msgstr "How to pay"
+
+msgid "Онлайн через Payoneer — картой или банковским переводом:"
+msgstr "Online via Payoneer — by card or bank transfer:"
+
+msgid "Оплатить через Payoneer"
+msgstr "Pay with Payoneer"
+
+msgid "Или банковским переводом по реквизитам:"
+msgstr "Or by bank transfer using these details:"
+
+msgid "Банковским переводом по реквизитам:"
+msgstr "By bank transfer using these details:"
+
+msgid ""
+"Отменить этот счёт? Если оплата уже отправлена, не отменяйте — напишите нам."
+msgstr ""
+"Cancel this invoice? If you have already sent the payment, do not cancel — "
+"contact us instead."
+
+msgid "Отменить счёт"
+msgstr "Cancel invoice"
+
+#, python-format
+msgid "С аккаунта Payoneer — переводом на %(email)s."
+msgstr "From a Payoneer account — by transfer to %(email)s."
+
+#, python-format
+msgid "В назначении платежа укажите: «Invoice %(number)s»."
+msgstr "Payment reference: “Invoice %(number)s”."
+
+msgid "Счёт на оплату"
+msgstr "Invoice for payment"
+
+msgid "Получить счёт"
+msgstr "Get invoice"
+
+#, python-format
+msgid ""
+"«%(title)s» — %(price)s %(currency)s. Укажите плательщика: мы выставим счёт,"
+" который можно оплатить через Payoneer картой или банковским переводом. "
+"Доступ к скачиванию откроется после поступления оплаты."
+msgstr ""
+"“%(title)s” — %(price)s %(currency)s. Enter the payer details: we will issue"
+" an invoice that can be paid via Payoneer by card or bank transfer. Download"
+" access opens once the payment is received."
+
+#, python-format
+msgid ""
+"Счёт нужно оплатить в течение %(days)s дней. Запрашивая счёт, вы "
+"соглашаетесь с <a href=\"%(terms_url)s\">условиями использования</a> и <a "
+"href=\"%(refunds_url)s\">правилами возврата</a>."
+msgstr ""
+"The invoice must be paid within %(days)s days. By requesting an invoice, you"
+" agree to the <a href=\"%(terms_url)s\">Terms of Service</a> and the <a "
+"href=\"%(refunds_url)s\">Refund Policy</a>."
+
+msgid "Счета к оплате"
+msgstr "Invoices to be paid"
+
+msgid "просрочен"
+msgstr "overdue"
+
+msgid "Счёт…"
+msgstr "Invoice…"
+
+msgid "Ссылка Payoneer (Request a payment)"
+msgstr "Payoneer link (Request a payment)"
+
+msgid "Сохранить и отправить клиенту"
+msgstr "Save and send to customer"
+
+msgid ""
+"Отметить счёт оплаченным? Покупатель сразу получит доступ к скачиванию."
+msgstr ""
+"Mark the invoice as paid? The customer will get download access immediately."
+
+msgid "ID платежа в Payoneer (необязательно)"
+msgstr "Payoneer payment ID (optional)"
+
+msgid "Счёт для компании"
+msgstr "Invoice for companies"
+
+msgid "Новый запрос счёта"
+msgstr "New invoice request"
+
+msgid ""
+"Можно создать в Payoneer запрос на оплату (Request a payment) и вставить "
+"ссылку в Панели → Заказы. После поступления денег нажмите «Оплачен» — "
+"клиенту откроется скачивание."
+msgstr ""
+"You can create a payment request in Payoneer (Request a payment) and paste "
+"the link in Dashboard → Orders. Once the money arrives, click “Paid” — the "
+"customer will get download access."
+
+msgid ""
+"Счёт с реквизитами для оплаты через Payoneer (его можно распечатать или "
+"сохранить в PDF):"
+msgstr ""
+"Invoice with Payoneer payment details (you can print it or save it as PDF):"
+
+msgid ""
+"В назначении платежа укажите номер счёта. Доступ к скачиванию откроется, как"
+" только мы получим оплату — об этом придёт отдельное письмо."
+msgstr ""
+"Please put the invoice number in the payment reference. Download access will"
+" open as soon as we receive the payment — you will get a separate e-mail."
+
+#, python-format
+msgid ""
+"Здравствуйте!\n"
+"\n"
+"Вы запросили счёт %(number)s на сайте TechVault."
+msgstr ""
+"Hello!\n"
+"\n"
+"You requested invoice %(number)s on the TechVault website."
+
+#, python-format
+msgid "Вопросы по счёту: %(email)s"
+msgstr "Questions about the invoice: %(email)s"
+
+#, python-format
+msgid ""
+"Здравствуйте!\n"
+"\n"
+"Для счёта %(number)s подготовлена ссылка на оплату через Payoneer. Оплатить можно картой или банковским переводом:"
+msgstr ""
+"Hello!\n"
+"\n"
+"A Payoneer payment link is ready for invoice %(number)s. You can pay by card or bank transfer:"
+
+msgid "Все покупки — в личном кабинете, раздел «История покупок»."
+msgstr "All purchases are in your account, under “Purchase history”."
+
+#, python-format
+msgid ""
+"Здравствуйте!\n"
+"\n"
+"Оплата по счёту %(number)s получена, спасибо! «%(product)s» теперь доступен для скачивания:"
+msgstr ""
+"Hello!\n"
+"\n"
+"Payment for invoice %(number)s has been received, thank you! “%(product)s” is now available for download:"

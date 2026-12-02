@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with number=invoice.number product=order.product.title %}Здравствуйте!
+
+Оплата по счёту {{ number }} получена, спасибо! «{{ product }}» теперь доступен для скачивания:{% endblocktranslate %}
+{{ download_url }}
+
+{% translate "Все покупки — в личном кабинете, раздел «История покупок»." %}
+
+— TechVault
+{% endautoescape %}

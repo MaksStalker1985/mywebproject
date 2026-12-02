@@ -744,3 +744,43 @@ html.lb-open { overflow: hidden; }
 .lightbox figcaption { flex-wrap: wrap; padding: 0 12px; text-align: center; }
 @media (max-width: 640px) { .lightbox figure { padding: 56px 8px 16px; } }
 .legal h3 { font-size: 1.02rem; margin: 1.2em 0 .4em; color: var(--text); }
+
+/* --- Счета (оплата через Payoneer) --- */
+.invoice-wrap { max-width: 860px; margin: 0 auto; }
+.invoice-toolbar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.invoice-paper { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 32px; }
+.invoice-head { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+.invoice-head h1 { margin: 0; }
+.invoice-sub { margin: 4px 0 0; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; }
+.invoice-meta { display: grid; grid-template-columns: max-content auto; gap: 4px 16px; margin: 0; }
+.invoice-meta dt { color: var(--muted); }
+.invoice-meta dd { margin: 0; }
+.invoice-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0; }
+.invoice-parties h2, .invoice-pay h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 8px; }
+.invoice-parties p { margin: 0; overflow-wrap: anywhere; }
+.invoice-lines { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+.invoice-lines th, .invoice-lines td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.invoice-lines th:not(:first-child), .invoice-lines td:not(:first-child) { text-align: right; white-space: nowrap; }
+.invoice-lines td small { display: block; color: var(--muted); }
+.invoice-lines tfoot th { font-size: 1.1rem; border-bottom: 0; }
+.invoice-pay { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; }
+.invoice-bank { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: .95rem; }
+.invoice-cancel { margin-top: 12px; text-align: right; }
+.invoice-actions { margin-top: 6px; }
+.overdue { color: var(--err); }
+.invoice-actions summary { cursor: pointer; list-style: none; }
+.invoice-actions .form { display: grid; gap: 6px; margin: 8px 0; min-width: 220px; }
+.invoice-actions input { width: 100%; }
+.print-only { display: none; }
+@media (max-width: 640px) {
+  .invoice-paper { padding: 20px 16px; }
+  .invoice-parties { grid-template-columns: 1fr; }
+}
+@media print {
+  .site-header, .site-footer, .messages, .no-print { display: none !important; }
+  .print-only { display: inline; overflow-wrap: anywhere; }
+  body, .invoice-paper { background: #fff !important; color: #000 !important; }
+  .invoice-paper { border: 0; padding: 0; }
+  .invoice-paper *, .invoice-bank { color: #000 !important; border-color: #bbb !important; background: transparent !important; }
+  .container.page { padding: 0; max-width: none; }
+}

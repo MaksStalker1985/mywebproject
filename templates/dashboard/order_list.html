@@ -3,23 +3,49 @@
 {% block title %}{% translate "Заказы" %}{% endblock %}
 
 {% block dash %}
-<h1>{% translate "Заказы" %}</h1>
+<div class="section-head">
+  <h1>{% translate "Заказы" %}</h1>
+  <a class="btn btn-ghost" href="{% url 'dashboard:invoice_settings' %}">🧾 {% translate "Счета и Payoneer" %}</a>
+</div>
 <div class="tabs">
-  <a href="?" {% if not request.GET.status %}class="active"{% endif %}>{% translate "Все" %}</a>
-  {% for value, label in statuses %}<a href="?status={{ value }}" {% if request.GET.status == value %}class="active"{% endif %}>{{ label }}</a>{% endfor %}
+  <a href="?" {% if not request.GET.status and not request.GET.provider %}class="active"{% endif %}>{% translate "Все" %}</a>
+  {% for value, label in statuses %}<a href="?status={{ value }}" {% if request.GET.status == value and not request.GET.provider %}class="active"{% endif %}>{{ label }}</a>{% endfor %}
+  <a href="?provider=invoice&amp;status=pending" {% if request.GET.provider == "invoice" %}class="active"{% endif %}>🧾 {% translate "Счета к оплате" %}{% if pending_invoices %} ({{ pending_invoices }}){% endif %}</a>
 </div>
 <div class="table dash-table">
   <div class="row head"><span>{% translate "Заказ" %}</span><span>{% translate "Покупатель" %}</span><span>{% translate "Сумма" %}</span><span>{% translate "Статус" %}</span><span>{% translate "Оплата" %}</span><span>{% translate "Дата" %}</span></div>
   {% for o in page_obj %}
     <div class="row">
-      <span><span class="row-title">#{{ o.pk }} · {{ o.product.title }}</span><small class="muted">{{ o.provider_payment_id }}</small></span>
+      <span><span class="row-title">#{{ o.pk }} · {{ o.product.title }}</span>
+        {% if o.provider == "invoice" and o.invoice %}<small><a href="{{ o.invoice.get_absolute_url }}">🧾 {{ o.invoice.number }}</a> · {{ o.invoice.company_name }}{% if o.invoice.is_overdue %} · <span class="overdue">{% translate "просрочен" %}</span>{% endif %}</small>
+        {% else %}<small class="muted">{{ o.provider_payment_id }}</small>{% endif %}</span>
       <span>{{ o.user.username }}<small class="muted">{{ o.user.email }}</small></span>
       <span>{{ o.amount|floatformat:"-2" }} {{ o.currency }}</span>
       <span class="status-{{ o.status }}">{{ o.get_status_display }}</span>
       <span>{{ o.provider }}</span>
       <span class="muted">{{ o.created_at|date:"SHORT_DATETIME_FORMAT" }}
         {% if o.status == "paid" %}{% translate "Вернуть покупателю деньги за этот заказ? Возврат будет отправлен в платёжную систему, доступ к скачиванию закроется." as refund_confirm %}
-        <form method="post" action="{% url 'dashboard:order_refund' o.pk %}" class="inline" onsubmit="return confirm('{{ refund_confirm|escapejs }}')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="link-btn">{% translate "Возврат" %}</button></form>{% endif %}</span>
+        <form method="post" action="{% url 'dashboard:order_refund' o.pk %}" class="inline" onsubmit="return confirm('{{ refund_confirm|escapejs }}')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="link-btn">{% translate "Возврат" %}</button></form>{% endif %}
+        {% if o.provider == "invoice" and o.status == "pending" and o.invoice %}
+        <details class="invoice-actions">
+          <summary class="link-btn neutral">{% translate "Счёт…" %}</summary>
+          <form method="post" action="{% url 'dashboard:order_invoice' o.pk %}" class="form">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="action" value="link">
+            <label>{% translate "Ссылка Payoneer (Request a payment)" %}<input type="url" name="payoneer_link" value="{{ o.invoice.payoneer_link }}" placeholder="https://" required></label>
+            <button class="btn btn-sm btn-ghost">{% translate "Сохранить и отправить клиенту" %}</button>
+          </form>
+          {% translate "Отметить счёт оплаченным? Покупатель сразу получит доступ к скачиванию." as paid_confirm %}
+          <form method="post" action="{% url 'dashboard:order_invoice' o.pk %}" class="form" onsubmit="return confirm('{{ paid_confirm|escapejs }}')">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="action" value="paid">
+            <label>{% translate "ID платежа в Payoneer (необязательно)" %}<input type="text" name="payment_id" maxlength="255"></label>
+            <button class="btn btn-sm">✓ {% translate "Оплачен" %}</button>
+          </form>
+          <form method="post" action="{% url 'dashboard:order_invoice' o.pk %}" class="inline">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="action" value="cancel">
+            <button class="link-btn">{% translate "Отменить счёт" %}</button>
+          </form>
+        </details>
+        {% endif %}</span>
     </div>
   {% empty %}
     <p class="muted">{% translate "Заказов пока нет." %}</p>

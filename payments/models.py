@@ -80,3 +80,81 @@ class Order(models.Model):
     def mark(self, status):
         Order.objects.filter(pk=self.pk, status=self.Status.PENDING).update(status=status)
         self.refresh_from_db()
+
+
+class InvoiceSettings(models.Model):
+    """Реквизиты продавца и способ оплаты счетов через Payoneer. Одна запись, правится в Панели."""
+
+    enabled = models.BooleanField(_("принимать оплату по счёту"), default=False)
+    seller_name = models.CharField(_("продавец"), max_length=200, default="Maksym Rozhdestvenskyi")
+    seller_address = models.TextField(_("адрес продавца"), default="Zhitomirskaya str. 164, Odesa, Ukraine, 65085")
+    seller_tax_id = models.CharField(_("налоговый номер продавца"), max_length=64, blank=True)
+    seller_email = models.EmailField(_("e-mail для вопросов по счетам"), default="office@techvault.tech")
+    payoneer_email = models.EmailField(
+        _("e-mail аккаунта Payoneer"), blank=True,
+        help_text=_("Клиент с аккаунтом Payoneer может перевести деньги на этот адрес."),
+    )
+    bank_details = models.TextField(
+        _("банковские реквизиты Payoneer"), blank=True,
+        help_text=_("Реквизиты счёта для приёма платежей из Payoneer → Receive → Receiving accounts: "
+                    "банк, получатель, номер счёта / IBAN, SWIFT или routing number. Каждая строка печатается отдельно."),
+    )
+    due_days = models.PositiveSmallIntegerField(_("срок оплаты, дней"), default=14)
+    footer = models.TextField(_("примечание в счёте"), blank=True)
+
+    class Meta:
+        verbose_name = _("настройки счетов")
+        verbose_name_plural = _("настройки счетов")
+
+    def __str__(self):
+        return str(_("Реквизиты для счетов"))
+
+    @classmethod
+    def load(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @classmethod
+    def accepting(cls):
+        obj = cls.objects.filter(pk=1).first()
+        return bool(obj and obj.enabled and obj.can_pay)
+
+    @property
+    def can_pay(self):
+        return bool(self.payoneer_email or self.bank_details.strip())
+
+
+class Invoice(models.Model):
+    """Счёт на оплату заказа (Order.provider == "invoice"). Оплата — через Payoneer, отмечается в Панели."""
+
+    order = models.OneToOneField(Order, verbose_name=_("заказ"), on_delete=models.CASCADE, related_name="invoice")
+    company_name = models.CharField(_("компания или ФИО плательщика"), max_length=200)
+    tax_id = models.CharField(_("налоговый номер / VAT"), max_length=64, blank=True)
+    address = models.TextField(_("адрес"))
+    country = models.CharField(_("страна"), max_length=100)
+    email = models.EmailField(_("e-mail для счёта"))
+    comment = models.TextField(_("комментарий"), blank=True)
+    language = models.CharField(_("язык"), max_length=8, default="en")
+    due_date = models.DateField(_("оплатить до"))
+    payoneer_link = models.URLField(
+        _("ссылка на оплату Payoneer"), blank=True, max_length=500,
+        help_text=_("Ссылка из Payoneer → Request a payment. Клиент получит её в письме и увидит в счёте."),
+    )
+
+    class Meta:
+        verbose_name = _("счёт")
+        verbose_name_plural = _("счета")
+
+    def __str__(self):
+        return self.number
+
+    @property
+    def number(self):
+        return f"TV-{self.order.created_at:%Y}-{self.order.pk:05d}"
+
+    @property
+    def is_overdue(self):
+        return self.order.status == Order.Status.PENDING and self.due_date < timezone.localdate()
+
+    def get_absolute_url(self):
+        return reverse("payments:invoice", args=[self.order.pk])

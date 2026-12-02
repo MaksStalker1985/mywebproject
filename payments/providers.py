@@ -3,6 +3,7 @@
 Провайдер выбирается настройкой PAYMENTS_PROVIDER:
 - "stripe" — безналичная оплата картой (Visa/Mastercard, Apple Pay, Google Pay) через Stripe Checkout;
 - "paddle" — оплата картой, PayPal, Apple/Google Pay через Paddle Billing (Merchant of Record);
+- "invoice" — счёт для компаний с оплатой через Payoneer (включается в Панели, работает вместе с основной системой);
 - "demo"   — имитация оплаты для разработки, работает только при DEBUG=True.
 
 Чтобы подключить другую систему (LiqPay, WayForPay, ЮKassa и т.п.), реализуйте класс
@@ -257,7 +258,20 @@ def paddle_config_problems():
     return problems
 
 
-PROVIDERS = {p.name: p for p in [DemoProvider, StripeProvider, PaddleProvider]}
+class InvoiceProvider(BaseProvider):
+    """Оплата по счёту через Payoneer. Деньги приходят вне сайта, оплату отмечает администратор в Панели."""
+
+    name = "invoice"
+
+    def start_checkout(self, order, request):
+        return reverse("payments:invoice", args=[order.pk])
+
+    def refund(self, order, reason=""):
+        # API для возврата нет: деньги возвращаются вручную в Payoneer, здесь только закрывается доступ
+        return f"manual-{order.pk}"
+
+
+PROVIDERS = {p.name: p for p in [DemoProvider, StripeProvider, PaddleProvider, InvoiceProvider]}
 
 
 def get_provider(name=None):

@@ -17,7 +17,9 @@ from accounts import roles
 from catalog.models import Product, ProductImage
 from core.models import ContactMessage, Page
 from forum.models import Category, Subforum, Topic
-from payments.models import Order
+from payments import invoices
+from payments.forms import InvoicePaymentForm, InvoiceSettingsForm
+from payments.models import InvoiceSettings, Order
 
 from accounts.models import Role
 
@@ -440,6 +442,10 @@ class OrderRefundView(StaffRequiredMixin, View):
                     "pk": pk, "err": getattr(exc, "detail", None) or exc})
             else:
                 order.mark_refunded(refund_id)
+                if order.provider == "invoice":
+                    messages.success(request, _("Заказ #%(pk)s отмечен как возврат, доступ к скачиванию закрыт. "
+                                                "Верните деньги покупателю вручную в Payoneer.") % {"pk": pk})
+                    return redirect(request.POST.get("next") or "dashboard:orders")
                 messages.success(request, _("Возврат по заказу #%(pk)s отправлен в платёжную систему (%(id)s). "
                                             "Деньги вернутся покупателю, доступ к скачиванию закрыт.") % {
                     "pk": pk, "id": refund_id})
@@ -451,10 +457,64 @@ class OrderListView(StaffRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        qs = Order.objects.select_related("user", "product")
+        qs = Order.objects.select_related("user", "product", "invoice")
         if status := self.request.GET.get("status"):
             qs = qs.filter(status=status)
+        if self.request.GET.get("provider") == "invoice":
+            qs = qs.filter(provider="invoice")
         return qs
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(statuses=Order.Status.choices, **kwargs)
+        return super().get_context_data(
+            statuses=Order.Status.choices,
+            pending_invoices=Order.objects.filter(provider="invoice", status=Order.Status.PENDING).count(),
+            **kwargs)
+
+
+class OrderInvoiceView(StaffRequiredMixin, View):
+    """Счёт, оплачиваемый через Payoneer: ссылка на оплату, отметка об оплате, отмена."""
+
+    def post(self, request, pk):
+        order = get_object_or_404(Order.objects.select_related("invoice", "product"), pk=pk, provider="invoice")
+        invoice = order.invoice
+        action = request.POST.get("action")
+        back = request.POST.get("next") or reverse("dashboard:orders")
+        if order.status != Order.Status.PENDING:
+            messages.error(request, _("Счёт %(number)s уже не ожидает оплаты.") % {"number": invoice.number})
+        elif action == "link":
+            form = InvoicePaymentForm(request.POST, instance=invoice)
+            if form.is_valid() and form.cleaned_data["payoneer_link"]:
+                form.save()
+                if invoices.notify_payment_link(request, invoice):
+                    messages.success(request, _("Ссылка на оплату сохранена и отправлена на %(email)s.") % {
+                        "email": invoice.email})
+                else:
+                    messages.warning(request, _("Ссылка сохранена, но письмо отправить не удалось."))
+            else:
+                messages.error(request, _("Укажите корректную ссылку Payoneer."))
+        elif action == "paid":
+            payment_id = request.POST.get("payment_id", "").strip()[:255] or f"payoneer-{invoice.number}"
+            if order.mark_paid(payment_id):
+                invoices.notify_paid(request, invoice)
+                messages.success(request, _("Счёт %(number)s оплачен: покупателю открыт доступ и отправлено письмо.") % {
+                    "number": invoice.number})
+        elif action == "cancel":
+            order.mark(Order.Status.CANCELLED)
+            messages.info(request, _("Счёт %(number)s отменён.") % {"number": invoice.number})
+        return redirect(back)
+
+
+class InvoiceSettingsView(StaffRequiredMixin, UpdateView):
+    form_class = InvoiceSettingsForm
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:invoice_settings")
+
+    def get_object(self, queryset=None):
+        return InvoiceSettings.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Счета и Payoneer"), back_url=reverse("dashboard:orders"), **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Настройки счетов сохранены."))
+        return super().form_valid(form)

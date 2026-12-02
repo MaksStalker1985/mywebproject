@@ -12,6 +12,8 @@ from django.utils.translation import gettext as _
 
 from core.utils import client_ip
 
+from payments.models import InvoiceSettings
+
 from .models import Product
 
 
@@ -68,6 +70,7 @@ def product_detail(request, slug):
             "related": related,
             "has_access": product.is_available_to(request.user),
             "purchased": product.is_purchased_by(request.user),
+            "invoices_enabled": not product.is_free and InvoiceSettings.accepting(),
         },
     )
 

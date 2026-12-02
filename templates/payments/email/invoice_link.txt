@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with number=invoice.number %}Здравствуйте!
+
+Для счёта {{ number }} подготовлена ссылка на оплату через Payoneer. Оплатить можно картой или банковским переводом:{% endblocktranslate %}
+{{ invoice.payoneer_link }}
+
+{% translate "Сумма" %}: {{ order.amount|floatformat:"-2" }} {{ order.currency }}
+{% translate "Счёт" %}: {{ url }}
+
+— TechVault
+{% endautoescape %}

@@ -1,7 +1,10 @@
 import logging
 
+import datetime
+
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,7 +15,11 @@ from django.views.decorators.http import require_POST
 
 from catalog.models import Product
 
-from .models import Order
+from accounts import roles
+
+from . import invoices
+from .forms import InvoiceRequestForm
+from .models import Invoice, InvoiceSettings, Order
 from .providers import PaddleProvider, StripeProvider, get_provider
 
 log = logging.getLogger(__name__)
@@ -49,6 +56,8 @@ def _own_order(request, pk):
 @login_required
 def result(request, pk):
     order = _own_order(request, pk)
+    if order.provider == "invoice":
+        return redirect("payments:invoice", pk)
     if order.status == Order.Status.PENDING:
         try:
             get_provider(order.provider).sync(order)
@@ -58,6 +67,71 @@ def result(request, pk):
         if request.GET.get("cancelled"):
             order.mark(Order.Status.CANCELLED)
     return render(request, "payments/result.html", {"order": order})
+
+
+@login_required
+def invoice_request(request, slug):
+    """Клиент запрашивает счёт на компанию: указывает реквизиты, получает счёт для оплаты через Payoneer."""
+    product = get_object_or_404(Product, slug=slug, is_published=True)
+    if product.is_free or product.is_available_to(request.user):
+        return redirect(product)
+    seller = InvoiceSettings.load()
+    if not (seller.enabled and seller.can_pay):
+        raise Http404
+    existing = (Order.objects.filter(user=request.user, product=product, provider="invoice",
+                                     status=Order.Status.PENDING, invoice__isnull=False).first())
+    if existing:
+        messages.info(request, _("По этому продукту у вас уже есть неоплаченный счёт."))
+        return redirect("payments:invoice", existing.pk)
+
+    last = Invoice.objects.filter(order__user=request.user).select_related("order").order_by("-order__created_at").first()
+    initial = {"email": request.user.email, "company_name": request.user.get_full_name()}
+    if last:
+        initial.update(company_name=last.company_name, tax_id=last.tax_id, country=last.country,
+                       address=last.address, email=last.email)
+    form = InvoiceRequestForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            order = Order.objects.create(user=request.user, product=product, amount=product.price,
+                                         currency=product.currency, provider="invoice")
+            invoice = form.save(commit=False)
+            invoice.order = order
+            invoice.language = get_language() or settings.LANGUAGE_CODE
+            invoice.due_date = order.created_at.date() + datetime.timedelta(days=seller.due_days)
+            invoice.save()
+        invoices.notify_created(request, invoice)
+        messages.success(request, _("Счёт %(number)s создан и отправлен на %(email)s.") % {
+            "number": invoice.number, "email": invoice.email})
+        return redirect(invoice)
+    return render(request, "payments/invoice_request.html", {"form": form, "product": product, "seller": seller})
+
+
+def _invoice_order(request, pk):
+    order = get_object_or_404(Order.objects.select_related("product", "user", "invoice"), pk=pk, provider="invoice")
+    if order.user_id != request.user.pk and not roles.is_admin(request.user):
+        raise Http404
+    if not hasattr(order, "invoice"):
+        raise Http404
+    return order
+
+
+@login_required
+def invoice_detail(request, pk):
+    """Счёт для печати / сохранения в PDF."""
+    order = _invoice_order(request, pk)
+    return render(request, "payments/invoice.html", {
+        "order": order, "invoice": order.invoice, "seller": InvoiceSettings.load(),
+    })
+
+
+@login_required
+@require_POST
+def invoice_cancel(request, pk):
+    order = _invoice_order(request, pk)
+    if order.user_id == request.user.pk and order.status == Order.Status.PENDING:
+        order.mark(Order.Status.CANCELLED)
+        messages.info(request, _("Счёт отменён."))
+    return redirect("payments:invoice", pk)
 
 
 @login_required

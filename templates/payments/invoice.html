@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Счёт" %} {{ invoice.number }}{% endblock %}
+
+{% block content %}
+<div class="invoice-wrap">
+  <div class="invoice-toolbar no-print">
+    {% if order.user_id == user.pk %}<a class="btn btn-ghost btn-sm" href="{% url 'accounts:orders' %}">← {% translate "Мои покупки" %}</a>
+    {% else %}<a class="btn btn-ghost btn-sm" href="{% url 'dashboard:orders' %}?provider=invoice">← {% translate "Заказы" %}</a>{% endif %}
+    <button type="button" class="btn btn-sm" onclick="window.print()">🖨 {% translate "Распечатать / сохранить PDF" %}</button>
+  </div>
+
+  {% if order.status == "paid" %}
+    <p class="msg msg-success no-print">{% translate "Счёт оплачен. Спасибо!" %}
+      {% if order.product.file %}<a href="{% url 'catalog:download' order.product.slug %}">⬇ {% translate "Скачать" %}</a>{% endif %}</p>
+  {% elif order.status == "pending" %}
+    <p class="msg msg-info no-print">{% if invoice.is_overdue %}{% translate "Срок оплаты счёта истёк, но его ещё можно оплатить. Если оплата уже отправлена — напишите нам." %}{% else %}{% translate "Ожидаем оплату. Доступ к скачиванию откроется, как только деньги поступят — мы сообщим по e-mail." %}{% endif %}</p>
+  {% else %}
+    <p class="msg msg-error no-print">{{ order.get_status_display }}.</p>
+  {% endif %}
+
+  <article class="invoice-paper">
+    <header class="invoice-head">
+      <div>
+        <h1>{% translate "Счёт" %} <span class="invoice-no">{{ invoice.number }}</span></h1>
+        <p class="invoice-sub">Invoice</p>
+      </div>
+      <dl class="invoice-meta">
+        <dt>{% translate "Дата" %}</dt><dd>{{ order.created_at|date:"DATE_FORMAT" }}</dd>
+        <dt>{% translate "Оплатить до" %}</dt><dd>{{ invoice.due_date|date:"DATE_FORMAT" }}</dd>
+        <dt>{% translate "Статус" %}</dt><dd class="status-{{ order.status }}">{{ order.get_status_display }}{% if order.paid_at %} · {{ order.paid_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</dd>
+      </dl>
+    </header>
+
+    <div class="invoice-parties">
+      <section>
+        <h2>{% translate "Продавец" %}</h2>
+        <p><strong>{{ seller.seller_name }}</strong><br>{{ seller.seller_address|linebreaksbr }}
+          {% if seller.seller_tax_id %}<br>{% translate "Налоговый номер" %}: {{ seller.seller_tax_id }}{% endif %}
+          <br>{{ seller.seller_email }}</p>
+      </section>
+      <section>
+        <h2>{% translate "Плательщик" %}</h2>
+        <p><strong>{{ invoice.company_name }}</strong><br>{{ invoice.address|linebreaksbr }}<br>{{ invoice.country }}
+          {% if invoice.tax_id %}<br>{% translate "Налоговый номер" %}: {{ invoice.tax_id }}{% endif %}
+          <br>{{ invoice.email }}</p>
+      </section>
+    </div>
+
+    <table class="invoice-lines">
+      <thead><tr><th>{% translate "Наименование" %}</th><th>{% translate "Кол-во" %}</th><th>{% translate "Сумма" %}</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>{{ order.product.title }} {{ order.product.version }}<small>{% translate "Лицензия на программное обеспечение, цифровая поставка (скачивание)" %}</small></td>
+          <td>1</td>
+          <td>{{ order.amount|floatformat:"2" }} {{ order.currency }}</td>
+        </tr>
+      </tbody>
+      <tfoot><tr><th colspan="2">{% translate "Итого к оплате" %}</th><th>{{ order.amount|floatformat:"2" }} {{ order.currency }}</th></tr></tfoot>
+    </table>
+    {% if invoice.comment %}<p class="muted small">{% translate "Комментарий" %}: {{ invoice.comment }}</p>{% endif %}
+
+    <section class="invoice-pay">
+      <h2>{% translate "Как оплатить" %}</h2>
+      {% if invoice.payoneer_link %}
+        <p>{% translate "Онлайн через Payoneer — картой или банковским переводом:" %}</p>
+        <p><a class="btn no-print" href="{{ invoice.payoneer_link }}" target="_blank" rel="noopener">💳 {% translate "Оплатить через Payoneer" %}</a>
+          <span class="print-only">{{ invoice.payoneer_link }}</span></p>
+      {% endif %}
+      {% if seller.bank_details %}
+        <p>{% if invoice.payoneer_link %}{% translate "Или банковским переводом по реквизитам:" %}{% else %}{% translate "Банковским переводом по реквизитам:" %}{% endif %}</p>
+        <pre class="invoice-bank">{{ seller.bank_details }}</pre>
+      {% endif %}
+      {% if seller.payoneer_email %}
+        <p>{% blocktranslate with email=seller.payoneer_email %}С аккаунта Payoneer — переводом на {{ email }}.{% endblocktranslate %}</p>
+      {% endif %}
+      <p><strong>{% blocktranslate with number=invoice.number %}В назначении платежа укажите: «Invoice {{ number }}».{% endblocktranslate %}</strong></p>
+    </section>
+    {% if seller.footer %}<p class="muted small">{{ seller.footer|linebreaksbr }}</p>{% endif %}
+  </article>
+
+  {% if order.status == "pending" and order.user_id == user.pk %}
+    {% translate "Отменить этот счёт? Если оплата уже отправлена, не отменяйте — напишите нам." as cancel_confirm %}
+    <form method="post" action="{% url 'payments:invoice_cancel' order.pk %}" class="no-print invoice-cancel" onsubmit="return confirm('{{ cancel_confirm|escapejs }}')">
+      {% csrf_token %}<button class="link-btn">{% translate "Отменить счёт" %}</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

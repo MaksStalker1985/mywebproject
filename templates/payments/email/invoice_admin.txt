@@ -1,0 +1,14 @@
+{% load i18n %}{% autoescape off %}{% translate "Новый запрос счёта" %} {{ invoice.number }}
+
+{% translate "Продукт" %}: {{ order.product.title }} {{ order.product.version }}
+{% translate "Сумма" %}: {{ order.amount|floatformat:"-2" }} {{ order.currency }}
+{% translate "Покупатель" %}: {{ order.user.username }} <{{ order.user.email }}>
+{% translate "Плательщик" %}: {{ invoice.company_name }}{% if invoice.tax_id %}, {{ invoice.tax_id }}{% endif %}
+{{ invoice.address }}, {{ invoice.country }}
+E-mail: {{ invoice.email }}
+{% if invoice.comment %}{% translate "Комментарий" %}: {{ invoice.comment }}
+{% endif %}
+{% translate "Счёт" %}: {{ url }}
+
+{% translate "Можно создать в Payoneer запрос на оплату (Request a payment) и вставить ссылку в Панели → Заказы. После поступления денег нажмите «Оплачен» — клиенту откроется скачивание." %}
+{% endautoescape %}

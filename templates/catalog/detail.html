@@ -55,6 +55,7 @@
           {% csrf_token %}
           <button class="btn btn-lg">💳 {% blocktranslate with price=product.price|floatformat:"-2" currency=product.currency %}Купить за {{ price }} {{ currency }}{% endblocktranslate %}</button>
         </form>
+        {% if invoices_enabled %}<a class="btn btn-lg btn-ghost" href="{% url 'payments:invoice_request' product.slug %}">🧾 {% translate "Счёт для компании" %}</a>{% endif %}
       {% else %}
         <a class="btn btn-lg" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">💳 {% translate "Войдите, чтобы купить" %}</a>
       {% endif %}
