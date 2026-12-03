@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 @require_POST
 def checkout(request, slug):
     product = get_object_or_404(Product, slug=slug, is_published=True)
-    if product.is_free or product.is_available_to(request.user):
+    if product.is_owned_by(request.user):
         return redirect(product)
 
     if not card_checkout_available():
@@ -80,7 +80,7 @@ def result(request, pk):
 def invoice_request(request, slug):
     """Клиент запрашивает счёт на компанию: указывает реквизиты, получает счёт для оплаты через Payoneer."""
     product = get_object_or_404(Product, slug=slug, is_published=True)
-    if product.is_free or product.is_available_to(request.user):
+    if product.is_owned_by(request.user):
         return redirect(product)
     seller = InvoiceSettings.load()
     if not (seller.enabled and seller.can_pay(product.currency)):

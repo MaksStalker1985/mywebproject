@@ -12,4 +12,6 @@ urlpatterns = [
     path("<slug:slug>/", views.product_detail, name="detail"),
     path("<slug:slug>/download/", views.product_download, name="download"),
     path("<slug:slug>/download/<str:os_name>/", views.product_download, name="download_os"),
+    path("<slug:slug>/demo/", views.demo_download, name="demo"),
+    path("<slug:slug>/demo/<str:os_name>/", views.demo_download, name="demo_os"),
 ]

@@ -20,8 +20,8 @@ log = logging.getLogger(__name__)
 
 def home(request):
     context = {
-        "featured": Product.objects.filter(is_published=True, is_featured=True)[:6],
-        "latest": Product.objects.filter(is_published=True)[:4],
+        "featured": Product.objects.filter(is_published=True, is_featured=True).prefetch_related("builds")[:6],
+        "latest": Product.objects.filter(is_published=True).prefetch_related("builds")[:4],
         "games_count": Product.objects.filter(is_published=True, kind=Product.Kind.GAME).count(),
         "software_count": Product.objects.filter(is_published=True, kind=Product.Kind.SOFTWARE).count(),
         "topics": forum_access.visible_topics(request.user, Topic.objects.select_related("author__profile", "category"))[:5],

@@ -15,6 +15,7 @@
     <div class="meta">
       <span>{{ p.get_platform_display }}</span>
       <span>⬇ {{ p.download_count }}</span>
+      {% if p.is_shareware %}<span class="tag tag-try">{% translate "Пробная версия" %}</span>{% elif p.has_demo %}<span class="tag tag-try">{% translate "Есть демо" %}</span>{% endif %}
       <span class="more">{% translate "Подробнее" %} →</span>
     </div>
   </div>

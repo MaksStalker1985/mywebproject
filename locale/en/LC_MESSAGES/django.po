@@ -2465,3 +2465,118 @@ msgstr "Details for payment in %(currency)s are filled in."
 #, python-format
 msgid "Нет реквизитов для оплаты в %(currency)s — счета нельзя включить."
 msgstr "No details for payment in %(currency)s — invoices cannot be enabled."
+
+msgid "демо"
+msgstr "demo"
+
+msgid "Условно-бесплатно"
+msgstr "Shareware"
+
+msgid "Скачайте и попробуйте бесплатно. Понравится — купите лицензию."
+msgstr "Download and try it for free. If you like it, buy a license."
+
+msgid "Демо-версия"
+msgstr "Demo"
+
+msgid "Демо-версия бесплатна — попробуйте перед покупкой."
+msgstr "The demo is free — try it before you buy."
+
+#, python-format
+msgid ""
+"Пробный период — %(days)s дн.: скачайте и пользуйтесь бесплатно. Понравится "
+"— купите лицензию."
+msgstr ""
+"Trial period — %(days)s days: download and use it for free. If you like it, "
+"buy a license."
+
+#, python-format
+msgid "Купить лицензию за %(price)s %(currency)s"
+msgstr "Buy a license for %(price)s %(currency)s"
+
+#, python-format
+msgid "Демо · %(os)s"
+msgstr "Demo · %(os)s"
+
+#, python-format
+msgid "Демо-версия бесплатна, ограничения: %(note)s."
+msgstr "The demo is free; limitations: %(note)s."
+
+#, python-format
+msgid ""
+"Покупая лицензию, вы соглашаетесь с <a href=\"%(terms_url)s\">условиями "
+"использования</a>. Пожалуйста, оцените программу в пробный период до покупки"
+" — условия возврата описаны в <a href=\"%(refunds_url)s\">правилах "
+"возврата</a>."
+msgstr ""
+"By buying a license, you agree to the <a href=\"%(terms_url)s\">Terms of "
+"Service</a>. Please evaluate the software during the trial period before "
+"buying — refund terms are described in the <a "
+"href=\"%(refunds_url)s\">Refund Policy</a>."
+
+msgid "Платный: скачивание после покупки"
+msgstr "Paid: download after purchase"
+
+msgid "Условно-бесплатный: скачать и попробовать бесплатно, затем купить"
+msgstr "Shareware: download and try for free, then buy"
+
+msgid "распространение"
+msgstr "distribution"
+
+msgid ""
+"Для платного продукта. Условно-бесплатный (shareware) скачивают все; покупка"
+" — это лицензия на использование после пробного периода. Ограничение "
+"пробного периода делает сама программа."
+msgstr ""
+"For a paid product. Shareware can be downloaded by anyone; the purchase is a"
+" license to use it after the trial period. The trial limit is enforced by "
+"the software itself."
+
+msgid "пробный период, дней"
+msgstr "trial period, days"
+
+msgid ""
+"Для условно-бесплатного продукта: показывается на странице. Оставьте пустым,"
+" если срока нет."
+msgstr ""
+"For shareware: shown on the page. Leave empty if there is no time limit."
+
+msgid "ограничения демо-версии"
+msgstr "demo limitations"
+
+msgid ""
+"Например: «первые 3 уровня» или «сохранение отключено». Показывается рядом с"
+" кнопкой «Демо»."
+msgstr ""
+"For example: “first 3 levels” or “saving disabled”. Shown next to the “Demo”"
+" button."
+
+msgid "скачиваний демо"
+msgstr "demo downloads"
+
+msgid "Все ОС"
+msgstr "All OSes"
+
+msgid "Полная версия"
+msgstr "Full version"
+
+msgid "издание"
+msgstr "edition"
+
+msgid "Выберите демо-версию для вашей операционной системы."
+msgstr "Choose the demo for your operating system."
+
+msgid "Бесплатная демо-версия, её может скачать любой посетитель."
+msgstr "Free demo, any visitor can download it."
+
+#, python-format
+msgid "Демо-версия для %(os)s"
+msgstr "Demo for %(os)s"
+
+msgid "Для кроссплатформенного продукта: демо-версия под эту ОС."
+msgstr "For a cross-platform product: demo for this OS."
+
+msgid "Пробная версия"
+msgstr "Free trial"
+
+msgid "Есть демо"
+msgstr "Demo available"

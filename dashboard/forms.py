@@ -18,7 +18,8 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = [
             "kind", "title", "slug", "genre", "short_description", "description", "developer",
-            "version", "release_stage", "platform", "price", "cover", "file", "changelog", "system_requirements",
+            "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
+            "cover", "file", "changelog", "system_requirements",
             "is_featured", "is_published", "for_testers",
         ]
         widgets = {
@@ -42,29 +43,44 @@ class ProductForm(forms.ModelForm):
         self.upload = None
         self.build_uploads = {}
         self.fields["slug"].required = False
+        self.fields["distribution"].required = False
         self.fields["file"].help_text = _(
             "Большие файлы загружаются по частям с индикатором прогресса; при обрыве связи загрузка "
             "продолжится. Можно сохранять форму после того, как загрузка завершится. "
             "Для кроссплатформенного продукта сюда можно загрузить общий архив для всех ОС или оставить поле пустым.")
         self.fields["upload_id"].widget.attrs["data-upload-for"] = "file"
 
-        # Отдельные файлы для Windows / Linux / macOS — сразу после основного файла
-        builds = {b.os: b for b in self.instance.builds.all()} if self.instance.pk else {}
+        # Полная версия под Windows / Linux / macOS и демо-версия — сразу после основного файла
+        builds = {(b.edition, b.os): b for b in self.instance.builds.all()} if self.instance.pk else {}
         fields = {}
         for name, field in self.fields.items():
             fields[name] = field
             if name == "file":
-                for os_name, os_label in ProductBuild.OS.choices:
-                    build = builds.get(os_name)
-                    fields[f"build_{os_name}"] = forms.FileField(
-                        label=_("Файл для %(os)s") % {"os": os_label}, required=False,
-                        initial=build.file if build else None,
-                        widget=forms.ClearableFileInput(attrs={"data-os-build": os_name}),
-                        help_text=_("Для кроссплатформенного продукта: установщик или архив под эту ОС."),
-                    )
-                    fields[f"build_{os_name}_upload"] = forms.UUIDField(
-                        required=False, widget=forms.HiddenInput(attrs={"data-upload-for": f"build_{os_name}"}))
+                for slot, (edition, os_name, label, help_text) in self.build_slots().items():
+                    build = builds.get((edition, os_name))
+                    attrs = {"data-os-build": os_name} if os_name != ProductBuild.OS.ANY else {}
+                    fields[slot] = forms.FileField(
+                        label=label, required=False, help_text=help_text,
+                        initial=build.file if build else None, widget=forms.ClearableFileInput(attrs=attrs))
+                    fields[f"{slot}_upload"] = forms.UUIDField(
+                        required=False, widget=forms.HiddenInput(attrs={"data-upload-for": slot}))
         self.fields = fields
+
+    @staticmethod
+    def build_slots():
+        """Поля формы для отдельных файлов: имя → (издание, ОС, подпись, подсказка)."""
+        OS, FULL, DEMO = ProductBuild.OS, ProductBuild.Edition.FULL, ProductBuild.Edition.DEMO
+        os_list = [(OS.WINDOWS, "Windows"), (OS.LINUX, "Linux"), (OS.MACOS, "macOS")]
+        slots = {}
+        for os_name, os_label in os_list:
+            slots[f"build_{os_name}"] = (FULL, os_name, _("Файл для %(os)s") % {"os": os_label},
+                                         _("Для кроссплатформенного продукта: установщик или архив под эту ОС."))
+        slots["demo_any"] = (DEMO, OS.ANY, _("Демо-версия"),
+                             _("Бесплатная демо-версия, её может скачать любой посетитель."))
+        for os_name, os_label in os_list:
+            slots[f"demo_{os_name}"] = (DEMO, os_name, _("Демо-версия для %(os)s") % {"os": os_label},
+                                        _("Для кроссплатформенного продукта: демо-версия под эту ОС."))
+        return slots
 
     def _complete_upload(self, upload_id):
         upload = Upload.objects.filter(pk=upload_id, user=self.user).first()
@@ -73,6 +89,9 @@ class ProductForm(forms.ModelForm):
         if not upload.is_complete:
             raise forms.ValidationError(_("Файл ещё загружается — дождитесь окончания загрузки."))
         return upload
+
+    def clean_distribution(self):
+        return self.cleaned_data.get("distribution") or Product.Distribution.STANDARD
 
     def clean_upload_id(self):
         upload_id = self.cleaned_data.get("upload_id")
@@ -83,30 +102,31 @@ class ProductForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
-        for os_name in ProductBuild.OS.values:
-            upload_id = data.get(f"build_{os_name}_upload")
+        for slot in self.build_slots():
+            upload_id = data.get(f"{slot}_upload")
             if upload_id:
                 try:
-                    self.build_uploads[os_name] = self._complete_upload(upload_id)
+                    self.build_uploads[slot] = self._complete_upload(upload_id)
                 except forms.ValidationError as exc:
-                    self.add_error(f"build_{os_name}", exc)
+                    self.add_error(slot, exc)
         return data
 
     def save_builds(self, product):
-        """Сохраняет файлы для ОС: загруженный по частям, обычный (без JavaScript) или удаление."""
+        """Сохраняет отдельные файлы: загруженный по частям, обычный (без JavaScript) или удаление."""
+        from catalog.models import file_in_use
+
         from .uploads import attach_upload
 
-        for os_name in ProductBuild.OS.values:
-            build = ProductBuild.objects.filter(product=product, os=os_name).first() or ProductBuild(
-                product=product, os=os_name)
-            value = self.cleaned_data.get(f"build_{os_name}")
-            if os_name in self.build_uploads:
-                attach_upload(self.build_uploads[os_name], build)
+        for slot, (edition, os_name, _label, _help) in self.build_slots().items():
+            build = ProductBuild.objects.filter(product=product, edition=edition, os=os_name).first() or ProductBuild(
+                product=product, edition=edition, os=os_name)
+            value = self.cleaned_data.get(slot)
+            if slot in self.build_uploads:
+                attach_upload(self.build_uploads[slot], build)
             elif value:  # обычная отправка файла в форме
                 old = build.file.name if build.file else ""
                 build.file = value
                 build.save()
-                from catalog.models import file_in_use
                 if old and old != build.file.name and not file_in_use(old):
                     build.file.storage.delete(old)
             elif value is False and build.pk:  # отмечено «Очистить»

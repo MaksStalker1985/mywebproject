@@ -36,43 +36,61 @@
       <dt>{% translate "Платформа" %}</dt><dd>{{ product.get_platform_display }}{% if product.os_builds %} · {% for b in product.os_builds %}{{ b.get_os_display }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</dd>
       {% if product.file_size %}<dt>{% translate "Размер" %}</dt><dd>{{ product.file_size|filesizeformat }}</dd>{% endif %}
       <dt>{% translate "Обновлено" %}</dt><dd>{{ product.updated_at|date:"DATE_FORMAT" }}</dd>
-      <dt>{% translate "Скачиваний" %}</dt><dd>{{ product.download_count }}</dd>
+      <dt>{% translate "Скачиваний" %}</dt><dd>{{ product.download_count }}{% if product.has_demo %} · {% translate "демо" %}: {{ product.demo_download_count }}{% endif %}</dd>
     </dl>
     <p class="price-line">
       {% if product.is_free %}<strong class="free">{% translate "Бесплатно" %}</strong>
       {% else %}<strong>{{ product.price|floatformat:"-2" }} {{ product.currency }}</strong>
         {% if purchased %}<span class="tag">✓ {% translate "Куплено" %}</span>
-        {% elif has_access %}<span class="tag">{% blocktranslate with role=user_role_label %}Бесплатно по роли «{{ role }}»{% endblocktranslate %}</span>{% endif %}
+        {% elif owned %}<span class="tag">{% blocktranslate with role=user_role_label %}Бесплатно по роли «{{ role }}»{% endblocktranslate %}</span>
+        {% elif product.is_shareware %}<span class="tag tag-try">{% translate "Условно-бесплатно" %}</span>{% endif %}
       {% endif %}
     </p>
+    {% if product.is_shareware and not owned %}
+      <p class="trial-note">{% if product.trial_days %}{% blocktranslate with days=product.trial_days %}Пробный период — {{ days }} дн.: скачайте и пользуйтесь бесплатно. Понравится — купите лицензию.{% endblocktranslate %}{% else %}{% translate "Скачайте и попробуйте бесплатно. Понравится — купите лицензию." %}{% endif %}</p>
+    {% endif %}
     <div class="hero-actions" id="downloads">
-      {% if not product.has_downloads %}
+      {% if not product.has_downloads and not product.has_demo %}
         <span class="btn btn-lg disabled">{% translate "Скоро будет доступно" %}</span>
-      {% elif has_access %}
+      {% endif %}
+      {% if has_access and product.has_downloads %}
         {% for b in product.os_builds %}
           <a class="btn btn-lg{% if visitor_os and b.os != visitor_os %} btn-ghost{% endif %}" href="{% url 'catalog:download_os' product.slug b.os %}"
              {% if b.os == visitor_os %}aria-describedby="your-os"{% endif %}>⬇ {{ b.get_os_display }}{% if b.file_size %} <small class="btn-size">{{ b.file_size|filesizeformat }}</small>{% endif %}</a>
         {% endfor %}
         {% if product.file %}<a class="btn btn-lg{% if product.os_builds %} btn-ghost{% endif %}" href="{% url 'catalog:download' product.slug %}">⬇ {% if product.os_builds %}{% translate "Общий архив" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
-      {% elif not card_enabled and not invoices_enabled %}
-        <span class="btn btn-lg disabled">{% translate "Покупка временно недоступна" %}</span>
-      {% elif user.is_authenticated %}
-        {# Одна кнопка «Оплатить» → окно со способами оплаты, которые сейчас настроены #}
-        <button type="button" class="btn btn-lg" data-open-dialog="pay-dialog">💳 {% blocktranslate with price=product.price|floatformat:"-2" currency=product.currency %}Оплатить {{ price }} {{ currency }}{% endblocktranslate %}</button>
-      {% else %}
-        <a class="btn btn-lg" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">💳 {% translate "Войдите, чтобы купить" %}</a>
+      {% endif %}
+      {% if product.has_downloads and not owned %}
+        {% if not card_enabled and not invoices_enabled %}
+          <span class="btn btn-lg disabled">{% translate "Покупка временно недоступна" %}</span>
+        {% elif user.is_authenticated %}
+          {# Одна кнопка «Оплатить» → окно со способами оплаты, которые сейчас настроены #}
+          <button type="button" class="btn btn-lg{% if product.is_shareware %} btn-ghost{% endif %}" data-open-dialog="pay-dialog">💳 {% if product.is_shareware %}{% blocktranslate with price=product.price|floatformat:"-2" currency=product.currency %}Купить лицензию за {{ price }} {{ currency }}{% endblocktranslate %}{% else %}{% blocktranslate with price=product.price|floatformat:"-2" currency=product.currency %}Оплатить {{ price }} {{ currency }}{% endblocktranslate %}{% endif %}</button>
+        {% else %}
+          <a class="btn btn-lg{% if product.is_shareware %} btn-ghost{% endif %}" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">💳 {% translate "Войдите, чтобы купить" %}</a>
+        {% endif %}
+      {% endif %}
+      {% if product.has_demo and not owned %}
+        {% for b in product.demo_builds %}
+          <a class="btn btn-lg btn-ghost btn-demo" href="{% url 'catalog:demo_os' product.slug b.os %}">▶ {% if b.os == "any" %}{% translate "Демо-версия" %}{% else %}{% blocktranslate with os=b.get_os_display %}Демо · {{ os }}{% endblocktranslate %}{% endif %}{% if b.file_size %} <small class="btn-size">{{ b.file_size|filesizeformat }}</small>{% endif %}</a>
+        {% endfor %}
       {% endif %}
       <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
     </div>
     {% if has_access and visitor_os %}{% for b in product.os_builds %}{% if b.os == visitor_os %}<p class="muted small" id="your-os">{% blocktranslate with os=b.get_os_display %}Выделена версия для вашей системы ({{ os }}).{% endblocktranslate %}</p>{% endif %}{% endfor %}{% endif %}
-    {% if not product.is_free and not has_access %}
+    {% if product.has_demo and not owned %}<p class="muted small" id="demo">{% if product.demo_note %}{% blocktranslate with note=product.demo_note %}Демо-версия бесплатна, ограничения: {{ note }}.{% endblocktranslate %}{% else %}{% translate "Демо-версия бесплатна — попробуйте перед покупкой." %}{% endif %}</p>{% endif %}
+    {% if not product.is_free and not owned %}
       {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'refunds' as refunds_url %}
+      {% if product.is_shareware %}
+      <p class="muted small buy-note">{% blocktranslate %}Покупая лицензию, вы соглашаетесь с <a href="{{ terms_url }}">условиями использования</a>. Пожалуйста, оцените программу в пробный период до покупки — условия возврата описаны в <a href="{{ refunds_url }}">правилах возврата</a>.{% endblocktranslate %}</p>
+      {% else %}
       <p class="muted small buy-note">{% blocktranslate %}Покупая, вы соглашаетесь с <a href="{{ terms_url }}">условиями использования</a>. Вернуть деньги можно в течение 14 дней, если игра или программа ещё не скачана, — подробнее в <a href="{{ refunds_url }}">правилах возврата</a>.{% endblocktranslate %}</p>
+      {% endif %}
     {% endif %}
   </div>
 </article>
 
-{% if user.is_authenticated and not has_access and product.has_downloads and card_enabled|default:invoices_enabled %}
+{% if user.is_authenticated and not owned and product.has_downloads and card_enabled|default:invoices_enabled %}
 <dialog class="pay-dialog" id="pay-dialog" aria-labelledby="pay-dialog-title">
   <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
   <h2 id="pay-dialog-title">{% translate "Способ оплаты" %}</h2>

@@ -19,7 +19,7 @@ from .models import Product
 
 
 def product_list(request, kind=None):
-    products = Product.objects.filter(is_published=True)
+    products = Product.objects.filter(is_published=True).prefetch_related("builds")
     if kind:
         products = products.filter(kind=kind)
 
@@ -70,6 +70,7 @@ def product_detail(request, slug):
             "product": product,
             "related": related,
             "has_access": product.is_available_to(request.user),
+            "owned": product.is_owned_by(request.user),
             "purchased": product.is_purchased_by(request.user),
             "visitor_os": visitor_os(request),
             "invoices_enabled": not product.is_free and InvoiceSettings.accepting(),
@@ -81,7 +82,7 @@ def product_detail(request, slug):
 DOWNLOAD_COUNT_WINDOW = 24 * 60 * 60
 
 
-def _count_download(request, product):
+def _count_download(request, product, field="download_count"):
     """Увеличивает счётчик скачиваний только для настоящего нового скачивания:
     не для HEAD-запросов, не для докачки (Range с ненулевого байта) и не чаще раза в сутки
     для одного пользователя (или IP, если не вошёл) и продукта."""
@@ -91,8 +92,8 @@ def _count_download(request, product):
     if byte_range and not byte_range.replace(" ", "").startswith("bytes=0-"):
         return
     who = f"u{request.user.pk}" if request.user.is_authenticated else f"ip{client_ip(request)}"
-    if cache.add(f"dl:{product.pk}:{who}", 1, DOWNLOAD_COUNT_WINDOW):
-        Product.objects.filter(pk=product.pk).update(download_count=F("download_count") + 1)
+    if cache.add(f"dl:{field}:{product.pk}:{who}", 1, DOWNLOAD_COUNT_WINDOW):
+        Product.objects.filter(pk=product.pk).update(**{field: F(field) + 1})
 
 
 def visitor_os(request):
@@ -139,13 +140,33 @@ def product_download(request, slug, os_name=None):
     return _serve_file(request, product, fieldfile)
 
 
-def _serve_file(request, product, fieldfile):
+def demo_download(request, slug, os_name=None):
+    """Демо-версия: бесплатно для всех, кто видит продукт. Без ОС — файл под систему посетителя
+    или общий демо-файл."""
+    product = get_object_or_404(Product, slug=slug)
+    if not product.is_visible_to(request.user):
+        raise Http404
+    if os_name is not None:
+        build = product.demo_for(os_name)
+    else:
+        build = product.demo_for(visitor_os(request) or "-") or product.demo_for("any")
+        if build is None and len(product.demo_builds) == 1:
+            build = product.demo_builds[0]
+        if build is None and product.demo_builds:
+            messages.info(request, _("Выберите демо-версию для вашей операционной системы."))
+            return redirect(product.get_absolute_url() + "#demo")
+    if build is None:
+        raise Http404
+    return _serve_file(request, product, build.file, counter="demo_download_count")
+
+
+def _serve_file(request, product, fieldfile, counter="download_count"):
     filename = fieldfile.name.rsplit("/", 1)[-1]
     if settings.DOWNLOADS_ACCEL_PREFIX:
         # Продакшен: права проверены здесь, сам файл отдаёт nginx из internal-локации
         if not fieldfile.storage.exists(fieldfile.name):
             raise Http404
-        _count_download(request, product)
+        _count_download(request, product, counter)
         response = HttpResponse(content_type="application/octet-stream")
         response["X-Accel-Redirect"] = settings.DOWNLOADS_ACCEL_PREFIX.rstrip("/") + "/" + quote(fieldfile.name)
         response["Content-Disposition"] = content_disposition_header(True, filename)
@@ -154,5 +175,5 @@ def _serve_file(request, product, fieldfile):
         handle = fieldfile.open("rb")
     except FileNotFoundError:
         raise Http404
-    _count_download(request, product)
+    _count_download(request, product, counter)
     return FileResponse(handle, as_attachment=True, filename=filename)

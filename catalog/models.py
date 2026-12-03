@@ -37,6 +37,11 @@ class Product(models.Model):
         MACOS = "macos", "macOS"
         CROSS = "cross", _("Кроссплатформенная")
 
+    class Distribution(models.TextChoices):
+        """Как распространяется платный продукт."""
+        STANDARD = "standard", _("Платный: скачивание после покупки")
+        SHAREWARE = "shareware", _("Условно-бесплатный: скачать и попробовать бесплатно, затем купить")
+
     class Stage(models.TextChoices):
         """Стадия выпуска текущей версии."""
         RELEASE = "release", _("Актуальная версия")
@@ -74,7 +79,21 @@ class Product(models.Model):
         validators=[MinValueValidator(Decimal("0"))],
         help_text=_("0 — бесплатно. Валюта задаётся в Панели → Заказы → Валюта."),
     )
+    distribution = models.CharField(
+        _("распространение"), max_length=10, choices=Distribution.choices, default=Distribution.STANDARD,
+        help_text=_("Для платного продукта. Условно-бесплатный (shareware) скачивают все; покупка — это лицензия "
+                    "на использование после пробного периода. Ограничение пробного периода делает сама программа."),
+    )
+    trial_days = models.PositiveSmallIntegerField(
+        _("пробный период, дней"), null=True, blank=True,
+        help_text=_("Для условно-бесплатного продукта: показывается на странице. Оставьте пустым, если срока нет."),
+    )
+    demo_note = models.CharField(
+        _("ограничения демо-версии"), max_length=200, blank=True,
+        help_text=_("Например: «первые 3 уровня» или «сохранение отключено». Показывается рядом с кнопкой «Демо»."),
+    )
     download_count = models.PositiveIntegerField(_("скачиваний"), default=0)
+    demo_download_count = models.PositiveIntegerField(_("скачиваний демо"), default=0)
     is_featured = models.BooleanField(_("на главной"), default=False)
     is_published = models.BooleanField(_("опубликовано"), default=True)
     for_testers = models.BooleanField(
@@ -112,11 +131,24 @@ class Product(models.Model):
         «платные продукты бесплатно»."""
         from accounts.roles import has_free_access
 
-        if self.is_free:
+        if self.is_free or self.is_shareware:
             return True
         if not user.is_authenticated:
             return False
         return has_free_access(user) or self.is_purchased_by(user)
+
+    def is_owned_by(self, user):
+        """Есть ли у пользователя лицензия: бесплатный, куплен или бесплатно по группе.
+        Для условно-бесплатного скачать могут все, а купить нужно, пока лицензии нет."""
+        from accounts.roles import has_free_access
+
+        if self.is_free:
+            return True
+        return user.is_authenticated and (has_free_access(user) or self.is_purchased_by(user))
+
+    @property
+    def is_shareware(self):
+        return not self.is_free and self.distribution == self.Distribution.SHAREWARE
 
     def is_visible_to(self, user):
         """Страница продукта видна: опубликованный, доступный по роли, или уже купленный
@@ -140,13 +172,31 @@ class Product(models.Model):
         except FileNotFoundError:
             return None
 
+    def _builds(self, edition):
+        """Сборки издания в порядке Все ОС → Windows → Linux → macOS (кеш на время запроса)."""
+        cache_attr = f"_builds_{edition}"
+        if not hasattr(self, cache_attr):
+            order = {os_: i for i, os_ in enumerate(ProductBuild.OS.values)}
+            builds = [b for b in self.builds.all() if b.file and b.edition == edition]
+            setattr(self, cache_attr, sorted(builds, key=lambda b: order[b.os]))
+        return getattr(self, cache_attr)
+
     @property
     def os_builds(self):
-        """Сборки под отдельные ОС в порядке Windows → Linux → macOS (кеш на время запроса)."""
-        if not hasattr(self, "_os_builds"):
-            order = {os_: i for i, os_ in enumerate(ProductBuild.OS.values)}
-            self._os_builds = sorted((b for b in self.builds.all() if b.file), key=lambda b: order[b.os])
-        return self._os_builds
+        """Полная версия под отдельные ОС."""
+        return [b for b in self._builds(ProductBuild.Edition.FULL) if b.os != ProductBuild.OS.ANY]
+
+    @property
+    def demo_builds(self):
+        """Демо-версия: общий файл (ОС «все») и/или файлы под отдельные ОС."""
+        return self._builds(ProductBuild.Edition.DEMO)
+
+    @property
+    def has_demo(self):
+        return bool(self.pk and self.demo_builds)
+
+    def demo_for(self, os_name):
+        return next((b for b in self.demo_builds if b.os == os_name), None)
 
     @property
     def has_downloads(self):
@@ -157,25 +207,33 @@ class Product(models.Model):
 
 
 class ProductBuild(models.Model):
-    """Отдельный установочный файл для конкретной ОС (кроссплатформенные игры и программы)."""
+    """Отдельный установочный файл: полная версия под конкретную ОС (кроссплатформенные продукты)
+    или демо-версия (общая или под ОС)."""
 
     class OS(models.TextChoices):
+        ANY = "any", _("Все ОС")
         WINDOWS = "windows", "Windows"
         LINUX = "linux", "Linux"
         MACOS = "macos", "macOS"
 
+    class Edition(models.TextChoices):
+        FULL = "full", _("Полная версия")
+        DEMO = "demo", _("Демо-версия")
+
     product = models.ForeignKey(Product, verbose_name=_("продукт"), on_delete=models.CASCADE, related_name="builds")
+    edition = models.CharField(_("издание"), max_length=4, choices=Edition.choices, default=Edition.FULL)
     os = models.CharField(_("ОС"), max_length=10, choices=OS.choices)
     file = models.FileField(_("файл"), upload_to="downloads/")
     updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["product", "os"], name="unique_build_per_os")]
+        constraints = [models.UniqueConstraint(fields=["product", "edition", "os"], name="unique_build_per_os")]
         verbose_name = _("сборка для ОС")
         verbose_name_plural = _("сборки для ОС")
 
     def __str__(self):
-        return f"{self.product} — {self.get_os_display()}"
+        prefix = f"{self.get_edition_display()}, " if self.edition == self.Edition.DEMO else ""
+        return f"{self.product} — {prefix}{self.get_os_display()}"
 
     @property
     def file_size(self):
