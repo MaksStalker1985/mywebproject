@@ -110,11 +110,18 @@ class ProductFormMixin:
                                         screenshots=screenshots, **kwargs)
 
     def form_valid(self, form):
+        old_file = ""
+        if form.instance.pk:
+            old_file = Product.objects.filter(pk=form.instance.pk).values_list("file", flat=True).first() or ""
         response = super().form_valid(form)
         if form.upload is not None:
             from .uploads import attach_upload
             attach_upload(form.upload, self.object)
         form.save_builds(self.object)
+        # Основной файл очищен или заменён обычной отправкой формы — старый больше не нужен
+        from catalog.models import file_in_use
+        if old_file and old_file != self.object.file.name and not file_in_use(old_file):
+            self.object.file.storage.delete(old_file)
         if form.cleaned_data.get("screenshots"):
             from core.images import save_image
             start = (self.object.images.aggregate(m=Max("order"))["m"] or 0) + 1

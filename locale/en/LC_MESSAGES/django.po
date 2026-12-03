@@ -2660,3 +2660,100 @@ msgstr "show the “On the forum” block"
 
 msgid "главная страница"
 msgstr "home page"
+
+msgid "Файлы"
+msgstr "Files"
+
+msgid "основной файл"
+msgstr "main file"
+
+#, python-format
+msgid "Удалено файлов: %(count)s, освобождено %(size)s."
+msgstr "Files deleted: %(count)s, %(size)s freed."
+
+#, python-format
+msgid ""
+"Файлы, которые используются продуктами, не удалены: %(count)s. Замените или "
+"очистите их в форме продукта."
+msgstr ""
+"Files used by products were not deleted: %(count)s. Replace or clear them in"
+" the product form."
+
+msgid "Не выбрано ни одного файла."
+msgstr "No files selected."
+
+msgid "Незавершённая загрузка удалена."
+msgstr "Unfinished upload deleted."
+
+#, python-format
+msgid "Удалено временных файлов: %(count)s."
+msgstr "Temporary files deleted: %(count)s."
+
+msgid ""
+"Установочные файлы на сервере. Файлы, которые не использует ни один продукт "
+"(старые версии, замены), можно удалить. Используемые файлы меняют или "
+"очищают в форме продукта."
+msgstr ""
+"Installation files on the server. Files not used by any product (old "
+"versions, replaced files) can be deleted. Files in use are replaced or "
+"cleared in the product form."
+
+msgid "всего файлов"
+msgstr "total files"
+
+msgid "используются"
+msgstr "in use"
+
+msgid "не используются"
+msgstr "not in use"
+
+msgid "свободно на диске"
+msgstr "free disk space"
+
+msgid "Удалить выбранные файлы? Это действие нельзя отменить."
+msgstr "Delete the selected files? This cannot be undone."
+
+msgid "Файл"
+msgstr "File"
+
+msgid "Изменён"
+msgstr "Modified"
+
+msgid "Используется"
+msgstr "Used by"
+
+msgid "не используется"
+msgstr "not in use"
+
+msgid "Удалить выбранные"
+msgstr "Delete selected"
+
+msgid "Файлов пока нет."
+msgstr "No files yet."
+
+msgid "Незавершённые загрузки"
+msgstr "Unfinished uploads"
+
+msgid ""
+"Файлы, которые начали загружать, но не сохранили в продукте. Брошенные "
+"загрузки удаляются сами через 2 дня."
+msgstr ""
+"Files whose upload was started but not saved to a product. Abandoned uploads"
+" are removed automatically after 2 days."
+
+msgid "Загружено"
+msgstr "Uploaded"
+
+msgid "Кто"
+msgstr "Who"
+
+#, python-format
+msgid "Удалить все неиспользуемые (%(size)s)"
+msgstr "Delete all unused (%(size)s)"
+
+#, python-format
+msgid "Временные файлы без загрузки: %(count)s (%(size)s)."
+msgstr "Temporary files without an upload: %(count)s (%(size)s)."
+
+msgid "Файлы на сервере"
+msgstr "Files on the server"

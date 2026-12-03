@@ -75,11 +75,26 @@ class ChunkedUploadTests(TestCase):
     def test_resume_after_wrong_offset(self):
         upload_id = self._create(size=10)
         self.assertEqual(self._chunk(upload_id, 0, b"0123").status_code, 200)
-        # Повтор той же части (ответ потерялся) — сервер сообщает, откуда продолжать
+        # Повтор той же части (ответ потерялся) — принимается без повторной записи
         r = self._chunk(upload_id, 0, b"0123")
-        self.assertEqual((r.status_code, r.json()["received"]), (409, 4))
+        self.assertEqual((r.status_code, r.json()["received"]), (200, 4))
+        # Смещение не на границе части — сервер сообщает, какие части уже есть
+        r = self._chunk(upload_id, 2, b"2345")
+        self.assertEqual((r.status_code, r.json()["parts"]), (409, [0]))
         status = self.client.get(reverse("dashboard:upload_detail", args=[upload_id])).json()
-        self.assertEqual((status["received"], status["size"]), (4, 10))
+        self.assertEqual((status["received"], status["size"], status["parts"]), (4, 10, [0]))
+
+    def test_parts_in_any_order(self):
+        """Браузер шлёт части параллельно — они могут прийти в любом порядке."""
+        upload_id = self._create("order.exe", size=10)
+        for offset, data in ((8, b"89"), (0, b"0123"), (4, b"4567")):
+            r = self._chunk(upload_id, offset, data)
+            self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()["complete"])
+        upload = Upload.objects.get(pk=upload_id)
+        self.assertEqual(upload.temp_path.read_bytes(), b"0123456789")
+        self.assertRedirects(self._save_product(upload_id), reverse("dashboard:products"))
+        self.assertEqual(Path(MEDIA, "downloads", "order.exe").read_bytes(), b"0123456789")
 
     def test_incomplete_upload_rejected_by_form(self):
         upload_id = self._create(size=10)
@@ -91,8 +106,10 @@ class ChunkedUploadTests(TestCase):
     def test_limits_and_validation(self):
         upload_id = self._create(size=6)
         self.assertEqual(self._chunk(upload_id, 0, b"012345").status_code, 400)  # больше части
+        self.assertEqual(self._chunk(upload_id, 0, b"01").status_code, 400)  # меньше части
         self._chunk(upload_id, 0, b"0123")
         self.assertEqual(self._chunk(upload_id, 4, b"4567").status_code, 400)  # за пределами файла
+        self.assertEqual(self._chunk(upload_id, 8, b"89").status_code, 409)  # такой части нет
         with self.settings(UPLOAD_MAX_SIZE=100):
             r = self.client.post(reverse("dashboard:upload_create"), json.dumps({"filename": "a", "size": 101}),
                                  content_type="application/json")

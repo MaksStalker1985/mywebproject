@@ -1,0 +1,67 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Файлы" %}{% endblock %}
+
+{% block dash %}
+<div class="section-head">
+  <h1>{% translate "Файлы" %}</h1>
+</div>
+<p class="muted">{% translate "Установочные файлы на сервере. Файлы, которые не использует ни один продукт (старые версии, замены), можно удалить. Используемые файлы меняют или очищают в форме продукта." %}</p>
+
+<div class="files-summary">
+  <span>{% translate "всего файлов" %}: {{ files|length }}</span>
+  <span>{% translate "используются" %}: {{ used_size|filesizeformat }}</span>
+  <span>{% translate "не используются" %}: <strong>{{ unused_count }}</strong> · {{ unused_size|filesizeformat }}</span>
+  {% if disk %}<span>{% translate "свободно на диске" %}: {{ disk.free|filesizeformat }} / {{ disk.total|filesizeformat }}</span>{% endif %}
+</div>
+
+{% if files %}
+{% translate "Удалить выбранные файлы? Это действие нельзя отменить." as delete_confirm %}
+<form method="post" onsubmit="return confirm('{{ delete_confirm|escapejs }}')">{% csrf_token %}
+<div class="table dash-table files-table">
+  <div class="row head"><span></span><span>{% translate "Файл" %}</span><span>{% translate "Размер" %}</span><span>{% translate "Изменён" %}</span><span>{% translate "Используется" %}</span></div>
+  {% for f in files %}
+    <div class="row{% if not f.used_by %} file-unused{% endif %}">
+      <span>{% if not f.used_by %}<input type="checkbox" name="names" value="{{ f.name }}" aria-label="{{ f.name }}">{% endif %}</span>
+      <span class="row-title file-name">{{ f.name }}</span>
+      <span>{{ f.size|filesizeformat }}</span>
+      <span class="muted">{{ f.modified|date:"SHORT_DATETIME_FORMAT" }}</span>
+      <span>{% for product, label in f.used_by %}<a href="{% url 'dashboard:product_edit' product.pk %}">{{ product.title }}</a> <small class="muted">{{ label }}</small>{% empty %}<span class="tag tag-warn">{% translate "не используется" %}</span>{% endfor %}</span>
+    </div>
+  {% endfor %}
+</div>
+{% if unused_count %}
+<div class="hero-actions files-actions">
+  <button class="btn btn-ghost" name="action" value="delete">🗑 {% translate "Удалить выбранные" %}</button>
+  <button class="btn btn-danger" name="action" value="delete_unused">🗑 {% blocktranslate with size=unused_size|filesizeformat %}Удалить все неиспользуемые ({{ size }}){% endblocktranslate %}</button>
+</div>
+{% endif %}
+</form>
+{% else %}
+<p class="muted">{% translate "Файлов пока нет." %}</p>
+{% endif %}
+
+{% if uploads or orphan_count %}
+<h2>{% translate "Незавершённые загрузки" %}</h2>
+<p class="muted small">{% translate "Файлы, которые начали загружать, но не сохранили в продукте. Брошенные загрузки удаляются сами через 2 дня." %}</p>
+<div class="table dash-table files-table uploads-table">
+  <div class="row head"><span>{% translate "Файл" %}</span><span>{% translate "Загружено" %}</span><span>{% translate "Кто" %}</span><span>{% translate "Изменён" %}</span><span></span></div>
+  {% for u in uploads %}
+    <div class="row">
+      <span class="row-title file-name">{{ u.filename }}</span>
+      <span>{{ u.received|filesizeformat }} / {{ u.size|filesizeformat }}</span>
+      <span>{{ u.user.username }}</span>
+      <span class="muted">{{ u.updated_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+      <span><form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="discard_upload"><input type="hidden" name="upload" value="{{ u.pk }}"><button class="link-btn">{% translate "Удалить" %}</button></form></span>
+    </div>
+  {% endfor %}
+</div>
+{% if orphan_count %}
+<form method="post" class="files-actions">{% csrf_token %}
+  <input type="hidden" name="action" value="discard_orphans">
+  <span class="muted small">{% blocktranslate with size=orphan_size|filesizeformat count=orphan_count %}Временные файлы без загрузки: {{ count }} ({{ size }}).{% endblocktranslate %}</span>
+  <button class="link-btn">{% translate "Удалить" %}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

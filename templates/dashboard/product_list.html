@@ -5,7 +5,10 @@
 {% block dash %}
 <div class="section-head">
   <h1>{% translate "Игры и ПО" %}</h1>
-  <a class="btn" href="{% url 'dashboard:product_create' %}">+ {% translate "Добавить" %}</a>
+  <span class="hero-actions">
+    <a class="btn btn-ghost" href="{% url 'dashboard:files' %}">📁 {% translate "Файлы на сервере" %}</a>
+    <a class="btn" href="{% url 'dashboard:product_create' %}">+ {% translate "Добавить" %}</a>
+  </span>
 </div>
 <form method="get" class="filters">
   <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'Поиск по названию или разработчику' %}">

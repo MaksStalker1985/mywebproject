@@ -260,13 +260,16 @@ def _delete_build_file(sender, instance, **kwargs):
 
 class Upload(models.Model):
     """Загрузка большого файла по частям (панель управления): файл собирается в
-    MEDIA_ROOT/uploads/<id>.part, после сохранения формы продукта переносится в downloads/."""
+    MEDIA_ROOT/uploads/<id>.part, после сохранения формы продукта переносится в downloads/.
+    Части приходят параллельно и в любом порядке; parts — номера уже принятых частей."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="uploads")
     filename = models.CharField(max_length=255)
     size = models.BigIntegerField()
     received = models.BigIntegerField(default=0)
+    chunk_size = models.PositiveIntegerField(default=0)
+    parts = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -280,6 +283,17 @@ class Upload(models.Model):
     @property
     def is_complete(self):
         return self.received == self.size
+
+    @property
+    def part_count(self):
+        return -(-self.size // self.chunk_size) if self.chunk_size else 0
+
+    def part_length(self, index):
+        """Размер части с номером index (последняя может быть короче)."""
+        return min(self.chunk_size, self.size - index * self.chunk_size)
+
+    def bytes_in(self, parts):
+        return sum(self.part_length(i) for i in parts)
 
     @property
     def temp_path(self):

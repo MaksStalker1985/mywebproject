@@ -1,12 +1,13 @@
 """Загрузка больших файлов по частям с возобновлением.
 
-Браузер (static/js/chunked-upload.js) режет файл на части по UPLOAD_CHUNK_SIZE и отправляет их по
-одной. Каждая часть — короткий запрос, поэтому нет упора в таймауты nginx/gunicorn и лимит размера
-тела, а при обрыве связи загрузка продолжается с последнего принятого байта.
+Браузер (static/js/chunked-upload.js) режет файл на части по chunk_size и отправляет несколько
+частей одновременно (в одном потоке TCP скорость упирается в задержку сети). Каждая часть — короткий
+запрос, поэтому нет упора в таймауты nginx/gunicorn и лимит размера тела, а при обрыве связи
+загрузка продолжается: заново отправляются только непринятые части.
 
-    POST   /manage/uploads/                 {"filename", "size"} → {"id", "chunk_size", "received"}
-    GET    /manage/uploads/<id>/            → {"received", "size"}  (для продолжения)
-    POST   /manage/uploads/<id>/chunk/      тело — байты части, заголовок X-Upload-Offset
+    POST   /manage/uploads/                 {"filename", "size"} → {"id", "chunk_size", "received", "parts"}
+    GET    /manage/uploads/<id>/            → {"received", "size", "chunk_size", "parts"}  (для продолжения)
+    POST   /manage/uploads/<id>/chunk/      тело — байты части, заголовок X-Upload-Offset (кратен chunk_size)
     DELETE /manage/uploads/<id>/            отмена
 
 Готовый файл привязывается к продукту при сохранении формы (поле upload_id в ProductForm).
@@ -63,23 +64,27 @@ class UploadCreateView(StaffRequiredMixin, View):
         # Файл копится во временной папке и потом переносится в downloads/ — нужен запас на диске
         if shutil.disk_usage(tmp_dir).free < size + 512 * 1024 * 1024:
             return _error(_("На сервере недостаточно свободного места для этого файла."), status=507)
-        upload = Upload.objects.create(user=request.user, filename=filename, size=size)
-        upload.temp_path.touch()
-        return JsonResponse({"id": str(upload.pk), "chunk_size": settings.UPLOAD_CHUNK_SIZE, "received": 0},
-                            status=201)
+        upload = Upload.objects.create(user=request.user, filename=filename, size=size,
+                                       chunk_size=settings.UPLOAD_CHUNK_SIZE)
+        # Файл сразу нужного размера (на Linux — разреженный, место занимается по мере записи):
+        # части пишутся каждая на своё место, в любом порядке
+        with open(upload.temp_path, "wb") as out:
+            out.truncate(size)
+        return JsonResponse(_state(upload), status=201)
+
+
+def _state(upload):
+    return {"id": str(upload.pk), "received": upload.received, "size": upload.size,
+            "chunk_size": upload.chunk_size, "parts": sorted(upload.parts), "complete": upload.is_complete}
 
 
 class UploadDetailView(StaffRequiredMixin, View):
     def get(self, request, pk):
         upload = get_object_or_404(Upload, pk=pk, user=request.user)
-        received = upload.received
-        # Сверяем с реальным размером временного файла (на случай сбоя между записью и сохранением)
-        actual = upload.temp_path.stat().st_size if upload.temp_path.exists() else 0
-        if actual != received:
-            received = min(actual, received)
-            Upload.objects.filter(pk=upload.pk).update(received=received)
-        return JsonResponse({"id": str(upload.pk), "received": received, "size": upload.size,
-                             "chunk_size": settings.UPLOAD_CHUNK_SIZE})
+        if not upload.temp_path.exists():
+            upload.discard()
+            return _error(_("Загрузка не найдена на сервере — выберите файл ещё раз."), status=404)
+        return JsonResponse(_state(upload))
 
     def delete(self, request, pk):
         get_object_or_404(Upload, pk=pk, user=request.user).discard()
@@ -93,31 +98,40 @@ class UploadChunkView(StaffRequiredMixin, View):
             length = int(request.headers.get("Content-Length", ""))
         except ValueError:
             return _error(_("Некорректный запрос."))
+        upload = get_object_or_404(Upload, pk=pk, user=request.user)
+        if offset < 0 or offset % upload.chunk_size or offset >= upload.size:
+            return _error(_("Неверное смещение."), status=409, **_state(upload))
+        index = offset // upload.chunk_size
+        if length != upload.part_length(index):
+            return _error(_("Некорректный размер части."))
+        if index in upload.parts:
+            # Повтор уже принятой части (ответ потерялся) — ничего не пишем
+            return JsonResponse(_state(upload))
+        if not upload.temp_path.exists():
+            return _error(_("Загрузка не найдена на сервере — выберите файл ещё раз."), status=404)
+        # Пишем без блокировки: у каждой части своё место в файле, параллельные запросы не мешают друг другу
+        written = 0
+        with open(upload.temp_path, "r+b") as out:
+            out.seek(offset)
+            while written < length:
+                block = request.read(min(READ_BLOCK, length - written))
+                if not block:
+                    break
+                out.write(block)
+                written += len(block)
+            out.flush()
+            os.fsync(out.fileno())
+        if written != length:
+            # Соединение оборвалось посреди части: она не засчитывается, браузер повторит
+            return _error(_("Часть получена не полностью."), status=400, **_state(upload))
         with transaction.atomic():
             upload = get_object_or_404(Upload.objects.select_for_update(), pk=pk, user=request.user)
-            if offset != upload.received:
-                # Часть уже принята или пропущена — браузер продолжит с указанного места
-                return _error(_("Неверное смещение."), status=409, received=upload.received)
-            if length <= 0 or length > settings.UPLOAD_CHUNK_SIZE or offset + length > upload.size:
-                return _error(_("Некорректный размер части."))
-            written = 0
-            with open(upload.temp_path, "r+b") as out:
-                out.seek(offset)
-                out.truncate()
-                while written < length:
-                    block = request.read(min(READ_BLOCK, length - written))
-                    if not block:
-                        break
-                    out.write(block)
-                    written += len(block)
-            if written != length:
-                # Соединение оборвалось посреди части: отбрасываем её, браузер повторит
-                with open(upload.temp_path, "r+b") as out:
-                    out.truncate(offset)
-                return _error(_("Часть получена не полностью."), status=400, received=offset)
-            upload.received = offset + written
-            upload.save(update_fields=["received", "updated_at"])
-        return JsonResponse({"received": upload.received, "size": upload.size, "complete": upload.is_complete})
+            parts = set(upload.parts)
+            parts.add(index)
+            upload.parts = sorted(parts)
+            upload.received = upload.bytes_in(parts)
+            upload.save(update_fields=["parts", "received", "updated_at"])
+        return JsonResponse(_state(upload))
 
 
 def attach_upload(upload, obj):

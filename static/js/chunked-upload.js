@@ -1,5 +1,6 @@
 /* Загрузка больших файлов по частям с индикатором прогресса, паузой и возобновлением.
  * Подключается к форме с атрибутом data-chunked-upload (адрес API, см. dashboard/uploads.py).
+ * Части файла отправляются параллельно (несколько запросов сразу), в любом порядке.
  * Каждое файловое поле, для которого есть скрытое поле data-upload-for="<имя поля>" (основной файл
  * и файлы для Windows / Linux / macOS), отправляется частями; в скрытое поле записывается id готовой
  * загрузки — при сохранении формы сервер прикрепляет файл. Без JavaScript поля работают как обычно. */
@@ -66,7 +67,11 @@
     el.cancel.textContent = t("cancel", "Отменить");
 
     // --- Состояние ---
-    var file = null, upload = null, xhr = null, status = "idle"; // idle|uploading|paused|retry|done|error
+    // Несколько частей уходят одновременно: в одном соединении скорость упирается в задержку сети,
+    // а между частями канал простаивает. Сервер принимает части в любом порядке.
+    var PARALLEL = 4;
+    var file = null, upload = null, status = "idle"; // idle|uploading|paused|retry|done|error
+    var done = {}, queue = [], inflight = {}, doneBytes = 0;
     var retryDelay = 1000, retryTimer = null, samples = [];
 
     function fmtBytes(n) {
@@ -84,6 +89,11 @@
       if (samples.length < 2) return 0;
       var a = samples[0], b = samples[samples.length - 1];
       return b.t > a.t ? (b.bytes - a.bytes) / ((b.t - a.t) / 1000) : 0;
+    }
+    function sentBytes() {
+      var s = doneBytes;
+      Object.keys(inflight).forEach(function (k) { s += inflight[k].loaded; });
+      return Math.min(s, file ? file.size : 0);
     }
     function render(sent) {
       var total = file ? file.size : 0, pct = total ? Math.min(100, sent / total * 100) : 0;
@@ -108,12 +118,14 @@
       el.pause.hidden = status === "done" || status === "error";
       el.pause.textContent = status === "paused" ? t("resume", "Продолжить") : t("pause", "Пауза");
     }
-    function track(sent) {
-      var now = Date.now();
+    function progress() {
+      var sent = sentBytes(), now = Date.now();
       samples.push({ t: now, bytes: sent });
       while (samples.length > 2 && now - samples[0].t > 5000) samples.shift();
+      render(sent);
     }
     function fail(message) {
+      abortAll();
       status = "error";
       el.state.textContent = "";
       panel.dataset.status = status;
@@ -121,7 +133,8 @@
       el.pause.hidden = true;
     }
 
-    function request(method, url, body, headers) {
+    // onProgress — для отправки части: сколько байт этой части уже ушло
+    function request(method, url, body, headers, onProgress, onStart) {
       return new Promise(function (resolve, reject) {
         var r = new XMLHttpRequest();
         r.open(method, url);
@@ -135,12 +148,8 @@
         };
         r.onerror = r.ontimeout = function () { reject(new Error("network")); };
         r.onabort = function () { reject(new Error("abort")); };
-        if (method === "POST" && body instanceof Blob) {
-          xhr = r;
-          r.upload.onprogress = function (e) {
-            if (status === "uploading") { var sent = upload.received + e.loaded; track(sent); render(sent); }
-          };
-        }
+        if (onProgress) r.upload.onprogress = function (e) { onProgress(e.loaded); };
+        if (onStart) onStart(r);
         r.send(body || null);
       });
     }
@@ -149,6 +158,17 @@
     function remember(f, id) { try { localStorage.setItem(storageKey(f), id); } catch (e) {} }
     function forget(f) { try { localStorage.removeItem(storageKey(f)); } catch (e) {} }
     function remembered(f) { try { return localStorage.getItem(storageKey(f)); } catch (e) { return null; } }
+
+    function partCount() { return Math.ceil(file.size / upload.chunk_size); }
+    function partLength(i) { return Math.min(upload.chunk_size, file.size - i * upload.chunk_size); }
+
+    // Состояние с сервера: какие части уже приняты — остальные ставим в очередь
+    function sync(data) {
+      upload = data;
+      done = {}; doneBytes = 0; queue = [];
+      (data.parts || []).forEach(function (i) { done[i] = true; doneBytes += partLength(i); });
+      for (var i = 0; i < partCount(); i++) if (!done[i]) queue.push(i);
+    }
 
     function begin() {
       // Тот же файл уже начинали загружать (например, до перезагрузки страницы) — продолжаем
@@ -167,44 +187,62 @@
       });
     }
 
-    function loop() {
+    function pump() {
       if (status !== "uploading") return;
-      if (upload.received >= file.size) return finish();
-      var end = Math.min(upload.received + upload.chunk_size, file.size);
-      request("POST", base + upload.id + "/chunk/", file.slice(upload.received, end),
-        { "Content-Type": "application/octet-stream", "X-Upload-Offset": String(upload.received) })
+      if (!queue.length && !Object.keys(inflight).length) {
+        if (doneBytes >= file.size) finish();
+        else retry(); // части потерялись — уточняем у сервера
+        return;
+      }
+      while (queue.length && Object.keys(inflight).length < PARALLEL) send(queue.shift());
+    }
+
+    function send(i) {
+      var offset = i * upload.chunk_size, slot = { loaded: 0, xhr: null };
+      inflight[i] = slot;
+      request("POST", base + upload.id + "/chunk/", file.slice(offset, offset + partLength(i)),
+        { "Content-Type": "application/octet-stream", "X-Upload-Offset": String(offset) },
+        function (loaded) { slot.loaded = loaded; if (status === "uploading") progress(); },
+        function (r) { slot.xhr = r; })
         .then(function (r) {
-          xhr = null;
-          if (r.status === 200 || r.status === 409) {
-            // 409: сервер уже на другом смещении (повтор после обрыва) — продолжаем с него
-            upload.received = r.data.received;
+          if (inflight[i] !== slot) return; // часть отменена (пауза, повтор)
+          delete inflight[i];
+          if (r.status === 200) {
+            if (!done[i]) { done[i] = true; doneBytes += partLength(i); }
             retryDelay = 1000;
-            track(upload.received); render(upload.received);
-            return loop();
+            progress();
+            return pump();
           }
-          if (r.status >= 500 || r.status === 0 || r.status === 400 && typeof r.data.received === "number") {
-            if (typeof r.data.received === "number") upload.received = r.data.received;
-            return retry();
-          }
-          throw { message: r.data.error || (t("http", "Ошибка сервера") + " " + r.status) };
-        })
-        .catch(function (err) {
-          xhr = null;
+          queue.unshift(i);
+          if (r.status >= 500 || r.status === 0 || r.status === 409 ||
+              r.status === 400 && typeof r.data.received === "number") return retry();
+          if (r.status === 404) return fail(t("lost", "Загрузка не найдена на сервере — выберите файл ещё раз."));
+          fail(r.data.error || (t("http", "Ошибка сервера") + " " + r.status));
+        }, function (err) {
+          if (inflight[i] !== slot) return;
+          delete inflight[i];
+          queue.unshift(i);
           if (err && err.message === "abort") return;
-          if (err && err.message === "network") return retry();
-          fail(err && err.message || t("failed", "Не удалось загрузить файл."));
+          retry();
         });
+    }
+
+    function abortAll() {
+      var slots = inflight;
+      inflight = {};
+      Object.keys(slots).forEach(function (k) { if (slots[k].xhr) slots[k].xhr.abort(); });
     }
 
     function retry() {
       if (status !== "uploading" && status !== "retry") return;
-      status = "retry"; render(upload.received);
+      abortAll();
+      status = "retry"; render(sentBytes());
       clearTimeout(retryTimer);
       retryTimer = setTimeout(function () {
-        // Узнаём у сервера, сколько байт он реально получил, и продолжаем
+        // Узнаём у сервера, какие части он реально принял, и продолжаем с остальными
         request("GET", base + upload.id + "/").then(function (r) {
           if (status !== "retry") return;
-          if (r.status === 200) { upload.received = r.data.received; status = "uploading"; samples = []; loop(); }
+          if (r.status === 200) { sync(r.data); status = "uploading"; samples = []; progress(); pump(); }
           else if (r.status === 404) fail(t("lost", "Загрузка не найдена на сервере — выберите файл ещё раз."));
           else retry();
         }, function () { retry(); });
@@ -227,6 +265,7 @@
         forget(file);
       }
       file = f; upload = null; status = "uploading"; samples = []; retryDelay = 1000;
+      done = {}; queue = []; doneBytes = 0;
       hidden.value = "";
       // Сам файл не должен уйти в обычной отправке формы — он загружается частями
       input.value = "";
@@ -235,7 +274,7 @@
       render(0);
       begin().then(function (u) {
         if (status !== "uploading") return;
-        upload = u; track(u.received); render(u.received); loop();
+        sync(u); progress(); pump();
       }, function (err) {
         if (err && err.message === "network") { fail(t("offline", "Нет связи с сервером.")); return; }
         fail(err && err.message || t("failed", "Не удалось начать загрузку."));
@@ -244,7 +283,7 @@
 
     function stop() {
       clearTimeout(retryTimer);
-      if (xhr) { var r = xhr; xhr = null; r.abort(); }
+      abortAll();
     }
 
     input.addEventListener("change", function () {
@@ -254,7 +293,7 @@
     el.pause.addEventListener("click", function () {
       if (!upload) return;
       if (status === "uploading" || status === "retry") {
-        status = "paused"; stop(); render(upload.received);
+        status = "paused"; stop(); render(sentBytes());
       } else if (status === "paused") {
         status = "retry"; retryDelay = 0; retry();
       }
