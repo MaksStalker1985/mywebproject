@@ -31,6 +31,7 @@ urlpatterns = [
     path("orders/payment-methods/", views.PaymentMethodsView.as_view(), name="payment_methods"),
     path("orders/invoices/settings/", views.InvoiceSettingsView.as_view(), name="invoice_settings"),
     path("orders/<int:pk>/refund/", views.OrderRefundView.as_view(), name="order_refund"),
+    path("home/", views.HomeSettingsView.as_view(), name="home_settings"),
     path("pages/", views.PageListView.as_view(), name="pages"),
     path("pages/new/", views.PageCreateView.as_view(), name="page_create"),
     path("pages/<int:pk>/", views.PageUpdateView.as_view(), name="page_edit"),

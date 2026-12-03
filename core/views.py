@@ -13,13 +13,39 @@ from forum import access as forum_access
 from forum.models import Topic
 
 from .forms import ContactForm
-from .models import Page
+from .models import HomeSettings, Page
 
 log = logging.getLogger(__name__)
 
 
+def _home_content():
+    """Тексты и настройки главной: из Панели, а где пусто — стандартные (на языке посетителя)."""
+    from django.urls import reverse
+
+    s = HomeSettings.load()
+    return {
+        "announcement": s.text("announcement"),
+        "announcement_url": s.announcement_url,
+        "eyebrow": s.text("eyebrow", _("Официальный портал TechVault")),
+        "title": s.text("title", _("Игры и программы — напрямую от производителя")),
+        "lead": s.text("lead", _("Скачивайте официальные сборки, следите за обновлениями и общайтесь с командой "
+                                 "разработчиков и другими игроками на форуме.")),
+        "button1": s.text("button1", _("Каталог игр")),
+        "button1_url": s.button1_url or reverse("catalog:games"),
+        "button2": s.text("button2", _("Программы")),
+        "button2_url": s.button2_url or reverse("catalog:software"),
+        "hero_image": s.hero_image,
+        "featured_title": s.text("featured_title", _("Рекомендуем")),
+        "show_stats": s.show_stats,
+        "show_featured": s.show_featured,
+        "show_latest": s.show_latest,
+        "show_forum": s.show_forum,
+    }
+
+
 def home(request):
     context = {
+        "home": _home_content(),
         "featured": Product.objects.filter(is_published=True, is_featured=True).prefetch_related("builds")[:6],
         "latest": Product.objects.filter(is_published=True).prefetch_related("builds")[:4],
         "games_count": Product.objects.filter(is_published=True, kind=Product.Kind.GAME).count(),

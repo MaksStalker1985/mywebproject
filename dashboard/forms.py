@@ -2,6 +2,7 @@ import uuid
 
 from django import forms
 from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
@@ -9,7 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import Role
 from catalog.models import Product, ProductBuild, Upload
 from core.images import MultipleImageField
-from core.models import Page
+from core.models import LANGS, HomeSettings, Page
 from forum.models import Category, CategoryAccess, Subforum
 
 
@@ -251,6 +252,75 @@ class RoleForm(forms.ModelForm):
             else:
                 CategoryAccess.objects.update_or_create(role=role, category=cat, defaults={"level": level})
         return role
+
+
+class HomeSettingsForm(forms.ModelForm):
+    """Главная страница. Пустое поле — стандартный текст сайта; заполнен только RU — он на всех языках."""
+
+    # (поле, стандартный текст для подсказки)
+    DEFAULTS = {
+        "eyebrow": _("Официальный портал TechVault"),
+        "title": _("Игры и программы — напрямую от производителя"),
+        "lead": _("Скачивайте официальные сборки, следите за обновлениями и общайтесь с командой "
+                  "разработчиков и другими игроками на форуме."),
+        "button1": _("Каталог игр"),
+        "button2": _("Программы"),
+        "featured_title": _("Рекомендуем"),
+    }
+    MAX_IMAGE = 5 * 1024 * 1024
+
+    class Meta:
+        model = HomeSettings
+        fields = (
+            [f"announcement_{l}" for l in LANGS] + ["announcement_url"]
+            + [f"eyebrow_{l}" for l in LANGS] + [f"title_{l}" for l in LANGS] + [f"lead_{l}" for l in LANGS]
+            + [f"button1_{l}" for l in LANGS] + ["button1_url"]
+            + [f"button2_{l}" for l in LANGS] + ["button2_url"]
+            + ["hero_image", "show_stats", "show_featured"] + [f"featured_title_{l}" for l in LANGS]
+            + ["show_latest", "show_forum"]
+        )
+        widgets = {f"lead_{l}": forms.Textarea(attrs={"rows": 3}) for l in LANGS}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, default in self.DEFAULTS.items():
+            self.fields[f"{name}_ru"].help_text = _("Пусто — «%(text)s».") % {"text": default}
+        for name in list(self.DEFAULTS) + ["announcement"]:
+            for lang in ("en", "uk"):
+                self.fields[f"{name}_{lang}"].help_text = _("Пусто — русский вариант (или стандартный перевод).")
+        self.fields["announcement_ru"].help_text = _("Полоса над главным блоком. Пусто — объявления нет.")
+        for name in ("announcement_url", "button1_url", "button2_url"):
+            self.fields[name].help_text = _("Адрес на сайте (например /catalog/) или полная ссылка https://…")
+        self.fields["button1_url"].help_text += " " + str(_("Пусто — каталог игр."))
+        self.fields["button2_url"].help_text += " " + str(_("Пусто — программы."))
+
+    def _clean_url(self, name):
+        url = (self.cleaned_data.get(name) or "").strip()
+        if url and not (url.startswith("/") and not url.startswith("//") or url.startswith(("https://", "http://"))):
+            raise forms.ValidationError(_("Ссылка должна начинаться с / или https://"))
+        return url
+
+    def clean_announcement_url(self):
+        return self._clean_url("announcement_url")
+
+    def clean_button1_url(self):
+        return self._clean_url("button1_url")
+
+    def clean_button2_url(self):
+        return self._clean_url("button2_url")
+
+    def clean_hero_image(self):
+        image = self.cleaned_data.get("hero_image")
+        if isinstance(image, UploadedFile) and image.size > self.MAX_IMAGE:
+            raise forms.ValidationError(_("Картинка больше 5 МБ."))
+        return image
+
+    def save(self, commit=True):
+        old = HomeSettings.objects.filter(pk=1).values_list("hero_image", flat=True).first()
+        obj = super().save(commit)
+        if commit and old and old != obj.hero_image.name:
+            obj.hero_image.storage.delete(old)
+        return obj
 
 
 class PageForm(forms.ModelForm):

@@ -2580,3 +2580,83 @@ msgstr "Free trial"
 
 msgid "Есть демо"
 msgstr "Demo available"
+
+msgid "Главная страница"
+msgstr "Home page"
+
+msgid "Главная страница сохранена."
+msgstr "Home page saved."
+
+#, python-format
+msgid "Пусто — «%(text)s»."
+msgstr "Empty — “%(text)s”."
+
+msgid "Пусто — русский вариант (или стандартный перевод)."
+msgstr "Empty — the Russian text (or the standard translation)."
+
+msgid "Полоса над главным блоком. Пусто — объявления нет."
+msgstr "A strip above the main block. Empty — no announcement."
+
+msgid "Адрес на сайте (например /catalog/) или полная ссылка https://…"
+msgstr "A site path (e.g. /catalog/) or a full https://… link"
+
+msgid "Пусто — каталог игр."
+msgstr "Empty — games catalog."
+
+msgid "Пусто — программы."
+msgstr "Empty — software."
+
+msgid "Ссылка должна начинаться с / или https://"
+msgstr "The link must start with / or https://"
+
+msgid "Картинка больше 5 МБ."
+msgstr "The image is larger than 5 MB."
+
+msgid "объявление"
+msgstr "announcement"
+
+msgid "ссылка объявления"
+msgstr "announcement link"
+
+msgid "надзаголовок"
+msgstr "eyebrow"
+
+msgid "кнопка 1"
+msgstr "button 1"
+
+msgid "ссылка кнопки 1"
+msgstr "button 1 link"
+
+msgid "кнопка 2"
+msgstr "button 2"
+
+msgid "ссылка кнопки 2"
+msgstr "button 2 link"
+
+msgid "картинка справа"
+msgstr "image on the right"
+
+msgid ""
+"Вместо эмблемы TechVault. PNG, JPG или WebP, лучше с прозрачным фоном, до 5 "
+"МБ."
+msgstr ""
+"Replaces the TechVault emblem. PNG, JPG or WebP, preferably with a "
+"transparent background, up to 5 MB."
+
+msgid "показывать счётчики игр и программ"
+msgstr "show game and software counters"
+
+msgid "показывать блок «Рекомендуем»"
+msgstr "show the “Featured” block"
+
+msgid "заголовок блока «Рекомендуем»"
+msgstr "“Featured” block heading"
+
+msgid "показывать блок «Новинки»"
+msgstr "show the “New releases” block"
+
+msgid "показывать блок «На форуме»"
+msgstr "show the “On the forum” block"
+
+msgid "главная страница"
+msgstr "home page"

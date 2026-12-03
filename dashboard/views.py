@@ -15,7 +15,7 @@ from django.views.generic import CreateView, DeleteView, ListView, TemplateView,
 
 from accounts import roles
 from catalog.models import Product, ProductImage
-from core.models import ContactMessage, Page
+from core.models import ContactMessage, HomeSettings, Page
 from forum.models import Category, Subforum, Topic
 from payments import invoices
 from payments.forms import InvoicePaymentForm, InvoiceSettingsForm, PaymentSettingsForm
@@ -23,7 +23,7 @@ from payments.models import InvoiceSettings, Order, PaymentSettings, current_cur
 
 from accounts.models import Role
 
-from .forms import CategoryForm, PageForm, ProductForm, RoleForm, SubforumForm
+from .forms import CategoryForm, HomeSettingsForm, PageForm, ProductForm, RoleForm, SubforumForm
 
 
 log = logging.getLogger(__name__)
@@ -399,6 +399,24 @@ class RoleDeleteView(StaffRequiredMixin, View):
 
 
 # --- Информационные страницы ---
+
+class HomeSettingsView(StaffRequiredMixin, UpdateView):
+    """Содержимое главной страницы: тексты на трёх языках, кнопки, картинка, какие блоки показывать."""
+
+    form_class = HomeSettingsForm
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:home_settings")
+
+    def get_object(self, queryset=None):
+        return HomeSettings.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Главная страница"), back_url=reverse("dashboard:index"), **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Главная страница сохранена."))
+        return super().form_valid(form)
+
 
 class PageListView(StaffRequiredMixin, ListView):
     template_name = "dashboard/page_list.html"

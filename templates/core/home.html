@@ -3,37 +3,48 @@
 {% block title %}{% translate "Главная" %}{% endblock %}
 
 {% block content %}
+{# Тексты, кнопки и блоки главной редактируются в Панели → Главная страница #}
+{% if home.announcement %}
+<p class="home-announcement">📣 {% if home.announcement_url %}<a href="{{ home.announcement_url }}">{{ home.announcement }}</a>{% else %}{{ home.announcement }}{% endif %}</p>
+{% endif %}
 <section class="hero">
   <div>
-    <span class="eyebrow">{% translate "Официальный портал TechVault" %}</span>
-    <h1>{% translate "Игры и программы — напрямую от производителя" %}</h1>
-    <p class="lead">{% blocktranslate %}Скачивайте официальные сборки, следите за обновлениями и общайтесь с командой разработчиков и другими игроками на форуме.{% endblocktranslate %}</p>
+    {% if home.eyebrow %}<span class="eyebrow">{{ home.eyebrow }}</span>{% endif %}
+    <h1>{{ home.title }}</h1>
+    {% if home.lead %}<p class="lead">{{ home.lead|linebreaksbr }}</p>{% endif %}
     <div class="hero-actions">
-      <a class="btn btn-lg" href="{% url 'catalog:games' %}">{% translate "Каталог игр" %}</a>
-      <a class="btn btn-lg btn-ghost" href="{% url 'catalog:software' %}">{% translate "Программы" %}</a>
+      {% if home.button1 %}<a class="btn btn-lg" href="{{ home.button1_url }}">{{ home.button1 }}</a>{% endif %}
+      {% if home.button2 %}<a class="btn btn-lg btn-ghost" href="{{ home.button2_url }}">{{ home.button2 }}</a>{% endif %}
     </div>
   </div>
   <div class="hero-side">
   <div class="hero-emblem" aria-hidden="true">
+    {% if home.hero_image %}<img src="{{ home.hero_image.url }}" alt="" class="hero-custom-image">
+    {% else %}
     <img class="logo-for-light" src="{% static 'img/emblem-light.webp' %}" alt="" width="231" height="256">
     <img class="logo-for-dark" src="{% static 'img/emblem-dark.webp' %}" alt="" width="286" height="256">
+    {% endif %}
   </div>
+  {% if home.show_stats %}
   <div class="stats">
     <div class="stat"><strong>{{ games_count }}</strong><span>{% translate "игр" %}</span></div>
     <div class="stat"><strong>{{ software_count }}</strong><span>{% translate "программ" %}</span></div>
     <div class="stat"><strong>3</strong><span>{% translate "языка интерфейса" %}</span></div>
   </div>
+  {% endif %}
   </div>
 </section>
 
-{% if featured %}
+{% if featured and home.show_featured %}
 <section>
-  <div class="section-head"><h2>{% translate "Рекомендуем" %}</h2><a href="{% url 'catalog:list' %}">{% translate "Весь каталог" %} →</a></div>
+  <div class="section-head"><h2>{{ home.featured_title }}</h2><a href="{% url 'catalog:list' %}">{% translate "Весь каталог" %} →</a></div>
   <div class="grid">{% for p in featured %}{% include "catalog/_card.html" %}{% endfor %}</div>
 </section>
 {% endif %}
 
-<section class="two-col">
+{% if home.show_latest or home.show_forum %}
+<section class="{% if home.show_latest and home.show_forum %}two-col{% endif %}">
+  {% if home.show_latest %}
   <div>
     <div class="section-head"><h2>{% translate "Новинки" %}</h2></div>
     <ul class="list">
@@ -44,6 +55,8 @@
       {% endfor %}
     </ul>
   </div>
+  {% endif %}
+  {% if home.show_forum %}
   <div>
     <div class="section-head"><h2>{% translate "На форуме" %}</h2><a href="{% url 'forum:index' %}">{% translate "Перейти" %} →</a></div>
     <ul class="list">
@@ -55,5 +68,7 @@
     </ul>
     {% if not user.is_authenticated %}<p class="muted small">{% translate "Для чтения и участия в форуме нужна учётная запись." %}</p>{% endif %}
   </div>
+  {% endif %}
 </section>
+{% endif %}
 {% endblock %}

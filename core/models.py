@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 
@@ -79,3 +80,73 @@ class Page(models.Model):
     @property
     def body(self):
         return self._localized("body")
+
+
+LANGS = ("ru", "en", "uk")
+
+
+def _i18n_fields(name, label, max_length=None, **kwargs):
+    """Три поля одного текста: name_ru, name_en, name_uk."""
+    fields = {}
+    for lang in LANGS:
+        verbose = format_lazy("{} ({})", label, lang.upper())
+        if max_length:
+            fields[f"{name}_{lang}"] = models.CharField(verbose, max_length=max_length, blank=True, **kwargs)
+        else:
+            fields[f"{name}_{lang}"] = models.TextField(verbose, blank=True, **kwargs)
+    return fields
+
+
+class HomeSettings(models.Model):
+    """Содержимое главной страницы, редактируется в Панели → Главная страница. Одна запись.
+
+    Пустое поле — показывается стандартный текст сайта (переведённый на язык посетителя).
+    Заполнен только русский вариант — он показывается на всех языках.
+    """
+
+    locals().update(_i18n_fields("announcement", _("объявление"), max_length=300))
+    announcement_url = models.CharField(_("ссылка объявления"), max_length=300, blank=True)
+    locals().update(_i18n_fields("eyebrow", _("надзаголовок"), max_length=80))
+    locals().update(_i18n_fields("title", _("заголовок"), max_length=160))
+    locals().update(_i18n_fields("lead", _("описание")))
+    locals().update(_i18n_fields("button1", _("кнопка 1"), max_length=40))
+    button1_url = models.CharField(_("ссылка кнопки 1"), max_length=300, blank=True)
+    locals().update(_i18n_fields("button2", _("кнопка 2"), max_length=40))
+    button2_url = models.CharField(_("ссылка кнопки 2"), max_length=300, blank=True)
+    hero_image = models.ImageField(
+        _("картинка справа"), upload_to="covers/home/", blank=True,
+        help_text=_("Вместо эмблемы TechVault. PNG, JPG или WebP, лучше с прозрачным фоном, до 5 МБ."),
+    )
+    show_stats = models.BooleanField(_("показывать счётчики игр и программ"), default=True)
+    show_featured = models.BooleanField(_("показывать блок «Рекомендуем»"), default=True)
+    locals().update(_i18n_fields("featured_title", _("заголовок блока «Рекомендуем»"), max_length=80))
+    show_latest = models.BooleanField(_("показывать блок «Новинки»"), default=True)
+    show_forum = models.BooleanField(_("показывать блок «На форуме»"), default=True)
+    updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("главная страница")
+        verbose_name_plural = _("главная страница")
+
+    def __str__(self):
+        return str(_("Главная страница"))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+
+        return reverse("core:home")
+
+    def text(self, name, default=""):
+        """Текст на языке посетителя → русский вариант → стандартный текст сайта."""
+        from django.utils.translation import get_language
+
+        lang = (get_language() or "ru")[:2]
+        return (getattr(self, f"{name}_{lang}", "") or getattr(self, f"{name}_ru", "")).strip() or str(default)
