@@ -105,7 +105,7 @@
         var v = speed();
         if (v > 0) {
           parts.push(fmtBytes(v) + "/" + t("sec", "с"));
-          var left = fmtTime((total - sent) / v);
+          var left = fmtTime((total - doneBytes) / v);
           if (left) parts.push(t("left", "осталось") + " " + left);
         }
       }
@@ -118,11 +118,15 @@
       el.pause.hidden = status === "done" || status === "error";
       el.pause.textContent = status === "paused" ? t("resume", "Продолжить") : t("pause", "Пауза");
     }
-    function progress() {
-      var sent = sentBytes(), now = Date.now();
-      samples.push({ t: now, bytes: sent });
-      while (samples.length > 2 && now - samples[0].t > 5000) samples.shift();
-      render(sent);
+    // Скорость и остаток времени — только по частям, которые сервер подтвердил: браузер считает часть
+    // «отправленной», как только она попала в его сетевой буфер, и без этого показывал бы завышенную скорость
+    function progress(confirmed) {
+      if (confirmed) {
+        var now = Date.now();
+        samples.push({ t: now, bytes: doneBytes });
+        while (samples.length > 2 && now - samples[0].t > 20000) samples.shift();
+      }
+      render(sentBytes());
     }
     function fail(message) {
       abortAll();
@@ -210,7 +214,7 @@
           if (r.status === 200) {
             if (!done[i]) { done[i] = true; doneBytes += partLength(i); }
             retryDelay = 1000;
-            progress();
+            progress(true);
             return pump();
           }
           queue.unshift(i);
@@ -242,7 +246,7 @@
         // Узнаём у сервера, какие части он реально принял, и продолжаем с остальными
         request("GET", base + upload.id + "/").then(function (r) {
           if (status !== "retry") return;
-          if (r.status === 200) { sync(r.data); status = "uploading"; samples = []; progress(); pump(); }
+          if (r.status === 200) { sync(r.data); status = "uploading"; samples = []; progress(true); pump(); }
           else if (r.status === 404) fail(t("lost", "Загрузка не найдена на сервере — выберите файл ещё раз."));
           else retry();
         }, function () { retry(); });
@@ -274,7 +278,7 @@
       render(0);
       begin().then(function (u) {
         if (status !== "uploading") return;
-        sync(u); progress(); pump();
+        sync(u); progress(true); pump();
       }, function (err) {
         if (err && err.message === "network") { fail(t("offline", "Нет связи с сервером.")); return; }
         fail(err && err.message || t("failed", "Не удалось начать загрузку."));
