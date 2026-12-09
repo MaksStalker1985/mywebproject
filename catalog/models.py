@@ -24,6 +24,52 @@ class ProductQuerySet(models.QuerySet):
         return self.filter(is_published=True)
 
 
+def manifest_content(text):
+    """Содержимое манифеста обновлений для Панели (версия, ссылки на файлы). Подписанный манифест
+    часто хранит данные в поле payload в base64 — его тоже разбираем. Сам манифест не меняется."""
+    import base64
+    import binascii
+    import json
+
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    payload = data.get("payload")
+    if isinstance(payload, str):
+        try:
+            inner = json.loads(base64.b64decode(payload, validate=True).decode("utf-8"))
+        except (binascii.Error, ValueError, UnicodeDecodeError):
+            inner = None
+        if isinstance(inner, dict):
+            data = {**inner, **{k: v for k, v in data.items() if k != "payload"}}
+    return data
+
+
+def manifest_links(data):
+    """Все ссылки вида …/downloads/<имя>/<файл> из манифеста: список (имя, файл)."""
+    import re
+
+    links = []
+
+    def walk(value):
+        if isinstance(value, dict):
+            for v in value.values():
+                walk(v)
+        elif isinstance(value, list):
+            for v in value:
+                walk(v)
+        elif isinstance(value, str):
+            for m in re.finditer(r"/downloads/([-a-zA-Z0-9_]+)/([^/?#\s\"]+)", value):
+                if m.group(2) != "updates.json":
+                    links.append((m.group(1), m.group(2)))
+
+    walk(data)
+    return links
+
+
 class Product(models.Model):
     """Игра или программа, доступная для скачивания."""
 
@@ -221,14 +267,7 @@ class Product(models.Model):
     @property
     def update_manifest_version(self):
         """Версия из манифеста для показа в Панели (если её удаётся найти)."""
-        import json
-
-        try:
-            data = json.loads(self.update_manifest)
-        except ValueError:
-            return ""
-        if not isinstance(data, dict):
-            return ""
+        data = manifest_content(self.update_manifest)
         for key in ("version", "latest_version", "latestVersion"):
             if isinstance(data.get(key), (str, int, float)):
                 return str(data[key])

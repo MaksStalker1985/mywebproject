@@ -140,11 +140,13 @@ class ProductForm(forms.ModelForm):
         return f
 
     def save_manifest(self, product):
-        """Сохраняет новый манифест или отключает обновления. Возвращает имена файлов, на которые
-        манифест ссылается, но которых нет у продукта (для предупреждения)."""
-        import json
-
+        """Сохраняет новый манифест или отключает обновления. Возвращает (имена файлов, на которые
+        манифест ссылается, но которых нет у продукта; новое имя в адресе обновлений или "").
+        Если все ссылки в манифесте ведут на /downloads/<другое имя>/ (программа проверяет обновления
+        по нему), это имя ставится в «Имя в адресе обновлений» — иначе программа манифест не найдёт."""
         from django.utils import timezone
+
+        from catalog.models import manifest_content, manifest_links
 
         if self.manifest_text is not None:
             product.update_manifest = self.manifest_text
@@ -154,31 +156,26 @@ class ProductForm(forms.ModelForm):
             product.update_manifest = ""
             product.update_manifest_at = None
             product.save(update_fields=["update_manifest", "update_manifest_at"])
-            return []
+            return [], ""
         if self.manifest_text is None:
-            return []
-        prefix = f"/downloads/{product.update_key}/"
-        names = set()
-
-        def walk(value):
-            if isinstance(value, dict):
-                for v in value.values():
-                    walk(v)
-            elif isinstance(value, list):
-                for v in value:
-                    walk(v)
-            elif isinstance(value, str) and prefix in value:
-                name = value.split(prefix, 1)[1].split("?", 1)[0].split("#", 1)[0]
-                if name and "/" not in name and name != "updates.json":
-                    names.add(name)
-
-        walk(json.loads(self.manifest_text))
+            return [], ""
+        links = manifest_links(manifest_content(self.manifest_text))
+        keys = {key for key, _name in links}
+        new_key = ""
+        if len(keys) == 1:
+            key = keys.pop()
+            taken = Product.objects.exclude(pk=product.pk).filter(Q(update_slug=key) | Q(slug=key)).exists()
+            if key != product.update_key and not taken:
+                product.update_slug = "" if key == product.slug else key
+                product.save(update_fields=["update_slug"])
+                new_key = key
         from catalog.views import release_names
 
         have = set()
         for fieldfile, _demo in product.release_files():
             have |= release_names(fieldfile.name)
-        return sorted(n for n in names if n not in have)
+        names = {name for key, name in links if key == product.update_key}
+        return sorted(n for n in names if n not in have), new_key
 
     def clean_update_slug(self):
         value = self.cleaned_data.get("update_slug") or ""

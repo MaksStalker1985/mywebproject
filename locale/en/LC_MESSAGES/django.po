@@ -2827,3 +2827,11 @@ msgstr ""
 
 msgid "Это имя уже занято другим продуктом."
 msgstr "This name is already used by another product."
+
+#, python-format
+msgid ""
+"Ссылки в манифесте ведут на /downloads/%(key)s/ — это имя подставлено в «Имя"
+" в адресе обновлений». Манифест: %(url)s"
+msgstr ""
+"Links in the manifest point to /downloads/%(key)s/ — this name was set as "
+"the “Name in the update address”. Manifest: %(url)s"

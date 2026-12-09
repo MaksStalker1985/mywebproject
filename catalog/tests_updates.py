@@ -159,6 +159,25 @@ class OnlineUpdatesTests(TestCase):
         self.assertEqual(self.product.update_manifest, "")
         self.assertEqual(self.client.get("/downloads/g/updates.json").status_code, 404)
 
+    def test_signed_payload_manifest_sets_update_name(self):
+        """Подписанный манифест: данные в base64 в payload, ссылки — на другое имя (как у DiskForge)."""
+        import base64
+
+        payload = {"version": "2.2.0", "platforms": {
+            "windows-x64": {"url": "https://www.techvault.tech/downloads/g-commercial/G-2.2.0-setup-x64-full.exe"},
+            "linux-amd64": {"url": "https://www.techvault.tech/downloads/g-commercial/G-2.2.0-linux-amd64-full.tar"}}}
+        manifest = json.dumps({"schema": 1, "payload": base64.b64encode(json.dumps(payload).encode()).decode(),
+                               "signature": "sig=="}, indent=2)
+        self.client.force_login(self.admin)
+        r = self._form(update_manifest_file=SimpleUploadedFile("updates.json", manifest.encode()))
+        self.assertContains(r, "/downloads/g-commercial/")
+        self.assertContains(r, "G-2.2.0-linux-amd64-full.tar")  # файла для Linux нет
+        self.assertNotContains(r, "G-2.2.0-setup-x64-full.exe</")
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.update_slug, "g-commercial")
+        self.assertEqual(self.product.update_manifest_version, "2.2.0")
+        self.assertEqual(self.client.get("/downloads/g-commercial/updates.json").content, manifest.encode())
+
     def test_manifest_must_be_object(self):
         self.client.force_login(self.admin)
         r = self._form(update_manifest_file=SimpleUploadedFile("updates.json", json.dumps([1]).encode()))

@@ -119,7 +119,11 @@ class ProductFormMixin:
             from .uploads import attach_upload
             attach_upload(form.upload, self.object)
         form.save_builds(self.object)
-        missing = form.save_manifest(self.object)
+        missing, new_key = form.save_manifest(self.object)
+        if new_key:
+            messages.info(self.request, _("Ссылки в манифесте ведут на /downloads/%(key)s/ — это имя подставлено в "
+                                          "«Имя в адресе обновлений». Манифест: %(url)s")
+                          % {"key": new_key, "url": self.request.build_absolute_uri(self.object.update_manifest_path)})
         if missing:
             messages.warning(self.request, _("Манифест обновлений ссылается на файлы, которых нет у продукта: "
                                               "%(files)s. Загрузите их в поля «Файл…» с такими же именами.")
