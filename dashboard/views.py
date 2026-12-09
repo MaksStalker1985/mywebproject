@@ -93,7 +93,8 @@ class ProductFormMixin:
     загруженный по частям."""
 
     def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), "user": self.request.user}
+        return {**super().get_form_kwargs(), "user": self.request.user,
+                "site_url": self.request.build_absolute_uri("/")}
 
     def get_context_data(self, **kwargs):
         upload_i18n = {
@@ -118,6 +119,11 @@ class ProductFormMixin:
             from .uploads import attach_upload
             attach_upload(form.upload, self.object)
         form.save_builds(self.object)
+        missing = form.save_manifest(self.object)
+        if missing:
+            messages.warning(self.request, _("Манифест обновлений ссылается на файлы, которых нет у продукта: "
+                                              "%(files)s. Загрузите их в поля «Файл…» с такими же именами.")
+                             % {"files": ", ".join(missing)})
         # Основной файл очищен или заменён обычной отправкой формы — старый больше не нужен
         from catalog.models import file_in_use
         if old_file and old_file != self.object.file.name and not file_in_use(old_file):

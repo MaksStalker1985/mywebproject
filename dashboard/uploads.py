@@ -137,14 +137,21 @@ class UploadChunkView(StaffRequiredMixin, View):
 def attach_upload(upload, obj):
     """Переносит собранный файл в downloads/ (на том же диске — мгновенно) и привязывает к продукту
     или сборке для ОС (поле file). Старый файл удаляется, если им больше никто не пользуется."""
-    from catalog.models import file_in_use
+    from catalog.models import Product, ProductBuild, file_in_use
 
-    name = default_storage.get_available_name(f"downloads/{upload.filename}")
+    old = obj.file.name if obj.file else ""
+    desired = f"downloads/{upload.filename}"
+    users = Product.objects.filter(file=old).count() + ProductBuild.objects.filter(file=old).count() if old else 0
+    if old == desired and users <= 1:
+        # Новая версия с тем же именем заменяет старую на месте: имя остаётся без суффикса,
+        # и ссылки вида /downloads/<slug>/<имя> (манифест обновлений) не меняются
+        name = desired
+    else:
+        name = default_storage.get_available_name(desired)
     target = os.path.join(settings.MEDIA_ROOT, name)
     os.makedirs(os.path.dirname(target), exist_ok=True)
     os.replace(upload.temp_path, target)
     os.chmod(target, 0o640)
-    old = obj.file.name if obj.file else ""
     obj.file.name = name
     if obj.pk:
         obj.save(update_fields=["file"])

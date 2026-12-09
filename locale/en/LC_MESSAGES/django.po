@@ -2757,3 +2757,73 @@ msgstr "Temporary files without an upload: %(count)s (%(size)s)."
 
 msgid "Файлы на сервере"
 msgstr "Files on the server"
+
+#, python-format
+msgid ""
+"Манифест обновлений ссылается на файлы, которых нет у продукта: %(files)s. "
+"Загрузите их в поля «Файл…» с такими же именами."
+msgstr ""
+"The update manifest links to files the product does not have: %(files)s. "
+"Upload them to the “File…” fields with the same names."
+
+msgid "манифест обновлений"
+msgstr "update manifest"
+
+msgid "манифест загружен"
+msgstr "manifest uploaded"
+
+msgid "Манифест обновлений (updates.json)"
+msgstr "Update manifest (updates.json)"
+
+msgid "Отключить онлайн-обновления (удалить манифест)"
+msgstr "Turn off online updates (delete the manifest)"
+
+#, python-format
+msgid ""
+"Файл, который программа проверяет при поиске обновлений. Сайт отдаёт его без"
+" изменений, поэтому подпись остаётся верной. Загружайте манифест последним —"
+" после файлов релиза. Ссылки на файлы в манифесте: %(url)s<имя файла>."
+msgstr ""
+"The file the software checks when looking for updates. The site serves it "
+"unchanged, so the signature stays valid. Upload the manifest last, after the"
+" release files. File links in the manifest: %(url)s<file name>."
+
+#, python-format
+msgid "Сейчас: %(state)s, адрес %(url)s"
+msgstr "Current: %(state)s, address %(url)s"
+
+#, python-format
+msgid "версия %(v)s"
+msgstr "version %(v)s"
+
+msgid "загружен"
+msgstr "uploaded"
+
+#, python-format
+msgid "Адрес после загрузки: %(url)s"
+msgstr "Address after upload: %(url)s"
+
+msgid "Манифест больше 1 МБ — это не похоже на updates.json."
+msgstr ""
+"The manifest is larger than 1 MB — this does not look like updates.json."
+
+msgid "Это не JSON-файл: проверьте, что загружаете updates.json."
+msgstr "This is not a JSON file: make sure you are uploading updates.json."
+
+msgid "В манифесте должен быть JSON-объект { … }."
+msgstr "The manifest must be a JSON object { … }."
+
+msgid "имя в адресе обновлений"
+msgstr "name in the update address"
+
+msgid ""
+"Если программа проверяет обновления по другому имени, чем адрес продукта на "
+"сайте, например /downloads/diskforge-commercial/updates.json. Пусто — как у "
+"адреса продукта."
+msgstr ""
+"If the software checks for updates under a different name than the product's"
+" address on the site, e.g. /downloads/diskforge-commercial/updates.json. "
+"Empty — same as the product address."
+
+msgid "Это имя уже занято другим продуктом."
+msgstr "This name is already used by another product."

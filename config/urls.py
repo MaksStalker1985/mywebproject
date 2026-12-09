@@ -7,6 +7,7 @@ from django.templatetags.static import static as static_url
 from django.http import HttpResponsePermanentRedirect
 from django.urls import include, path
 
+from catalog import views as catalog_views
 from core import views as core_views
 from core.sitemaps import SITEMAPS
 from payments import views as payments_views
@@ -25,6 +26,9 @@ urlpatterns = [
     path("payments/webhook/paddle/", payments_views.paddle_webhook, name="paddle_webhook"),
     # Укажите этот адрес в Paddle → Checkout settings → Default payment link
     path("payments/paddle/pay/", payments_views.paddle_payment_link, name="paddle_payment_link"),
+    # Онлайн-обновления: программа проверяет манифест по постоянному адресу без языкового префикса
+    path("downloads/<slug:slug>/updates.json", catalog_views.update_manifest, name="update_manifest"),
+    path("downloads/<slug:slug>/<str:filename>", catalog_views.release_file, name="release_file"),
 ]
 
 # Все страницы сайта получают префикс языка: /ru/, /en/, /uk/

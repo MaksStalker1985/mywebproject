@@ -72,6 +72,13 @@ class ChunkedUploadTests(TestCase):
         self.assertEqual(self.product.file.name, "downloads/v2.zip")
         self.assertFalse(Path(MEDIA, "downloads", "v1.zip").exists())
 
+    def test_same_name_replaces_in_place(self):
+        self._save_product(self._upload(b"version-1!", "same.exe"))
+        self._save_product(self._upload(b"version-2!", "same.exe"))
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.file.name, "downloads/same.exe")
+        self.assertEqual(Path(MEDIA, "downloads", "same.exe").read_bytes(), b"version-2!")
+
     def test_resume_after_wrong_offset(self):
         upload_id = self._create(size=10)
         self.assertEqual(self._chunk(upload_id, 0, b"0123").status_code, 200)

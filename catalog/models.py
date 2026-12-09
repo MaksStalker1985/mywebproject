@@ -94,6 +94,14 @@ class Product(models.Model):
     )
     download_count = models.PositiveIntegerField(_("скачиваний"), default=0)
     demo_download_count = models.PositiveIntegerField(_("скачиваний демо"), default=0)
+    # Манифест онлайн-обновлений (updates.json), который проверяет сама программа. Хранится и отдаётся
+    # байт в байт — в нём подпись издателя, любое изменение её ломает.
+    update_manifest = models.TextField(_("манифест обновлений"), blank=True)
+    update_slug = models.SlugField(
+        _("имя в адресе обновлений"), max_length=120, blank=True,
+        help_text=_("Если программа проверяет обновления по другому имени, чем адрес продукта на сайте, "
+                    "например /downloads/diskforge-commercial/updates.json. Пусто — как у адреса продукта."))
+    update_manifest_at = models.DateTimeField(_("манифест загружен"), null=True, blank=True)
     is_featured = models.BooleanField(_("на главной"), default=False)
     is_published = models.BooleanField(_("опубликовано"), default=True)
     for_testers = models.BooleanField(
@@ -194,6 +202,47 @@ class Product(models.Model):
     @property
     def has_demo(self):
         return bool(self.pk and self.demo_builds)
+
+    @property
+    def update_key(self):
+        """Имя продукта в адресах /downloads/<имя>/…"""
+        return self.update_slug or self.slug
+
+    @property
+    def update_manifest_path(self):
+        """Адрес манифеста без языкового префикса: программа не принимает перенаправления."""
+        return f"/downloads/{self.update_key}/updates.json"
+
+    @classmethod
+    def by_update_key(cls, key):
+        """Продукт по имени в адресе обновлений: сначала отдельное имя, потом адрес продукта."""
+        return cls.objects.filter(update_slug=key).first() or cls.objects.filter(slug=key).first()
+
+    @property
+    def update_manifest_version(self):
+        """Версия из манифеста для показа в Панели (если её удаётся найти)."""
+        import json
+
+        try:
+            data = json.loads(self.update_manifest)
+        except ValueError:
+            return ""
+        if not isinstance(data, dict):
+            return ""
+        for key in ("version", "latest_version", "latestVersion"):
+            if isinstance(data.get(key), (str, int, float)):
+                return str(data[key])
+        for key in ("latest", "release", "update"):
+            if isinstance(data.get(key), dict) and isinstance(data[key].get("version"), (str, int, float)):
+                return str(data[key]["version"])
+        return ""
+
+    def release_files(self):
+        """Файлы продукта, которые можно скачать по адресу /downloads/<slug>/<имя файла>:
+        список (fieldfile, это демо-версия?)."""
+        files = [(self.file, False)] if self.file else []
+        files += [(b.file, b.edition == ProductBuild.Edition.DEMO) for b in self.builds.all() if b.file]
+        return files
 
     def demo_for(self, os_name):
         return next((b for b in self.demo_builds if b.os == os_name), None)

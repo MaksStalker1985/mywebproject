@@ -25,6 +25,25 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", ",".join(["localhost", "127.0.0
 # Полные адреса сайта для проверки CSRF за HTTPS-прокси, например https://example.com
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", ",".join(f"https://{d}" for d in SITE_DOMAINS))
 
+
+def _with_www(items, prefix=""):
+    """Сайт отвечает и с www, и без: программы и ссылки могут использовать любой вариант
+    (без www.-варианта Django отвечает на www-адрес ошибкой 400)."""
+    out = list(items)
+    for item in items:
+        host = item[len(prefix):] if prefix and item.startswith(prefix) else item
+        if prefix and not item.startswith(prefix):
+            continue
+        if "." in host and not host.startswith(("www.", ".")) and not host.replace(".", "").isdigit():
+            extra = f"{prefix}www.{host}"
+            if extra not in out:
+                out.append(extra)
+    return out
+
+
+ALLOWED_HOSTS = _with_www(ALLOWED_HOSTS)
+CSRF_TRUSTED_ORIGINS = _with_www(CSRF_TRUSTED_ORIGINS, "https://")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

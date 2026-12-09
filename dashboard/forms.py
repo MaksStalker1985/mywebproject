@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
+from django.db.models import Q
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
@@ -20,7 +21,7 @@ class ProductForm(forms.ModelForm):
         fields = [
             "kind", "title", "slug", "genre", "short_description", "description", "developer",
             "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
-            "cover", "file", "changelog", "system_requirements",
+            "cover", "file", "changelog", "system_requirements", "update_slug",
             "is_featured", "is_published", "for_testers",
         ]
         widgets = {
@@ -32,15 +33,39 @@ class ProductForm(forms.ModelForm):
 
     # Файл, загруженный по частям (static/js/chunked-upload.js); заменяет поле «файл»
     upload_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
+    update_manifest_file = forms.FileField(
+        label=_("Манифест обновлений (updates.json)"), required=False,
+        widget=forms.FileInput(attrs={"accept": ".json,application/json"}))
+    update_manifest_clear = forms.BooleanField(label=_("Отключить онлайн-обновления (удалить манифест)"),
+                                               required=False)
+
+    MAX_MANIFEST = 1024 * 1024
     screenshots = MultipleImageField(
         label=_("Добавить скриншоты"), max_files=20,
         help_text=_("Можно выбрать сразу несколько: JPG, PNG, WebP или GIF до 10 МБ каждый. "
                     "Картинки уменьшаются до 1920 px, метаданные удаляются."),
     )
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, site_url="", **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        self.manifest_text = None
+        product = self.instance
+        url = f"{site_url.rstrip('/')}{product.update_manifest_path}" if product.update_key else ""
+        help_parts = [str(_("Файл, который программа проверяет при поиске обновлений. Сайт отдаёт его без "
+                            "изменений, поэтому подпись остаётся верной. Загружайте манифест последним — после "
+                            "файлов релиза. Ссылки на файлы в манифесте: %(url)s<имя файла>.")
+                          % {"url": f"{site_url.rstrip('/')}/downloads/{product.update_key or '…'}/"})]
+        if product.update_manifest:
+            version = product.update_manifest_version
+            help_parts.append(str(_("Сейчас: %(state)s, адрес %(url)s")
+                                  % {"state": (_("версия %(v)s") % {"v": version}) if version else _("загружен"),
+                                     "url": url}))
+        else:
+            self.fields.pop("update_manifest_clear")
+            if url:
+                help_parts.append(str(_("Адрес после загрузки: %(url)s") % {"url": url}))
+        self.fields["update_manifest_file"].help_text = " ".join(help_parts)
         self.upload = None
         self.build_uploads = {}
         self.fields["slug"].required = False
@@ -65,6 +90,9 @@ class ProductForm(forms.ModelForm):
                         initial=build.file if build else None, widget=forms.ClearableFileInput(attrs=attrs))
                     fields[f"{slot}_upload"] = forms.UUIDField(
                         required=False, widget=forms.HiddenInput(attrs={"data-upload-for": slot}))
+        # Онлайн-обновления — одним блоком в конце формы
+        tail = {k: fields.pop(k) for k in ("update_slug", "update_manifest_file", "update_manifest_clear") if k in fields}
+        fields.update(tail)
         self.fields = fields
 
     @staticmethod
@@ -90,6 +118,75 @@ class ProductForm(forms.ModelForm):
         if not upload.is_complete:
             raise forms.ValidationError(_("Файл ещё загружается — дождитесь окончания загрузки."))
         return upload
+
+    def clean_update_manifest_file(self):
+        """Только корректный JSON в UTF-8: страницу входа или HTML программа не примет."""
+        import json
+
+        f = self.cleaned_data.get("update_manifest_file")
+        if not f:
+            return f
+        if f.size > self.MAX_MANIFEST:
+            raise forms.ValidationError(_("Манифест больше 1 МБ — это не похоже на updates.json."))
+        raw = f.read()
+        try:
+            text = raw.decode("utf-8")
+            data = json.loads(text)
+        except (UnicodeDecodeError, ValueError):
+            raise forms.ValidationError(_("Это не JSON-файл: проверьте, что загружаете updates.json."))
+        if not isinstance(data, dict):
+            raise forms.ValidationError(_("В манифесте должен быть JSON-объект { … }."))
+        self.manifest_text = text
+        return f
+
+    def save_manifest(self, product):
+        """Сохраняет новый манифест или отключает обновления. Возвращает имена файлов, на которые
+        манифест ссылается, но которых нет у продукта (для предупреждения)."""
+        import json
+
+        from django.utils import timezone
+
+        if self.manifest_text is not None:
+            product.update_manifest = self.manifest_text
+            product.update_manifest_at = timezone.now()
+            product.save(update_fields=["update_manifest", "update_manifest_at"])
+        elif self.cleaned_data.get("update_manifest_clear"):
+            product.update_manifest = ""
+            product.update_manifest_at = None
+            product.save(update_fields=["update_manifest", "update_manifest_at"])
+            return []
+        if self.manifest_text is None:
+            return []
+        prefix = f"/downloads/{product.update_key}/"
+        names = set()
+
+        def walk(value):
+            if isinstance(value, dict):
+                for v in value.values():
+                    walk(v)
+            elif isinstance(value, list):
+                for v in value:
+                    walk(v)
+            elif isinstance(value, str) and prefix in value:
+                name = value.split(prefix, 1)[1].split("?", 1)[0].split("#", 1)[0]
+                if name and "/" not in name and name != "updates.json":
+                    names.add(name)
+
+        walk(json.loads(self.manifest_text))
+        from catalog.views import release_names
+
+        have = set()
+        for fieldfile, _demo in product.release_files():
+            have |= release_names(fieldfile.name)
+        return sorted(n for n in names if n not in have)
+
+    def clean_update_slug(self):
+        value = self.cleaned_data.get("update_slug") or ""
+        if value and value != self.instance.slug:
+            clash = Product.objects.exclude(pk=self.instance.pk).filter(Q(update_slug=value) | Q(slug=value))
+            if clash.exists():
+                raise forms.ValidationError(_("Это имя уже занято другим продуктом."))
+        return value
 
     def clean_distribution(self):
         return self.cleaned_data.get("distribution") or Product.Distribution.STANDARD

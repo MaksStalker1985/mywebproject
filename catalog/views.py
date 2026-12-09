@@ -1,3 +1,4 @@
+import re
 from urllib.parse import quote
 
 from django.conf import settings
@@ -7,7 +8,7 @@ from django.core.paginator import Paginator
 from django.db.models import F, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.http import content_disposition_header
+from django.utils.http import content_disposition_header, http_date
 from django.utils.translation import gettext as _
 
 from core.utils import client_ip
@@ -158,6 +159,52 @@ def demo_download(request, slug, os_name=None):
     if build is None:
         raise Http404
     return _serve_file(request, product, build.file, counter="demo_download_count")
+
+
+def release_names(name):
+    """Под какими именами файл доступен по адресу /downloads/<slug>/<имя>: своё имя и имя без
+    случайного суффикса, который Django вставляет при совпадении имён перед первой точкой
+    (App-2_AbC1234.2.0-setup.exe → App-2.2.0-setup.exe)."""
+    base = name.replace("\\", "/").rsplit("/", 1)[-1]
+    names = {base}
+    for m in re.finditer(r"_[A-Za-z0-9]{7}(?=\.|$)", base):
+        names.add(base[:m.start()] + base[m.end():])
+    return names
+
+
+def update_manifest(request, slug):
+    """Манифест онлайн-обновлений: /downloads/<slug>/updates.json — без языкового префикса,
+    без перенаправлений и страниц входа, ровно те байты, что загружены в Панели."""
+    product = Product.by_update_key(slug)
+    if product is None or not product.is_published or not product.update_manifest:
+        raise Http404
+    response = HttpResponse(product.update_manifest.encode("utf-8"), content_type="application/json; charset=utf-8")
+    response["Cache-Control"] = "no-cache"
+    response["X-Content-Type-Options"] = "nosniff"
+    if product.update_manifest_at:
+        response["Last-Modified"] = http_date(product.update_manifest_at.timestamp())
+    return response
+
+
+def release_file(request, slug, filename):
+    """Файл релиза по имени: /downloads/<slug>/<имя>. Так на файлы ссылается манифест обновлений.
+    Права те же, что у обычного скачивания: платный файл — после покупки, демо — всем."""
+    product = Product.by_update_key(slug)
+    if product is None or not product.is_visible_to(request.user):
+        raise Http404
+    files = product.release_files()
+    # Сначала точное имя, потом — без суффикса Django
+    match = next((f for f in files if f[0].name.replace("\\", "/").rsplit("/", 1)[-1] == filename), None)
+    match = match or next((f for f in files if filename in release_names(f[0].name)), None)
+    if match is None:
+        raise Http404
+    fieldfile, is_demo = match
+    if is_demo:
+        return _serve_file(request, product, fieldfile, counter="demo_download_count")
+    if not product.is_available_to(request.user):
+        messages.info(request, _("Этот продукт платный. Купите его, чтобы скачать."))
+        return redirect(product)
+    return _serve_file(request, product, fieldfile)
 
 
 def _serve_file(request, product, fieldfile, counter="download_count"):
