@@ -19,15 +19,20 @@ class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = [
-            "kind", "title", "slug", "genre", "short_description", "description", "developer",
+            "kind", "title", "slug", "genre",
+            "short_description", "short_description_en", "short_description_uk",
+            "description", "description_en", "description_uk", "developer",
             "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
-            "cover", "file", "changelog", "system_requirements", "update_slug",
+            "license_term", "license_devices", "license_updates", "license_note", "license_note_en", "license_note_uk",
+            "cover", "file", "changelog", "changelog_en", "changelog_uk",
+            "system_requirements", "system_requirements_en", "system_requirements_uk", "update_slug",
             "is_featured", "is_published", "for_testers",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 10}),
-            "changelog": forms.Textarea(attrs={"rows": 6}),
-            "system_requirements": forms.Textarea(attrs={"rows": 6}),
+            **{f"description{sfx}": forms.Textarea(attrs={"rows": 10}) for sfx in ("", "_en", "_uk")},
+            **{f"changelog{sfx}": forms.Textarea(attrs={"rows": 6}) for sfx in ("", "_en", "_uk")},
+            **{f"system_requirements{sfx}": forms.Textarea(attrs={"rows": 6}) for sfx in ("", "_en", "_uk")},
+            **{f"license_note{sfx}": forms.Textarea(attrs={"rows": 3}) for sfx in ("", "_en", "_uk")},
         }
         help_texts = {"slug": _("Часть адреса страницы. Оставьте пустым — заполнится из названия.")}
 

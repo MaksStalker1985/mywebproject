@@ -28,6 +28,7 @@ def product_list(request, kind=None):
     if query:
         products = products.filter(
             Q(title__icontains=query) | Q(short_description__icontains=query) | Q(genre__icontains=query)
+            | Q(short_description_en__icontains=query) | Q(short_description_uk__icontains=query)
         )
 
     platform = request.GET.get("platform", "")
@@ -64,20 +65,110 @@ def product_detail(request, slug):
     if not product.is_visible_to(request.user):
         raise Http404
     related = Product.objects.filter(is_published=True, kind=product.kind).exclude(pk=product.pk)[:3]
+    has_access = product.is_available_to(request.user)
+    owned = product.is_owned_by(request.user)
+    os_name = visitor_os(request)
+    download_buttons, other_downloads = _download_options(product, has_access, owned, os_name)
+    card_enabled = not product.is_free and card_checkout_available()
+    invoices_enabled = not product.is_free and InvoiceSettings.accepting()
     return render(
         request,
         "catalog/detail.html",
         {
             "product": product,
             "related": related,
-            "has_access": product.is_available_to(request.user),
-            "owned": product.is_owned_by(request.user),
+            "has_access": has_access,
+            "owned": owned,
             "purchased": product.is_purchased_by(request.user),
-            "visitor_os": visitor_os(request),
-            "invoices_enabled": not product.is_free and InvoiceSettings.accepting(),
-            "card_enabled": not product.is_free and card_checkout_available(),
+            "visitor_os": os_name,
+            "download_buttons": download_buttons,
+            "other_downloads": other_downloads,
+            "invoices_enabled": invoices_enabled,
+            "card_enabled": card_enabled,
+            "can_buy": product.has_downloads and not owned and (card_enabled or invoices_enabled),
+            "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
+            "structured_data": _structured_data(request, product),
         },
     )
+
+
+def _download_options(product, has_access, owned, os_name):
+    """Кнопки скачивания. Возвращает (кнопки, остальные варианты): обычно одна главная кнопка —
+    под систему посетителя, а прочие ОС, общий архив и демо — в списке «Другие версии».
+    Если систему не определить и общего файла нет, кнопки — все варианты полной версии."""
+    from django.urls import reverse
+
+    shareware = product.is_shareware and not owned
+
+    def option(url, os_code, os_label, size, demo):
+        if demo:
+            text = _("Демо-версия")
+        else:
+            text = _("Скачать бесплатно") if shareware else _("Скачать")
+        if os_label:
+            text = f"{text} · {os_label}"
+        return {"url": url, "os": os_code, "text": text, "size": size, "demo": demo}
+
+    full, demo = [], []
+    if has_access and product.has_downloads:
+        for b in product.os_builds:
+            full.append(option(reverse("catalog:download_os", args=[product.slug, b.os]), b.os,
+                               b.get_os_display(), b.file_size, False))
+        if product.file:
+            full.append(option(reverse("catalog:download", args=[product.slug]), "any",
+                               _("общий архив") if product.os_builds else "", product.file_size, False))
+    if product.has_demo and not owned:
+        for b in product.demo_builds:
+            demo.append(option(reverse("catalog:demo_os", args=[product.slug, b.os]), b.os,
+                               b.get_os_display() if b.os != "any" else "", b.file_size, True))
+
+    main = full or demo
+    if not main:
+        return [], []
+    primary = main[0] if len(main) == 1 else (
+        next((o for o in main if os_name and o["os"] == os_name), None)
+        # Под систему посетителя отдельной сборки нет — общий файл, если он есть
+        or next((o for o in main if o["os"] == "any"), None))
+    buttons = [primary] if primary else list(main)
+    rest = [o for o in full + demo if o not in buttons]
+    return buttons, rest
+
+
+def _structured_data(request, product):
+    """Разметка schema.org для поисковиков: название, цена, ОС, версия (JSON-LD)."""
+    import json
+
+    from django.utils.safestring import mark_safe
+
+    oses = [b.get_os_display() for b in product.os_builds] or (
+        [product.get_platform_display()] if product.platform != "cross" else ["Windows", "Linux", "macOS"])
+    data = {
+        "@context": "https://schema.org",
+        "@type": "VideoGame" if product.kind == Product.Kind.GAME else "SoftwareApplication",
+        "name": product.title,
+        "description": product.loc_short_description,
+        "url": request.build_absolute_uri(product.get_absolute_url()),
+        "softwareVersion": product.version,
+        "operatingSystem": ", ".join(oses),
+        "applicationCategory": "GameApplication" if product.kind == Product.Kind.GAME else "UtilitiesApplication",
+        "offers": {
+            "@type": "Offer",
+            "price": f"{product.price:.2f}",
+            "priceCurrency": product.currency,
+            "availability": "https://schema.org/InStock" if product.has_downloads else "https://schema.org/PreOrder",
+            "url": request.build_absolute_uri(product.get_absolute_url()),
+        },
+    }
+    if product.developer:
+        data["author"] = {"@type": "Person", "name": product.developer}
+    if product.cover:
+        data["image"] = request.build_absolute_uri(product.cover.url)
+    if product.file_size:
+        data["fileSize"] = f"{round(product.file_size / 1024 / 1024)} MB"
+    text = json.dumps(data, ensure_ascii=False)
+    # Внутри <script> нельзя допустить «</script>» из текста продукта
+    text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return mark_safe(text)
 
 
 DOWNLOAD_COUNT_WINDOW = 24 * 60 * 60

@@ -11,7 +11,7 @@
       <span class="version">v{{ p.version }}</span>
       {% include "catalog/_stage.html" with stage=p.release_stage label=p.get_release_stage_display %}
     </div>
-    <p class="muted">{{ p.short_description }}</p>
+    <p class="muted">{{ p.loc_short_description }}</p>
     <div class="meta">
       <span>{{ p.get_platform_display }}</span>
       <span>⬇ {{ p.download_count }}</span>

@@ -1,0 +1,145 @@
+import json
+import re
+import shutil
+import tempfile
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.core import mail
+from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import translation
+
+from payments.models import Order
+
+from .models import Product, ProductBuild
+
+MEDIA = tempfile.mkdtemp(prefix="tv-sales-")
+WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15"
+
+
+@override_settings(MEDIA_ROOT=MEDIA, DOWNLOADS_ACCEL_PREFIX="", PAYMENTS_PROVIDER="demo", PAYMENTS_CURRENCY="EUR")
+class ProductPageSalesTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(translation.activate, "ru")
+        self.product = Product.objects.create(
+            kind="software", slug="df", title="DiskForge", short_description="Резервные копии дисков",
+            short_description_en="Disk backups", description="Описание RU", description_en="Description EN",
+            price=Decimal("25"), platform="cross", distribution="shareware", trial_days=30, is_published=True,
+            license_term="perpetual", license_devices=2, license_updates="major",
+            license_note="Поддержка по e-mail\n- Без подписки", license_note_en="E-mail support")
+        for os_name, data in (("windows", b"W"), ("linux", b"L")):
+            b = ProductBuild(product=self.product, os=os_name)
+            b.file.save(f"df-{os_name}.bin", ContentFile(data))
+        demo = ProductBuild(product=self.product, os="windows", edition="demo")
+        demo.file.save("df-demo.bin", ContentFile(b"D"))
+        self.url = self.product.get_absolute_url()
+
+    def _buttons(self, page):
+        hero = page.content.decode().split('id="downloads"', 1)[1].split("</div>", 1)[0]
+        return re.findall(r'<a class="btn btn-lg[^"]*" href="([^"]+)"', hero)
+
+    def test_one_main_download_for_visitor_os(self):
+        page = self.client.get(self.url, HTTP_USER_AGENT=WIN_UA)
+        win = reverse("catalog:download_os", args=["df", "windows"])
+        self.assertEqual(self._buttons(page)[0], win)
+        self.assertNotIn(reverse("catalog:download_os", args=["df", "linux"]), self._buttons(page))
+        self.assertContains(page, "Скачать бесплатно")
+        self.assertContains(page, "Другие версии и платформы")
+        self.assertContains(page, reverse("catalog:demo_os", args=["df", "windows"]))  # демо — в списке
+        # Система без своей сборки — показываем все ОС кнопками
+        page = self.client.get(self.url, HTTP_USER_AGENT=MAC_UA)
+        self.assertEqual(len([u for u in self._buttons(page) if "/download/" in u]), 2)
+
+    def test_license_box(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, "Что входит в лицензию")
+        for text in ("бессрочная", "Компьютеров на одну лицензию: 2", "в пределах текущей версии",
+                     "Поддержка по e-mail", "Без подписки", "пробный период 30"):
+            self.assertContains(page, text)
+        buyer = User.objects.create_user("b", "b@example.com", "S3cure-pass!")
+        Order.objects.create(user=buyer, product=self.product, amount=25, currency="EUR", provider="demo",
+                             status="paid")
+        self.client.force_login(buyer)
+        self.assertNotContains(self.client.get(self.url), "Что входит в лицензию")
+
+    def test_texts_per_language_with_fallback(self):
+        page = self.client.get("/en/catalog/df/")
+        self.assertContains(page, "Disk backups")
+        self.assertContains(page, "Description EN")
+        self.assertContains(page, "E-mail support")
+        page = self.client.get("/uk/catalog/df/")  # украинского нет — русский текст
+        self.assertContains(page, "Резервные копии дисков")
+
+    def test_structured_data_and_previews(self):
+        self.product.cover.save("cover.png", ContentFile(b"png"))
+        self.product.short_description = 'Копии </script><b>"дисков"</b>'
+        self.product.save()
+        page = self.client.get(self.url).content.decode()
+        raw = page.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
+        data = json.loads(raw)
+        self.assertEqual((data["@type"], data["name"], data["offers"]["price"], data["offers"]["priceCurrency"]),
+                         ("SoftwareApplication", "DiskForge", "25.00", "EUR"))
+        self.assertIn("Windows", data["operatingSystem"])
+        self.assertEqual(data["description"], 'Копии </script><b>"дисков"</b>')
+        self.assertIn('property="og:image" content="http://testserver/media/covers/', page)
+        self.assertIn('property="og:description"', page)
+        self.assertIn('hreflang="en" href="http://testserver/en/catalog/df/"', page)
+        self.assertIn('hreflang="x-default"', page)
+
+
+@override_settings(PAYMENTS_PROVIDER="demo", PAYMENTS_CURRENCY="EUR", DEBUG=True)
+class GuestCheckoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.product = Product.objects.create(kind="software", slug="df", title="DiskForge", short_description="s",
+                                              description="d", price=Decimal("25"), is_published=True)
+        self.product.file.name = "downloads/x.bin"
+        self.product.save()
+        self.url = reverse("payments:guest_checkout", args=["df"])
+
+    def test_dialog_for_anonymous(self):
+        page = self.client.get(self.product.get_absolute_url())
+        self.assertContains(page, 'data-open-dialog="pay-dialog"')
+        self.assertContains(page, self.url)
+        self.assertContains(page, 'name="email"')
+        self.assertNotContains(page, "Войдите, чтобы купить")
+
+    def test_new_email_creates_account_and_goes_to_payment(self):
+        r = self.client.post(self.url, {"email": "New.Buyer@Example.com", "accept_terms": "on", "method": "card"})
+        user = User.objects.get(email="new.buyer@example.com")
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+        order = Order.objects.get(user=user)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(str(order.pk), r.url)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/accounts/password/reset/", mail.outbox[0].body)
+
+    def test_invoice_method(self):
+        r = self.client.post(self.url, {"email": "a@example.com", "accept_terms": "on", "method": "invoice"})
+        self.assertRedirects(r, reverse("payments:invoice_request", args=["df"]), fetch_redirect_response=False)
+
+    def test_existing_email_must_log_in(self):
+        User.objects.create_user("old", "old@example.com", "S3cure-pass!")
+        r = self.client.post(self.url, {"email": "OLD@example.com", "accept_terms": "on", "method": "card"})
+        self.assertIn(reverse("accounts:login"), r.url)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_terms_required_and_rate_limit(self):
+        self.client.post(self.url, {"email": "t@example.com", "method": "card"})
+        self.assertFalse(User.objects.filter(email="t@example.com").exists())
+        for i in range(6):
+            self.client.logout()
+            self.client.post(self.url, {"email": f"u{i}@example.com", "accept_terms": "on", "method": "card"})
+        self.assertEqual(User.objects.count(), 5)

@@ -83,6 +83,15 @@ class Product(models.Model):
         MACOS = "macos", "macOS"
         CROSS = "cross", _("Кроссплатформенная")
 
+    class LicenseTerm(models.TextChoices):
+        PERPETUAL = "perpetual", _("Бессрочная")
+        YEAR = "year", _("На 1 год")
+
+    class LicenseUpdates(models.TextChoices):
+        LIFETIME = "lifetime", _("Все будущие обновления бесплатно")
+        MAJOR = "major", _("Бесплатные обновления в пределах текущей версии")
+        YEAR = "year", _("Бесплатные обновления в течение года")
+
     class Distribution(models.TextChoices):
         """Как распространяется платный продукт."""
         STANDARD = "standard", _("Платный: скачивание после покупки")
@@ -98,11 +107,17 @@ class Product(models.Model):
     title = models.CharField(_("название"), max_length=150)
     slug = models.SlugField(_("адрес"), max_length=160, unique=True)
     genre = models.CharField(_("жанр / категория"), max_length=60, blank=True)
-    short_description = models.CharField(_("кратко"), max_length=255)
+    # Тексты продукта: основное поле — русский вариант (и запасной для всех языков), *_en / *_uk —
+    # английский и украинский; пустой перевод — показывается основной текст
+    short_description = models.CharField(_("кратко (RU)"), max_length=255)
+    short_description_en = models.CharField(_("кратко (EN)"), max_length=255, blank=True)
+    short_description_uk = models.CharField(_("кратко (UK)"), max_length=255, blank=True)
     description = models.TextField(
-        _("описание"),
+        _("описание (RU)"),
         help_text=_("Пустая строка — новый абзац, «## » в начале строки — подзаголовок, «- » — пункт списка."),
     )
+    description_en = models.TextField(_("описание (EN)"), blank=True)
+    description_uk = models.TextField(_("описание (UK)"), blank=True)
     developer = models.CharField(_("разработчик"), max_length=100, blank=True)
     version = models.CharField(_("версия"), max_length=30, default="1.0")
     release_stage = models.CharField(
@@ -110,13 +125,32 @@ class Product(models.Model):
         help_text=_("Показывается в каталоге рядом с номером версии."),
     )
     changelog = models.TextField(
-        _("что нового в версии"), blank=True,
+        _("что нового в версии (RU)"), blank=True,
         help_text=_("Список изменений текущей версии. Разметка как в описании."),
     )
+    changelog_en = models.TextField(_("что нового в версии (EN)"), blank=True)
+    changelog_uk = models.TextField(_("что нового в версии (UK)"), blank=True)
     system_requirements = models.TextField(
-        _("системные требования"), blank=True,
+        _("системные требования (RU)"), blank=True,
         help_text=_("Например: «- ОС: Windows 10 64-bit», «- Память: 8 ГБ». Разметка как в описании."),
     )
+    system_requirements_en = models.TextField(_("системные требования (EN)"), blank=True)
+    system_requirements_uk = models.TextField(_("системные требования (UK)"), blank=True)
+
+    # Что получает покупатель — блок «Что входит в лицензию» рядом с ценой
+    license_term = models.CharField(
+        _("срок лицензии"), max_length=10, choices=LicenseTerm.choices, blank=True,
+        help_text=_("Пусто — не показывать."))
+    license_devices = models.PositiveSmallIntegerField(
+        _("компьютеров на одну лицензию"), null=True, blank=True, help_text=_("Пусто — не показывать."))
+    license_updates = models.CharField(
+        _("обновления"), max_length=10, choices=LicenseUpdates.choices, blank=True,
+        help_text=_("Пусто — не показывать."))
+    license_note = models.TextField(
+        _("ещё в лицензии (RU)"), blank=True,
+        help_text=_("Каждая строка — отдельный пункт, например «Поддержка по e-mail»."))
+    license_note_en = models.TextField(_("ещё в лицензии (EN)"), blank=True)
+    license_note_uk = models.TextField(_("ещё в лицензии (UK)"), blank=True)
     platform = models.CharField(_("платформа"), max_length=10, choices=Platform.choices, default=Platform.WINDOWS)
     cover = models.ImageField(_("обложка"), upload_to="covers/", blank=True)
     file = models.FileField(_("файл"), upload_to="downloads/", blank=True)
@@ -248,6 +282,48 @@ class Product(models.Model):
     @property
     def has_demo(self):
         return bool(self.pk and self.demo_builds)
+
+    # --- Тексты на языке посетителя
+    def _localized(self, name):
+        from django.utils import translation
+
+        lang = (translation.get_language() or "ru").split("-")[0]
+        if lang in ("en", "uk"):
+            value = getattr(self, f"{name}_{lang}", "")
+            if value and value.strip():
+                return value
+        return getattr(self, name)
+
+    @property
+    def loc_short_description(self):
+        return self._localized("short_description")
+
+    @property
+    def loc_description(self):
+        return self._localized("description")
+
+    @property
+    def loc_changelog(self):
+        return self._localized("changelog")
+
+    @property
+    def loc_system_requirements(self):
+        return self._localized("system_requirements")
+
+    @property
+    def license_points(self):
+        """Пункты блока «Что входит в лицензию» (пустой список — блок не показывается)."""
+        from django.utils.translation import gettext as _g
+
+        points = []
+        if self.license_term:
+            points.append(_g("Лицензия: %(term)s") % {"term": self.get_license_term_display().lower()})
+        if self.license_devices:
+            points.append(_g("Компьютеров на одну лицензию: %(n)s") % {"n": self.license_devices})
+        if self.license_updates:
+            points.append(str(self.get_license_updates_display()))
+        points += [line.strip(" -•\t") for line in self._localized("license_note").splitlines() if line.strip(" -•\t")]
+        return points
 
     @property
     def update_key(self):

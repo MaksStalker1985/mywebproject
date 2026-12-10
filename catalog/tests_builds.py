@@ -125,7 +125,12 @@ class ProductBuildTests(TestCase):
         self.assertContains(page, reverse("catalog:download_os", args=["tool", "windows"]))
         self.assertContains(page, reverse("catalog:download_os", args=["tool", "linux"]))
         self.assertNotContains(page, reverse("catalog:download_os", args=["tool", "macos"]))
-        self.assertContains(page, 'id="your-os"')
+        # Главная кнопка — под систему посетителя, остальные ОС — в списке «Другие версии»
+        html = page.content.decode()
+        linux_url = reverse("catalog:download_os", args=["tool", "linux"])
+        windows_url = reverse("catalog:download_os", args=["tool", "windows"])
+        self.assertIn(f'class="btn btn-lg" href="{linux_url}"', html)
+        self.assertLess(html.index("more-downloads"), html.index(f'href="{windows_url}"'))
         self.assertNotContains(page, "Скоро будет доступно")
 
     def test_deleting_build_keeps_shared_file(self):

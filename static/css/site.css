@@ -832,3 +832,15 @@ html.lb-open { overflow: hidden; }
   .files-table.uploads-table .row { grid-template-columns: 1fr auto; }
   .dash-table.files-table .row > span.file-name { display: block; }
 }
+
+/* Страница продукта: что входит в лицензию, другие версии, покупка без регистрации */
+.license-box { margin: 4px 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.license-box ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.license-box li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+.more-downloads { margin: 10px 0 4px; }
+.more-downloads summary { cursor: pointer; color: var(--muted); font-size: .92rem; }
+.more-downloads ul { margin: 8px 0 0; padding-left: 4px; list-style: none; display: grid; gap: 6px; }
+.guest-buy label { display: block; margin-bottom: 10px; }
+.guest-buy label.checkbox { display: flex; gap: 8px; align-items: flex-start; font-size: .9rem; }
+.guest-buy label.checkbox input { width: auto; margin-top: 3px; }
+.guest-buy .pay-methods button.pay-method { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }

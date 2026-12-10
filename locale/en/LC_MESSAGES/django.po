@@ -2835,3 +2835,174 @@ msgid ""
 msgstr ""
 "Links in the manifest point to /downloads/%(key)s/ — this name was set as "
 "the “Name in the update address”. Manifest: %(url)s"
+
+msgid "Что входит в лицензию"
+msgstr "What the license includes"
+
+msgid "Другие версии и платформы"
+msgstr "Other versions and platforms"
+
+msgid "E-mail для лицензии и доступа к скачиванию"
+msgstr "E-mail for the license and download access"
+
+msgid ""
+"Учётная запись создастся автоматически — ссылку, чтобы задать пароль, "
+"пришлём на этот e-mail."
+msgstr ""
+"An account will be created automatically — we'll send a link to set a "
+"password to this e-mail."
+
+msgid "Уже есть учётная запись? Войти"
+msgstr "Already have an account? Sign in"
+
+#, python-format
+msgid "Сначала — бесплатный пробный период %(days)s дн."
+msgstr "First — a free %(days)s-day trial"
+
+#, python-format
+msgid ""
+"Я принимаю <a href=\"%(terms_url)s\" target=\"_blank\">условия "
+"использования</a> и <a href=\"%(privacy_url)s\" target=\"_blank\">политику "
+"конфиденциальности</a>"
+msgstr ""
+"I accept the <a href=\"%(terms_url)s\" target=\"_blank\">Terms of "
+"Service</a> and the <a href=\"%(privacy_url)s\" target=\"_blank\">Privacy "
+"Policy</a>"
+
+msgid "Бессрочная"
+msgstr "Perpetual"
+
+msgid "На 1 год"
+msgstr "1 year"
+
+msgid "Все будущие обновления бесплатно"
+msgstr "All future updates free"
+
+msgid "Бесплатные обновления в пределах текущей версии"
+msgstr "Free updates within the current version"
+
+msgid "Бесплатные обновления в течение года"
+msgstr "Free updates for one year"
+
+msgid "кратко (RU)"
+msgstr "summary (RU)"
+
+msgid "кратко (EN)"
+msgstr "summary (EN)"
+
+msgid "кратко (UK)"
+msgstr "summary (UK)"
+
+msgid "описание (RU)"
+msgstr "description (RU)"
+
+msgid "описание (EN)"
+msgstr "description (EN)"
+
+msgid "описание (UK)"
+msgstr "description (UK)"
+
+msgid "что нового в версии (RU)"
+msgstr "what's new (RU)"
+
+msgid "что нового в версии (EN)"
+msgstr "what's new (EN)"
+
+msgid "что нового в версии (UK)"
+msgstr "what's new (UK)"
+
+msgid "системные требования (RU)"
+msgstr "system requirements (RU)"
+
+msgid "системные требования (EN)"
+msgstr "system requirements (EN)"
+
+msgid "системные требования (UK)"
+msgstr "system requirements (UK)"
+
+msgid "срок лицензии"
+msgstr "license term"
+
+msgid "Пусто — не показывать."
+msgstr "Empty — not shown."
+
+msgid "компьютеров на одну лицензию"
+msgstr "computers per license"
+
+msgid "обновления"
+msgstr "updates"
+
+msgid "ещё в лицензии (RU)"
+msgstr "also included (RU)"
+
+msgid "ещё в лицензии (EN)"
+msgstr "also included (EN)"
+
+msgid "ещё в лицензии (UK)"
+msgstr "also included (UK)"
+
+msgid "Каждая строка — отдельный пункт, например «Поддержка по e-mail»."
+msgstr "Each line is a separate item, e.g. “E-mail support”."
+
+msgid "Скачать бесплатно"
+msgstr "Download free"
+
+msgid "общий архив"
+msgstr "common archive"
+
+#, python-format
+msgid ""
+"Здравствуйте!\n"
+"\n"
+"Для вас создана учётная запись на TechVault, чтобы оформить покупку.\n"
+"Логин: %(username)s\n"
+"\n"
+"Задайте пароль по ссылке — с ним вы сможете входить и скачивать купленное в любой момент:\n"
+"%(link)s\n"
+"\n"
+"Если вы не оформляли покупку, просто проигнорируйте это письмо.\n"
+"\n"
+"— TechVault"
+msgstr ""
+"Hello!\n"
+"\n"
+"An account has been created for you on TechVault to complete your purchase.\n"
+"Username: %(username)s\n"
+"\n"
+"Set a password using the link — you will then be able to sign in and download your purchases at any time:\n"
+"%(link)s\n"
+"\n"
+"If you did not make a purchase, simply ignore this email.\n"
+"\n"
+"— TechVault"
+
+msgid "Ваша учётная запись TechVault"
+msgstr "Your TechVault account"
+
+msgid "Для покупки нужно принять условия использования."
+msgstr "To purchase, you need to accept the Terms of Service."
+
+msgid "Укажите корректный e-mail."
+msgstr "Enter a valid e-mail."
+
+msgid "Этот e-mail уже зарегистрирован — войдите, чтобы продолжить покупку."
+msgstr ""
+"This e-mail is already registered — sign in to continue your purchase."
+
+msgid "Слишком много попыток. Попробуйте через час или зарегистрируйтесь."
+msgstr "Too many attempts. Try again in an hour or sign up."
+
+#, python-format
+msgid ""
+"Учётная запись создана — ссылка, чтобы задать пароль, отправлена на "
+"%(email)s."
+msgstr ""
+"Account created — a link to set a password has been sent to %(email)s."
+
+#, python-format
+msgid "Лицензия: %(term)s"
+msgstr "License: %(term)s"
+
+#, python-format
+msgid "Компьютеров на одну лицензию: %(n)s"
+msgstr "Computers per license: %(n)s"
