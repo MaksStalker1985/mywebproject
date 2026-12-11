@@ -23,6 +23,7 @@ PATHS = {
     "check": '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     "download": '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
     "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+    "key": '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9M16 7l3 3M14 9l2 2"/>',
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
     "windows": '<path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z" fill="currentColor" stroke="none"/>',
     "linux": '<path d="M12 3c-2.2 0-3.5 1.8-3.5 4.2 0 1.6-.6 2.7-1.6 4.1C5.6 13 5 14.6 5 16.3c0 .8.2 1.5.6 2.1"/><path d="M12 3c2.2 0 3.5 1.8 3.5 4.2 0 1.6.6 2.7 1.6 4.1 1.3 1.7 1.9 3.3 1.9 5 0 .8-.2 1.5-.6 2.1"/><path d="M6 18.5c1 1.6 3.3 2.5 6 2.5s5-.9 6-2.5"/><circle cx="10.4" cy="7.5" r=".6" fill="currentColor"/><circle cx="13.6" cy="7.5" r=".6" fill="currentColor"/><path d="M10.8 10h2.4l-1.2 1.2z"/>',

@@ -4345,3 +4345,259 @@ msgid ""
 "оплатить: "
 msgstr ""
 "Hello! I’d like to buy this product. Could you tell me how I can pay: "
+
+msgid "Для прессы"
+msgstr "For press"
+
+msgid "Пресс-кит сохранён."
+msgstr "Press kit saved."
+
+msgid "Пресса и блогеры"
+msgstr "Press and bloggers"
+
+msgid "показывать страницу «Для прессы»"
+msgstr "show the “For press” page"
+
+msgid "Ссылка появляется в подвале сайта."
+msgstr "The link appears in the site footer."
+
+msgid "о разработчике (RU)"
+msgstr "about the developer (RU)"
+
+msgid "Пусто — стандартный текст. Пустая строка — новый абзац."
+msgstr "Empty — the standard text. A blank line starts a new paragraph."
+
+msgid "о разработчике (EN)"
+msgstr "about the developer (EN)"
+
+msgid "о разработчике (UK)"
+msgstr "about the developer (UK)"
+
+msgid "e-mail для прессы"
+msgstr "press e-mail"
+
+msgid "Пусто — адрес поддержки сайта."
+msgstr "Empty — the site support address."
+
+msgid "выдаём ключи для обзоров"
+msgstr "we give out review keys"
+
+msgid ""
+"Показывать кнопку «Запросить ключ для обзора» — она открывает форму "
+"обращения с темой «Пресса и блогеры»."
+msgstr ""
+"Show the “Request a review key” button — it opens the contact form with the "
+"“Press and bloggers” topic."
+
+msgid "условия использования материалов (RU)"
+msgstr "terms of use for materials (RU)"
+
+msgid ""
+"Пусто — стандартный текст: материалы можно свободно использовать в обзорах и"
+" новостях."
+msgstr ""
+"Empty — the standard text: materials may be used freely in reviews and news."
+
+msgid "условия использования материалов (EN)"
+msgstr "terms of use for materials (EN)"
+
+msgid "условия использования материалов (UK)"
+msgstr "terms of use for materials (UK)"
+
+msgid "пресс-кит"
+msgstr "press kit"
+
+msgid ""
+"TechVault — независимый разработчик программ и симуляторов. Мы сами пишем, "
+"тестируем и продаём свои продукты — напрямую, без издателей и посредников."
+msgstr ""
+"TechVault is an independent developer of software and simulators. We write, "
+"test and sell our products ourselves — directly, without publishers or "
+"middlemen."
+
+msgid ""
+"Логотипы, обложки и снимки экрана можно свободно использовать в обзорах, "
+"новостях, видео и стримах. Пожалуйста, не изменяйте логотипы и указывайте "
+"ссылку на techvault.tech."
+msgstr ""
+"Logos, covers and screenshots may be used freely in reviews, news, videos "
+"and streams. Please don’t alter the logos, and link to techvault.tech."
+
+msgid ""
+"Здравствуйте! Я готовлю обзор. Издание или канал: \n"
+"Аудитория: \n"
+"Нужен ключ для продукта: "
+msgstr ""
+"Hello! I’m preparing a review. Outlet or channel: \n"
+"Audience: \n"
+"Key needed for: "
+
+msgid "Жанр / категория"
+msgstr "Genre / category"
+
+msgid "Главные возможности"
+msgstr "Key features"
+
+msgid "Цены"
+msgstr "Pricing"
+
+msgid ""
+"Цены на программы и игры TechVault: условия лицензий, способы оплаты, "
+"пробные версии."
+msgstr ""
+"TechVault software and game pricing: license terms, payment methods, trial "
+"versions."
+
+msgid ""
+"Все цены и условия лицензий в одном месте. Покупка — напрямую у "
+"разработчика, без посредников."
+msgstr ""
+"All prices and license terms in one place. Buy directly from the developer, "
+"no middlemen."
+
+msgid "Не уверены? Сначала скачайте пробную или демо-версию — это бесплатно."
+msgstr "Not sure? Download the trial or demo first — it’s free."
+
+msgid "Скачать и попробовать — бесплатно"
+msgstr "Download and try for free"
+
+msgid "Есть бесплатная демо-версия"
+msgstr "Free demo available"
+
+msgid "Уже у вас — скачать"
+msgstr "You own it — download"
+
+msgid "Попробовать"
+msgstr "Try it"
+
+msgid "Карта"
+msgstr "Card"
+
+msgid "Счёт для оплаты переводом"
+msgstr "Invoice for bank transfer"
+
+msgid "Другой способ — по договорённости"
+msgstr "Other methods by arrangement"
+
+msgid "Как купить"
+msgstr "How to buy"
+
+msgid "Как оплатить картой?"
+msgstr "How do I pay by card?"
+
+msgid ""
+"Нажмите «Купить» и выберите оплату картой. Платёж обрабатывает Paddle.com — "
+"официальный продавец (Merchant of Record): итоговая сумма может включать "
+"налог вашей страны. Скачивание откроется сразу после оплаты."
+msgstr ""
+"Click “Buy” and choose card payment. The payment is processed by Paddle.com,"
+" the official seller (Merchant of Record): the total may include your "
+"country’s tax. The download unlocks right after payment."
+
+msgid "Можно ли оплатить по счёту, от компании?"
+msgstr "Can I pay by invoice, as a company?"
+
+msgid ""
+"Да. В окне оплаты выберите «Счёт (инвойс)», укажите реквизиты покупателя — "
+"мы пришлём счёт на e-mail. Лицензия откроется, когда оплата поступит."
+msgstr ""
+"Yes. In the payment window choose “Invoice”, enter the buyer’s details and "
+"we’ll email you an invoice. The license unlocks once payment arrives."
+
+msgid "Мне неудобны эти способы оплаты"
+msgstr "None of these payment methods suit me"
+
+msgid ""
+"Напишите нам через кнопку «Связаться с производителем» в окне оплаты или "
+"через форму поддержки — подберём удобный способ."
+msgstr ""
+"Write to us with the “Contact the developer” button in the payment window or"
+" through the support form — we’ll find a method that works for you."
+
+msgid "Где ввести промокод?"
+msgstr "Where do I enter a promo code?"
+
+msgid ""
+"В окне оплаты, над выбором способа оплаты. Скидка сразу отразится в цене."
+msgstr ""
+"In the payment window, above the payment method choice. The discount shows "
+"in the price right away."
+
+msgid "Это подписка?"
+msgstr "Is it a subscription?"
+
+msgid ""
+"Нет, автоматических списаний нет. Срок лицензии и условия обновлений указаны"
+" в карточке каждого продукта."
+msgstr ""
+"No, there are no automatic charges. The license term and update terms are "
+"shown on each product’s card."
+
+msgid "Можно ли вернуть деньги?"
+msgstr "Can I get a refund?"
+
+msgid ""
+"Да, в течение 14 дней, если продукт ещё не скачан. Подробности — в правилах "
+"возврата."
+msgstr ""
+"Yes, within 14 days if the product hasn’t been downloaded yet. Details are "
+"in the refund policy."
+
+msgid "Правила возврата"
+msgstr "Refund policy"
+
+msgid "Остались вопросы об оплате?"
+msgstr "Questions about payment?"
+
+msgid "Напишите нам"
+msgstr "Write to us"
+
+msgid "Продукты скоро появятся."
+msgstr "Products are coming soon."
+
+msgid "Для прессы и блогеров"
+msgstr "For press and bloggers"
+
+msgid ""
+"Пресс-кит TechVault: логотипы, обложки, снимки экрана и факты о продуктах "
+"для обзоров, новостей и видео."
+msgstr ""
+"TechVault press kit: logos, covers, screenshots and product facts for "
+"reviews, news and videos."
+
+msgid ""
+"Логотипы, обложки, снимки экрана и факты о продуктах — всё для обзора, "
+"новости или видео."
+msgstr ""
+"Logos, covers, screenshots and product facts — everything for a review, news"
+" story or video."
+
+msgid "Запросить ключ для обзора"
+msgstr "Request a review key"
+
+msgid "О разработчике"
+msgstr "About the developer"
+
+msgid "Логотипы"
+msgstr "Logos"
+
+msgid "Для светлого фона"
+msgstr "For light backgrounds"
+
+msgid "Для тёмного фона"
+msgstr "For dark backgrounds"
+
+msgid "Значок"
+msgstr "Icon"
+
+msgid "Скачать архив (ZIP)"
+msgstr "Download archive (ZIP)"
+
+msgid "Обложка"
+msgstr "Cover"
+
+msgid "Условия использования"
+msgstr "Terms of use"
+
+msgid "Скачать в полном размере"
+msgstr "Download full size"

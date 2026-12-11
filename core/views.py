@@ -3,7 +3,7 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import cache_page
 from django.utils.translation import gettext as _
@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from catalog.models import Product
 
 from .forms import ContactForm
-from .models import ContactMessage, HomeSettings, Page
+from .models import ContactMessage, HomeSettings, Page, PressKitSettings
 
 log = logging.getLogger(__name__)
 
@@ -75,6 +75,9 @@ def contact(request):
         initial["topic"] = request.GET["topic"]
         if request.GET["topic"] == ContactMessage.Topic.PAYMENT:
             initial["message"] = _("Здравствуйте! Хочу купить этот продукт. Подскажите, пожалуйста, как можно оплатить: ")
+        elif request.GET["topic"] == ContactMessage.Topic.PRESS:
+            initial["message"] = _("Здравствуйте! Я готовлю обзор. Издание или канал: \nАудитория: \n"
+                                   "Нужен ключ для продукта: ")
 
     form = ContactForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
@@ -94,6 +97,102 @@ def contact(request):
         messages.success(request, _("Спасибо! Ваше сообщение отправлено, мы ответим в ближайшее время."))
         return redirect("core:contact")
     return render(request, "core/contact.html", {"form": form, "contact_email": settings.CONTACT_EMAIL})
+
+
+def _published_products():
+    """Опубликованные продукты: сначала программы, потом игры (как на главной)."""
+    products = list(Product.objects.filter(is_published=True).prefetch_related("builds", "images"))
+    products.sort(key=lambda p: (p.kind != Product.Kind.SOFTWARE, p.title.lower()))
+    return products
+
+
+def pricing(request):
+    """Цены: все платные продукты с условиями лицензий и кнопкой покупки, затем бесплатные."""
+    from payments.models import InvoiceSettings
+    from payments.providers import card_checkout_available
+
+    paid, free = [], []
+    for p in _published_products():
+        if p.is_free:
+            free.append(p)
+            continue
+        p.pay = p.payment_options()
+        p.owned = p.is_owned_by(request.user)
+        p.buyable = p.has_downloads and not p.owned and any(p.pay.values())
+        paid.append(p)
+    methods = {key: any(p.pay[key] for p in paid) for key in ("card", "invoice", "contact")}
+    return render(request, "core/pricing.html", {
+        "paid": paid,
+        "free": free,
+        "methods": methods,
+        # Для блока «Безопасная оплата» (общий шаблон catalog/_pay_chips.html)
+        "card_enabled": methods["card"] and card_checkout_available(),
+        "invoices_enabled": methods["invoice"] and InvoiceSettings.accepting(),
+        "has_trial": any(p.is_shareware or p.has_demo for p in paid),
+    })
+
+
+def _press_settings():
+    kit = PressKitSettings.load()
+    if not kit.enabled:
+        raise Http404
+    return kit
+
+
+def press(request):
+    """Пресс-кит для журналистов и блогеров: о разработчике, логотипы, обложки, снимки экрана, факты."""
+    kit = _press_settings()
+    return render(request, "core/press.html", {
+        "kit": kit,
+        "press_email": kit.press_email or settings.CONTACT_EMAIL,
+        "products": _published_products(),
+    })
+
+
+def _fact_sheet(request, product):
+    """Текстовая справка о продукте для архива пресс-кита (на языке посетителя)."""
+    lines = [product.title, "=" * len(product.title), "", product.loc_short_description, ""]
+    facts = [
+        (_("Разработчик"), product.developer or "TechVault"),
+        (_("Тип"), product.get_kind_display()),
+        (_("Жанр / категория"), product.genre),
+        (_("Платформа"), product.get_platform_display()),
+        (_("Версия"), product.version),
+        (_("Цена"), _("Бесплатно") if product.is_free else f"{product.price:g} {product.currency}"),
+        (_("Страница"), request.build_absolute_uri(product.get_absolute_url())),
+    ]
+    lines += [f"{label}: {value}" for label, value in facts if value]
+    if product.feature_list:
+        lines += ["", _("Главные возможности") + ":"] + [f"- {f}" for f in product.feature_list]
+    description = product.loc_description.strip()
+    if description:
+        lines += ["", description]
+    return "\n".join(lines) + "\n"
+
+
+def press_pack(request, slug):
+    """ZIP с материалами продукта: обложка, снимки экрана (оригиналы) и текстовая справка."""
+    import os
+    import tempfile
+    import zipfile
+
+    _press_settings()
+    product = get_object_or_404(Product, slug=slug, is_published=True)
+    spool = tempfile.SpooledTemporaryFile(max_size=32 * 1024 * 1024)
+    with zipfile.ZipFile(spool, "w") as zf:
+        zf.writestr("factsheet.txt", _fact_sheet(request, product).encode("utf-8"), zipfile.ZIP_DEFLATED)
+        files = [("cover", product.cover)] if product.cover else []
+        files += [(f"screenshots/{i:02d}", img.image) for i, img in enumerate(product.images.all(), 1) if img.image]
+        for name, field in files:
+            try:
+                with field.open("rb") as src:
+                    # Картинки уже сжаты — кладём как есть
+                    zf.writestr(name + os.path.splitext(field.name)[1].lower(), src.read(), zipfile.ZIP_STORED)
+            except FileNotFoundError:
+                log.warning("Пресс-кит %s: нет файла %s", product.slug, field.name)
+    spool.seek(0)
+    return FileResponse(spool, as_attachment=True, filename=f"{product.slug}-press-kit.zip",
+                        content_type="application/zip")
 
 
 def page(request, slug):

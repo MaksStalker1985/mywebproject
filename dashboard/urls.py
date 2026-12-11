@@ -36,6 +36,7 @@ urlpatterns = [
     path("reviews/", views.ReviewListView.as_view(), name="reviews"),
     path("promotions/", views.PromotionsView.as_view(), name="promotions"),
     path("festive/", views.FestiveSettingsView.as_view(), name="festive"),
+    path("press/", views.PressKitView.as_view(), name="press"),
     path("marketing/", views.MarketingView.as_view(), name="marketing"),
     path("promotions/sales/new/", views.SaleCreateView.as_view(), name="sale_create"),
     path("promotions/sales/<int:pk>/", views.SaleUpdateView.as_view(), name="sale_edit"),

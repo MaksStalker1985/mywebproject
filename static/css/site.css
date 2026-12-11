@@ -1339,3 +1339,89 @@ body.has-buy-bar .festive-toggle { bottom: 84px; }
 .dash-table.pay-matrix .row > label { display: flex; justify-content: center; }
 .dash-table.pay-matrix input[type=checkbox] { width: 18px; height: 18px; }
 @media (max-width: 700px) { .dash-table.pay-matrix .row { grid-template-columns: 1fr repeat(3, 52px); } }
+
+/* ---- Живые карточки (static/js/cards.js): появление, наклон, блик ---- */
+.product-card, .showcase-card, .price-card { position: relative; }
+.reveal { opacity: 0; translate: 0 26px; }
+.reveal.revealed { opacity: 1; translate: 0 0; }
+.product-card.reveal, .showcase-card.reveal, .price-card.reveal, .free-item.reveal {
+  transition: opacity .6s ease var(--reveal-delay, 0ms), translate .7s cubic-bezier(.2, .75, .25, 1) var(--reveal-delay, 0ms),
+              transform .2s, box-shadow .2s, border-color .2s;
+}
+.product-card.tilting, .price-card.tilting {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+  transition: transform .1s linear, box-shadow .2s, border-color .2s;
+}
+.product-card::after, .showcase-card::after, .price-card::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(var(--accent-rgb), .16), transparent 45%);
+  transition: opacity .3s;
+}
+.is-live::after { opacity: 1; }
+/* Полоса света по обложке при наведении */
+.product-card .cover::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.product-card:hover .cover::before { transform: translateX(120%); transition: transform .9s ease; }
+.product-card .cover .badge, .product-card .cover .price-tag { z-index: 2; }
+.sale-corner, .price-ribbon { animation: sale-pulse 2.4s ease-in-out infinite; }
+@keyframes sale-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; translate: none; }
+  .product-card:hover .cover::before { transition: none; transform: translateX(-120%); }
+  .sale-corner, .price-ribbon { animation: none; }
+}
+
+/* ---- Страница «Цены» ---- */
+.pricing-head { text-align: center; max-width: 760px; margin: 10px auto 30px; }
+.pricing-head h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin-bottom: 8px; }
+.pricing-try { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px;
+  background: rgba(var(--accent-rgb), .1); border: 1px solid rgba(var(--accent-rgb), .3); }
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 350px)); justify-content: center; gap: 24px; }
+.price-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.price-card:hover { border-color: rgba(var(--accent-rgb), .6); box-shadow: var(--glow); }
+.price-card.on-sale { border-color: rgba(var(--accent-rgb), .45); }
+.price-card-cover { aspect-ratio: 16 / 7; }
+.price-card-body { padding: 18px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+.price-card-body h2 { margin: 4px 0 6px; font-size: 1.45rem; padding: 0; }
+.price-card-body h2::before { display: none; }
+.price-card-body h2 a { color: var(--text); }
+.price-card-body > p.muted { margin: 0 0 14px; }
+.price-amount { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.price-amount strong { font-size: 2.6rem; line-height: 1; letter-spacing: -.02em; }
+.price-amount span { font-weight: 600; color: var(--muted); }
+.price-amount s { font-size: 1.05rem; }
+.price-points { list-style: none; padding: 0; margin: 14px 0 18px; display: grid; gap: 7px; flex: 1; align-content: start; }
+.price-points li { padding-left: 24px; position: relative; }
+.price-points li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+.price-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.price-actions .btn:first-child { flex: 1; justify-content: center; }
+.price-methods { display: flex; gap: 6px 14px; flex-wrap: wrap; margin: 12px 0 0; }
+.price-methods span { display: inline-flex; align-items: center; gap: 4px; }
+.price-ribbon { position: absolute; top: 12px; right: 12px; z-index: 4; padding: 4px 10px; border-radius: 8px; font-weight: 800;
+  color: #fff; background: linear-gradient(135deg, #ff5b5b, #ff9f43); box-shadow: 0 6px 18px rgba(255, 91, 91, .35); }
+.free-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.free-item { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; align-items: center; padding: 10px 16px 10px 10px; color: var(--text); }
+.free-item:hover { text-decoration: none; border-color: rgba(var(--accent-rgb), .6); }
+.free-item .cover { aspect-ratio: 16 / 10; border-radius: 8px; }
+.free-item .cover-letter { font-size: 1.8rem; }
+.free-item .free { color: var(--ok); font-weight: 700; }
+
+/* ---- Пресс-кит ---- */
+.press-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.press-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.press-logo { margin: 0; padding: 0; overflow: hidden; }
+.press-logo img { display: block; width: 100%; height: 130px; object-fit: contain; padding: 22px; }
+.press-logo.on-light img { background: #f4f6fa; }
+.press-logo.on-dark img { background: #0b1020; }
+.press-logo figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; }
+.press-product-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 26px; align-items: start; }
+.press-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 14px 0; }
+.press-facts dt { color: var(--muted); }
+.press-facts dd { margin: 0; overflow-wrap: anywhere; }
+.press-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 16px; }
+.press-shots img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); transition: transform .2s; }
+.press-shots a:hover img { transform: scale(1.03); }
+@media (max-width: 760px) { .press-product-grid { grid-template-columns: 1fr; } }

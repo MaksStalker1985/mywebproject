@@ -573,6 +573,17 @@ class FestiveForm(forms.ModelForm):
         return data
 
 
+class PressKitForm(forms.ModelForm):
+    class Meta:
+        from core.models import PressKitSettings
+
+        model = PressKitSettings
+        fields = ["enabled", "press_email", "review_keys", "about", "about_en", "about_uk",
+                  "terms", "terms_en", "terms_uk"]
+        widgets = {name: forms.Textarea(attrs={"rows": 4})
+                   for name in ("about", "about_en", "about_uk", "terms", "terms_en", "terms_uk")}
+
+
 class MarketingForm(forms.ModelForm):
     class Meta:
         from core.models import MarketingSettings

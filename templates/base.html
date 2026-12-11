@@ -58,7 +58,7 @@
     <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
 
     <nav class="main-nav">
-      {% url 'core:home' as home_url %}{% url 'catalog:list' as catalog_url %}{% url 'forum:index' as forum_url %}{% url 'core:contact' as contact_url %}{% url 'news:list' as news_url %}
+      {% url 'core:home' as home_url %}{% url 'core:pricing' as pricing_url %}{% url 'catalog:list' as catalog_url %}{% url 'forum:index' as forum_url %}{% url 'core:contact' as contact_url %}{% url 'news:list' as news_url %}
       <a href="{{ home_url }}" {% if request.path == home_url %}class="active"{% endif %}>{% translate "Главная" %}</a>
       <div class="nav-drop{% if catalog_url in request.path %} active{% endif %}">
         <a href="{{ catalog_url }}" class="nav-drop-toggle{% if catalog_url in request.path %} active{% endif %}">{% translate "Продукты" %} {% icon "chevron-down" 14 %}</a>
@@ -68,6 +68,7 @@
           <a href="{{ catalog_url }}">{% translate "Все продукты" %}</a>
         </div>
       </div>
+      <a href="{{ pricing_url }}" {% if request.path == pricing_url %}class="active"{% endif %}>{% translate "Цены" %}</a>
       {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}" {% if request.path == nav_pages.docs.get_absolute_url %}class="active"{% endif %}>{% translate "Документация" %}</a>{% endif %}
       <div class="nav-drop{% if forum_url in request.path or news_url in request.path %} active{% endif %}">
         <a href="{{ forum_url }}" class="nav-drop-toggle{% if forum_url in request.path or news_url in request.path %} active{% endif %}">{% translate "Сообщество" %} {% icon "chevron-down" 14 %}</a>
@@ -139,6 +140,7 @@
       <a href="{% url 'catalog:software' %}">{% translate "Программы" %}</a>
       <a href="{% url 'catalog:games' %}">{% translate "Игры" %}</a>
       <a href="{% url 'catalog:list' %}">{% translate "Все продукты" %}</a>
+      <a href="{% url 'core:pricing' %}">{% translate "Цены" %}</a>
     </nav>
     <nav aria-label="{% translate 'Сообщество' %}">
       <strong>{% translate "Сообщество" %}</strong>
@@ -147,6 +149,7 @@
       {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}">{% translate "Документация" %}</a>{% endif %}
       {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% translate "План развития" %}</a>{% endif %}
       <a href="{% url 'core:contact' %}">{% translate "Поддержка" %}</a>
+      {% if press_kit_on %}<a href="{% url 'core:press' %}">{% translate "Для прессы" %}</a>{% endif %}
     </nav>
     <nav aria-label="{% translate 'Документы' %}">
       <strong>{% translate "Документы" %}</strong>
@@ -194,6 +197,7 @@
     tick();
   })();
 </script>
+<script src="{% static 'js/cards.js' %}" defer></script>
 {% if festive %}
 <button type="button" class="festive-toggle" id="festive-toggle" data-label-off="{% translate 'Выключить праздничную анимацию' %}" data-label-on="{% translate 'Включить праздничную анимацию' %}" aria-pressed="true">✨</button>
 <script src="{% static 'js/festive.js' %}" defer></script>

@@ -36,6 +36,12 @@ def _festive(request):
     return current_effect(HomeSettings.load(), request) or False
 
 
+def _press_kit_on():
+    from .models import PressKitSettings
+
+    return PressKitSettings.load().enabled
+
+
 def site(request):
     """Ссылки на информационные страницы в подвале, документацию и план развития в меню,
     контакт поддержки."""
@@ -48,4 +54,5 @@ def site(request):
         "sale_banner": SimpleLazyObject(_sale_banner),
         "festive": SimpleLazyObject(lambda: _festive(request)),
         "marketing": SimpleLazyObject(lambda: _marketing(request)),
+        "press_kit_on": SimpleLazyObject(_press_kit_on),
     }

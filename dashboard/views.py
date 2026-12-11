@@ -872,6 +872,30 @@ class FestiveSettingsView(StaffRequiredMixin, UpdateView):
         return super().form_valid(form)
 
 
+class PressKitView(StaffRequiredMixin, UpdateView):
+    """Страница «Для прессы»: о разработчике, e-mail, ключи для обзоров, условия использования материалов."""
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:press")
+
+    def get_form_class(self):
+        from .forms import PressKitForm
+
+        return PressKitForm
+
+    def get_object(self, queryset=None):
+        from core.models import PressKitSettings
+
+        return PressKitSettings.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Для прессы"), back_url=reverse("dashboard:index"), **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Пресс-кит сохранён."))
+        return super().form_valid(form)
+
+
 # --- Продвижение: аналитика, UTM-ссылки, источники продаж ---
 
 class MarketingView(StaffRequiredMixin, UpdateView):

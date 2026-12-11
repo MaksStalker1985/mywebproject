@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load i18n icons static %}
+{% block title %}{% translate "Для прессы и блогеров" %}{% endblock %}
+{% block description %}{% translate "Пресс-кит TechVault: логотипы, обложки, снимки экрана и факты о продуктах для обзоров, новостей и видео." %}{% endblock %}
+
+{% block content %}
+<header class="pricing-head">
+  <h1>{% translate "Для прессы и блогеров" %}</h1>
+  <p class="lead muted">{% translate "Логотипы, обложки, снимки экрана и факты о продуктах — всё для обзора, новости или видео." %}</p>
+  <div class="press-actions">
+    <a class="btn" href="mailto:{{ press_email }}">{% icon "mail" 18 %} {{ press_email }}</a>
+    {% if kit.review_keys %}<a class="btn btn-ghost" href="{% url 'core:contact' %}?topic=press">{% icon "key" 18 %} {% translate "Запросить ключ для обзора" %}</a>{% endif %}
+  </div>
+</header>
+
+<section class="landing-section press-about">
+  <h2>{% translate "О разработчике" %}</h2>
+  <div class="card prose">{% for para in kit.loc_about.splitlines %}{% if para.strip %}<p>{{ para }}</p>{% endif %}{% endfor %}</div>
+</section>
+
+<section class="landing-section">
+  <h2>{% translate "Логотипы" %}</h2>
+  <div class="press-logos">
+    <figure class="card press-logo on-light">
+      <img src="{% static 'img/logo-light.webp' %}" alt="TechVault" loading="lazy">
+      <figcaption><span class="muted small">{% translate "Для светлого фона" %}</span> <a href="{% static 'img/logo-light.webp' %}" download>{% icon "download" 16 %} WebP</a></figcaption>
+    </figure>
+    <figure class="card press-logo on-dark">
+      <img src="{% static 'img/logo-dark.webp' %}" alt="TechVault" loading="lazy">
+      <figcaption><span class="muted small">{% translate "Для тёмного фона" %}</span> <a href="{% static 'img/logo-dark.webp' %}" download>{% icon "download" 16 %} WebP</a></figcaption>
+    </figure>
+    <figure class="card press-logo on-light">
+      <img src="{% static 'img/favicon.svg' %}" alt="TechVault" loading="lazy">
+      <figcaption><span class="muted small">{% translate "Значок" %}</span> <a href="{% static 'img/favicon.svg' %}" download>{% icon "download" 16 %} SVG</a> · <a href="{% static 'img/apple-touch-icon.png' %}" download>PNG</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+{% for p in products %}
+<section class="landing-section press-product" id="{{ p.slug }}">
+  <div class="section-head">
+    <h2>{{ p.title }}</h2>
+    <a class="btn btn-ghost" href="{% url 'core:press_pack' p.slug %}" download>{% icon "download" 18 %} {% translate "Скачать архив (ZIP)" %}</a>
+  </div>
+  <div class="press-product-grid">
+    <div>
+      <div class="cover cover-{{ p.kind }} cover-lg">{% if p.cover %}<img src="{{ p.cover.url }}" alt="{{ p.title }}" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}</div>
+      {% if p.cover %}<p class="small"><a href="{{ p.cover.url }}" download>{% icon "download" 14 %} {% translate "Обложка" %}</a></p>{% endif %}
+    </div>
+    <div>
+      <p>{{ p.loc_short_description }}</p>
+      <dl class="press-facts">
+        <dt>{% translate "Разработчик" %}</dt><dd>{{ p.developer|default:"TechVault" }}</dd>
+        <dt>{% translate "Тип" %}</dt><dd>{{ p.get_kind_display }}{% if p.genre %} · {{ p.genre }}{% endif %}</dd>
+        <dt>{% translate "Платформа" %}</dt><dd>{{ p.get_platform_display }}</dd>
+        <dt>{% translate "Версия" %}</dt><dd>{{ p.version }}</dd>
+        <dt>{% translate "Цена" %}</dt><dd>{% if p.is_free %}{% translate "Бесплатно" %}{% else %}{{ p.price|floatformat:"-2" }} {{ p.currency }}{% endif %}</dd>
+        <dt>{% translate "Страница" %}</dt><dd><a href="{{ p.get_absolute_url }}">{{ request.get_host }}{{ p.get_absolute_url }}</a></dd>
+      </dl>
+      {% if p.feature_list %}<ul class="price-points">{% for f in p.feature_list %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  </div>
+  {% with shots=p.images.all %}{% if shots %}
+  <div class="press-shots">
+    {% for img in shots %}
+    <a href="{{ img.image.url }}" download title="{% translate 'Скачать в полном размере' %}"><img src="{% if img.thumb %}{{ img.thumb.url }}{% else %}{{ img.image.url }}{% endif %}" alt="{{ img.caption|default:p.title }}" loading="lazy"></a>
+    {% endfor %}
+  </div>
+  {% endif %}{% endwith %}
+</section>
+{% endfor %}
+
+<section class="landing-section">
+  <h2>{% translate "Условия использования" %}</h2>
+  <div class="card prose">{% for para in kit.loc_terms.splitlines %}{% if para.strip %}<p>{{ para }}</p>{% endif %}{% endfor %}</div>
+</section>
+{% endblock %}

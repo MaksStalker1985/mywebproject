@@ -12,6 +12,7 @@ class ContactMessage(models.Model):
         BUG = "bug", _("Сообщение об ошибке")
         BUSINESS = "business", _("Сотрудничество")
         PAYMENT = "payment", _("Оплата и покупка")
+        PRESS = "press", _("Пресса и блогеры")
 
     name = models.CharField(_("имя"), max_length=100)
     email = models.EmailField(_("e-mail"))
@@ -180,6 +181,67 @@ class HomeSettings(models.Model):
 
         lang = (get_language() or "ru")[:2]
         return (getattr(self, f"{name}_{lang}", "") or getattr(self, f"{name}_ru", "")).strip() or str(default)
+
+
+class PressKitSettings(models.Model):
+    """Пресс-кит для журналистов и блогеров (Панель → Для прессы). Одна запись."""
+
+    enabled = models.BooleanField(
+        _("показывать страницу «Для прессы»"), default=True,
+        help_text=_("Ссылка появляется в подвале сайта."))
+    about = models.TextField(
+        _("о разработчике (RU)"), blank=True,
+        help_text=_("Пусто — стандартный текст. Пустая строка — новый абзац."))
+    about_en = models.TextField(_("о разработчике (EN)"), blank=True)
+    about_uk = models.TextField(_("о разработчике (UK)"), blank=True)
+    press_email = models.EmailField(
+        _("e-mail для прессы"), blank=True, help_text=_("Пусто — адрес поддержки сайта."))
+    review_keys = models.BooleanField(
+        _("выдаём ключи для обзоров"), default=True,
+        help_text=_("Показывать кнопку «Запросить ключ для обзора» — она открывает форму обращения "
+                    "с темой «Пресса и блогеры»."))
+    terms = models.TextField(
+        _("условия использования материалов (RU)"), blank=True,
+        help_text=_("Пусто — стандартный текст: материалы можно свободно использовать в обзорах и новостях."))
+    terms_en = models.TextField(_("условия использования материалов (EN)"), blank=True)
+    terms_uk = models.TextField(_("условия использования материалов (UK)"), blank=True)
+
+    class Meta:
+        verbose_name = _("пресс-кит")
+        verbose_name_plural = _("пресс-кит")
+
+    def __str__(self):
+        return str(_("Для прессы"))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    def _localized(self, name):
+        from django.utils import translation
+
+        lang = (translation.get_language() or "ru").split("-")[0]
+        if lang in ("en", "uk"):
+            value = getattr(self, f"{name}_{lang}", "")
+            if value and value.strip():
+                return value
+        return getattr(self, name)
+
+    @property
+    def loc_about(self):
+        return self._localized("about").strip() or _(
+            "TechVault — независимый разработчик программ и симуляторов. Мы сами пишем, тестируем и продаём "
+            "свои продукты — напрямую, без издателей и посредников.")
+
+    @property
+    def loc_terms(self):
+        return self._localized("terms").strip() or _(
+            "Логотипы, обложки и снимки экрана можно свободно использовать в обзорах, новостях, видео и стримах. "
+            "Пожалуйста, не изменяйте логотипы и указывайте ссылку на techvault.tech.")
 
 
 class MarketingSettings(models.Model):

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load i18n icons %}
+{% block title %}{% translate "Цены" %}{% endblock %}
+{% block description %}{% translate "Цены на программы и игры TechVault: условия лицензий, способы оплаты, пробные версии." %}{% endblock %}
+
+{% block content %}
+<header class="pricing-head">
+  <h1>{% translate "Цены" %}</h1>
+  <p class="lead muted">{% translate "Все цены и условия лицензий в одном месте. Покупка — напрямую у разработчика, без посредников." %}</p>
+  {% if has_trial %}<p class="pricing-try">{% icon "play" 18 %} {% translate "Не уверены? Сначала скачайте пробную или демо-версию — это бесплатно." %}</p>{% endif %}
+</header>
+
+{% if paid %}
+<div class="pricing-grid">
+  {% for p in paid %}
+  <article class="card price-card{% if p.sale %} on-sale{% endif %}">
+    {% if p.sale %}<span class="price-ribbon">−{{ p.sale.percent }}%</span>{% endif %}
+    <a class="price-card-cover cover cover-{{ p.kind }}" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+      {% if p.cover %}<img src="{{ p.cover.url }}" alt="" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}
+    </a>
+    <div class="price-card-body">
+      <span class="muted small">{{ p.get_kind_display }} · {{ p.get_platform_display }}</span>
+      <h2><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h2>
+      <p class="muted">{{ p.loc_short_description }}</p>
+
+      <div class="price-amount">
+        {% if p.sale %}<s class="muted">{{ p.price|floatformat:"-2" }} {{ p.currency }}</s>{% endif %}
+        <strong>{{ p.sale_price|floatformat:"-2" }}</strong> <span>{{ p.currency }}</span>
+      </div>
+      {% if p.sale %}<p class="sale-note">🔥 {{ p.sale.title }}{% if p.sale.show_countdown %} · {% translate "до конца" %} <span class="countdown" data-ends="{{ p.sale.ends_at|date:'c' }}">{{ p.sale.ends_at|timeuntil }}</span>{% endif %}</p>{% endif %}
+
+      {% with points=p.license_points %}
+      <ul class="price-points">
+        {% for point in points %}<li>{{ point }}</li>{% empty %}{% for f in p.feature_list|slice:":4" %}<li>{{ f }}</li>{% endfor %}{% endfor %}
+        {% if p.is_shareware %}<li>{% translate "Скачать и попробовать — бесплатно" %}</li>{% elif p.has_demo %}<li>{% translate "Есть бесплатная демо-версия" %}</li>{% endif %}
+      </ul>
+      {% endwith %}
+
+      <div class="price-actions">
+        {% if p.owned %}
+        <a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% icon "check" 18 %} {% translate "Уже у вас — скачать" %}</a>
+        {% elif p.buyable %}
+        <a class="btn" href="{{ p.get_absolute_url }}?buy=1" data-buy="{{ p.slug }}">{% icon "cart" 18 %} {% if p.is_shareware %}{% translate "Купить лицензию" %}{% else %}{% translate "Купить" %}{% endif %}</a>
+        {% if p.is_shareware or p.has_demo %}<a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% translate "Попробовать" %}</a>{% endif %}
+        {% else %}
+        <a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% translate "Подробнее" %} →</a>
+        {% endif %}
+      </div>
+      {% if not p.owned %}
+      <p class="price-methods muted small">
+        {% if p.pay.card %}<span>{% icon "shield" 14 %} {% translate "Карта" %}</span>{% endif %}
+        {% if p.pay.invoice %}<span>{% translate "Счёт для оплаты переводом" %}</span>{% endif %}
+        {% if p.pay.contact %}<span>{% translate "Другой способ — по договорённости" %}</span>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if free %}
+<section class="landing-section">
+  <h2>{% translate "Бесплатно" %}</h2>
+  <div class="free-list">
+    {% for p in free %}
+    <a class="card free-item" href="{{ p.get_absolute_url }}">
+      <span class="cover cover-{{ p.kind }}">{% if p.cover %}<img src="{{ p.cover.url }}" alt="" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}</span>
+      <span><strong>{{ p.title }}</strong><br><span class="muted small">{{ p.get_kind_display }} · {{ p.get_platform_display }}</span></span>
+      <span class="free">{% translate "Бесплатно" %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if paid %}
+<section class="landing-section">
+  <h2>{% translate "Как купить" %}</h2>
+  {% if card_enabled or invoices_enabled %}{% include "catalog/_pay_chips.html" %}{% endif %}
+  <div class="faq-list">
+    {% if methods.card %}
+    <details class="faq-item"><summary>{% translate "Как оплатить картой?" %}</summary>
+      <div class="prose"><p>{% translate "Нажмите «Купить» и выберите оплату картой. Платёж обрабатывает Paddle.com — официальный продавец (Merchant of Record): итоговая сумма может включать налог вашей страны. Скачивание откроется сразу после оплаты." %}</p></div>
+    </details>
+    {% endif %}
+    {% if methods.invoice %}
+    <details class="faq-item"><summary>{% translate "Можно ли оплатить по счёту, от компании?" %}</summary>
+      <div class="prose"><p>{% translate "Да. В окне оплаты выберите «Счёт (инвойс)», укажите реквизиты покупателя — мы пришлём счёт на e-mail. Лицензия откроется, когда оплата поступит." %}</p></div>
+    </details>
+    {% endif %}
+    {% if methods.contact %}
+    <details class="faq-item"><summary>{% translate "Мне неудобны эти способы оплаты" %}</summary>
+      <div class="prose"><p>{% translate "Напишите нам через кнопку «Связаться с производителем» в окне оплаты или через форму поддержки — подберём удобный способ." %}</p></div>
+    </details>
+    {% endif %}
+    <details class="faq-item"><summary>{% translate "Где ввести промокод?" %}</summary>
+      <div class="prose"><p>{% translate "В окне оплаты, над выбором способа оплаты. Скидка сразу отразится в цене." %}</p></div>
+    </details>
+    <details class="faq-item"><summary>{% translate "Это подписка?" %}</summary>
+      <div class="prose"><p>{% translate "Нет, автоматических списаний нет. Срок лицензии и условия обновлений указаны в карточке каждого продукта." %}</p></div>
+    </details>
+    <details class="faq-item"><summary>{% translate "Можно ли вернуть деньги?" %}</summary>
+      <div class="prose"><p>{% translate "Да, в течение 14 дней, если продукт ещё не скачан. Подробности — в правилах возврата." %} <a href="{% url 'core:page' 'refunds' %}">{% translate "Правила возврата" %}</a></p></div>
+    </details>
+  </div>
+  <p class="muted">{% translate "Остались вопросы об оплате?" %} <a href="{% url 'core:contact' %}?topic=payment">{% translate "Напишите нам" %}</a></p>
+</section>
+{% endif %}
+
+{% if not paid and not free %}<p class="muted">{% translate "Продукты скоро появятся." %}</p>{% endif %}
+{% endblock %}
