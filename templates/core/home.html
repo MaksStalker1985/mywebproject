@@ -51,6 +51,7 @@
       <div class="showcase-body">
         <span class="showcase-badge badge-{{ p.kind }}">{{ p.loc_badge }}</span>
         <h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3>
+        {% include "catalog/_stars.html" %}
         <p class="showcase-lead">{{ p.loc_short_description }}</p>
         {% if p.feature_list %}<ul class="check-list">{% for f in p.feature_list %}<li>{% icon "check" 16 %} {{ f }}</li>{% endfor %}</ul>{% endif %}
         <p class="showcase-meta"><span>v{{ p.version }}</span><span>{% translate "Обновлено" %}: {{ p.updated_at|date:"DATE_FORMAT" }}</span></p>

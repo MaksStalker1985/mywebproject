@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n markup icons %}
+{% load i18n markup icons avatars %}
 {% block title %}{{ product.title }}{% endblock %}
 {% block description %}{{ product.loc_short_description }}{% endblock %}
 {% block og_title %}{{ product.title }} — TechVault{% endblock %}
@@ -21,6 +21,7 @@
     {% elif not product.is_published %}<p><span class="tag tag-warn">{% translate "Не опубликовано" %}</span></p>{% endif %}
     <span class="showcase-badge badge-{{ product.kind }}">{{ product.loc_badge }}</span>
     <h1>{{ product.title }}</h1>
+    {% with r=product.rating_summary %}{% if r %}<a class="rating-line" href="#reviews"><span class="stars" aria-label="{% blocktranslate with avg=r.avg %}Оценка {{ avg }} из 5{% endblocktranslate %}">{% for i in r.full_stars %}★{% endfor %}<span class="stars-empty">{% for i in r.empty_stars %}★{% endfor %}</span></span> <strong>{{ r.avg }}</strong> <span class="muted">· {% blocktranslate with n=r.count %}Отзывов: {{ n }}{% endblocktranslate %}</span></a>{% endif %}{% endwith %}
     <p class="lead">{{ product.loc_short_description }}</p>
     <div class="product-meta-row">
       {% for os in product.platform_oses %}<span class="os-chip">{% os_icon os 14 %} {% if os == "windows" %}Windows{% elif os == "linux" %}Linux{% else %}macOS{% endif %}</span>{% endfor %}
@@ -69,6 +70,8 @@
       {% endif %}
       <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
     </div>
+    <ul class="trust-badges">{% for ic, text in product.trust_points %}<li>{% icon ic 16 %} {{ text }}</li>{% endfor %}</ul>
+    {% if can_buy %}{% include "catalog/_pay_chips.html" %}{% endif %}
     {% if other_downloads %}
     <details class="more-downloads">
       <summary>{% translate "Другие версии и платформы" %}</summary>
@@ -104,6 +107,7 @@
   <a href="#description">{% translate "Описание" %}</a>
   {% if product.loc_changelog %}<a href="#changelog">{% translate "Что нового" %}</a>{% endif %}
   {% if product.loc_system_requirements %}<a href="#requirements">{% translate "Системные требования" %}</a>{% endif %}
+  <a href="#reviews">{% translate "Отзывы" %}{% with r=product.rating_summary %}{% if r %} · ★ {{ r.avg }}{% endif %}{% endwith %}</a>
   {% if product.faq_items %}<a href="#faq">{% translate "Вопросы" %}</a>{% endif %}
 </nav>
 
@@ -190,6 +194,8 @@
   </aside>
 </div>
 
+{% include "catalog/_reviews.html" %}
+
 {% if product.faq_items %}
 <section class="landing-section" id="faq">
   <h2>{% translate "Частые вопросы" %}</h2>
@@ -247,6 +253,7 @@
   <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
   <h2 id="pay-dialog-title">{% translate "Способ оплаты" %}</h2>
   <p class="muted">{{ product.title }} · <strong>{{ product.price|floatformat:"-2" }} {{ product.currency }}</strong></p>
+  {% include "catalog/_pay_chips.html" %}
   {% if not user.is_authenticated %}
   {# Покупка без предварительной регистрации: учётная запись создаётся по e-mail, ссылка для пароля — в письме #}
   <form method="post" action="{% url 'payments:guest_checkout' product.slug %}" class="form guest-buy">

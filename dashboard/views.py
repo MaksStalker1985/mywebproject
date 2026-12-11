@@ -696,3 +696,47 @@ class SubscriberListView(StaffRequiredMixin, ListView):
         Subscriber.objects.filter(pk=request.POST.get("delete")).delete()
         messages.success(request, _("Подписчик удалён."))
         return redirect("dashboard:subscribers")
+
+
+# --- Отзывы о продуктах ---
+
+class ReviewListView(StaffRequiredMixin, ListView):
+    """Отзывы: фильтр по продукту и оценке, ответ разработчика, скрыть/показать, удалить."""
+    template_name = "dashboard/reviews.html"
+    paginate_by = 30
+
+    def get_queryset(self):
+        from catalog.models import Review
+
+        qs = Review.objects.select_related("product", "user")
+        if product := self.request.GET.get("product"):
+            qs = qs.filter(product_id=product)
+        if (rating := self.request.GET.get("rating", "")).isdigit():
+            qs = qs.filter(rating=int(rating))
+        if self.request.GET.get("hidden"):
+            qs = qs.filter(is_published=False)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(products=Product.objects.order_by("title"), **kwargs)
+
+    def post(self, request):
+        from django.utils import timezone
+
+        from catalog.models import Review
+
+        review = get_object_or_404(Review, pk=request.POST.get("review"))
+        action = request.POST.get("action")
+        if action == "delete":
+            review.delete()
+            messages.success(request, _("Отзыв удалён."))
+        elif action == "toggle":
+            review.is_published = not review.is_published
+            review.save(update_fields=["is_published"])
+            messages.success(request, _("Отзыв показан на сайте.") if review.is_published else _("Отзыв скрыт."))
+        elif action == "reply":
+            review.reply = request.POST.get("reply", "").strip()[:2000]
+            review.replied_at = timezone.now() if review.reply else None
+            review.save(update_fields=["reply", "replied_at"])
+            messages.success(request, _("Ответ сохранён."))
+        return redirect(request.get_full_path())

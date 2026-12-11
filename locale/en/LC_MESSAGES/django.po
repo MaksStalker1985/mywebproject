@@ -3495,3 +3495,165 @@ msgstr "video"
 
 msgid "Разделы страницы"
 msgstr "Page sections"
+
+msgid "Отзыв удалён."
+msgstr "Review deleted."
+
+msgid "Отзыв показан на сайте."
+msgstr "Review is now visible on the site."
+
+msgid "Отзыв скрыт."
+msgstr "Review hidden."
+
+msgid "Ответ сохранён."
+msgstr "Reply saved."
+
+msgid "Отзывы"
+msgstr "Reviews"
+
+#, python-format
+msgid "Оценка %(avg)s из 5"
+msgstr "Rated %(avg)s out of 5"
+
+#, python-format
+msgid "Отзывов: %(n)s"
+msgstr "Reviews: %(n)s"
+
+msgid "Сначала попробуйте бесплатно"
+msgstr "Try it free first"
+
+msgid "Бесплатная демо-версия"
+msgstr "Free demo"
+
+msgid "Возврат 14 дней, если не скачано"
+msgstr "14-day refund if not downloaded"
+
+msgid "Разовая оплата, без подписки"
+msgstr "One-time payment, no subscription"
+
+msgid "Обновления бесплатно"
+msgstr "Free updates"
+
+#, python-format
+msgid "Скачиваний: %(n)s"
+msgstr "Downloads: %(n)s"
+
+msgid "Поддержка напрямую от разработчика"
+msgstr "Support directly from the developer"
+
+msgid "оценка"
+msgstr "rating"
+
+msgid "подтверждённая покупка"
+msgstr "verified purchase"
+
+msgid "показывать"
+msgstr "visible"
+
+msgid "ответ разработчика"
+msgstr "developer reply"
+
+msgid "дата ответа"
+msgstr "reply date"
+
+msgid "изменён"
+msgstr "updated"
+
+msgid "отзыв"
+msgstr "review"
+
+msgid "отзывы"
+msgstr "reviews"
+
+msgid "Оставить отзыв о платном продукте могут только купившие его."
+msgstr "Only customers who bought this product can review it."
+
+msgid "Выберите оценку от 1 до 5."
+msgstr "Choose a rating from 1 to 5."
+
+msgid "Спасибо за отзыв!"
+msgstr "Thank you for your review!"
+
+msgid "Отзыв обновлён."
+msgstr "Review updated."
+
+msgid "Отзывов пока нет — станьте первым."
+msgstr "No reviews yet — be the first."
+
+msgid "Ваш отзыв"
+msgstr "Your review"
+
+msgid "Оцените продукт"
+msgstr "Rate this product"
+
+msgid "Сохранить отзыв"
+msgstr "Save review"
+
+msgid "Отправить отзыв"
+msgstr "Submit review"
+
+msgid "Удалить мой отзыв"
+msgstr "Delete my review"
+
+msgid "Войдите"
+msgstr "Sign in"
+
+msgid "чтобы оставить отзыв."
+msgstr "to leave a review."
+
+msgid "чтобы оставить отзыв после покупки."
+msgstr "to leave a review after purchase."
+
+msgid "Подтверждённая покупка"
+msgstr "Verified purchase"
+
+msgid "Ответ разработчика"
+msgstr "Developer reply"
+
+msgid "Безопасная оплата"
+msgstr "Secure payment"
+
+msgid "Банковский перевод"
+msgstr "Bank transfer"
+
+msgid ""
+"Отзывы появляются на сайте сразу. Платный продукт могут оценить только "
+"купившие — у них отметка «Подтверждённая покупка». Ответ разработчика "
+"показывается под отзывом."
+msgstr ""
+"Reviews appear on the site immediately. Paid products can only be reviewed "
+"by buyers — they get a “Verified purchase” mark. Your reply is shown under "
+"the review."
+
+msgid "Любая оценка"
+msgstr "Any rating"
+
+msgid "Только скрытые"
+msgstr "Hidden only"
+
+msgid "Показать"
+msgstr "Show"
+
+msgid "скрыт"
+msgstr "hidden"
+
+msgid "Сохранить ответ"
+msgstr "Save reply"
+
+msgid "Скрыть"
+msgstr "Hide"
+
+msgid "Удалить отзыв?"
+msgstr "Delete this review?"
+
+msgid "Отзывов пока нет."
+msgstr "No reviews yet."
+
+msgid "Что понравилось, что стоит улучшить?"
+msgstr "What did you like, what could be better?"
+
+msgid "Ответ разработчика (виден всем)"
+msgstr "Developer reply (public)"
+
+msgid "Оценка"
+msgstr "Rating"

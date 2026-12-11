@@ -1,0 +1,50 @@
+{% load i18n avatars %}
+{# Отзывы: сводка оценок, форма (для купивших платный продукт или всех вошедших — для бесплатного) и список #}
+<section class="landing-section" id="reviews">
+  <h2>{% translate "Отзывы" %}</h2>
+  <div class="reviews-layout">
+    <div class="reviews-summary card">
+      {% with r=product.rating_summary %}
+      {% if r %}
+        <div class="rating-big"><strong>{{ r.avg }}</strong><span class="stars">{% for i in r.full_stars %}★{% endfor %}<span class="stars-empty">{% for i in r.empty_stars %}★{% endfor %}</span></span>
+          <span class="muted small">{% blocktranslate with n=r.count %}Отзывов: {{ n }}{% endblocktranslate %}</span></div>
+        <ul class="rating-bars">{% for stars, n, pct in r.bars %}<li><span>{{ stars }} ★</span><span class="bar"><span style="width: {{ pct }}%"></span></span><span class="muted small">{{ n }}</span></li>{% endfor %}</ul>
+      {% else %}
+        <p class="muted">{% translate "Отзывов пока нет — станьте первым." %}</p>
+      {% endif %}
+      {% endwith %}
+
+      {% if review_form %}
+      <form method="post" action="{% url 'catalog:review' product.slug %}" class="form review-form">
+        {% csrf_token %}
+        <strong>{% if my_review %}{% translate "Ваш отзыв" %}{% else %}{% translate "Оцените продукт" %}{% endif %}</strong>
+        <div class="star-input" role="radiogroup" aria-label="{% translate 'Оценка' %}">
+          {% for value, label in review_form.rating.field.choices %}
+            <input type="radio" name="rating" value="{{ value }}" id="rate-{{ value }}" required {% if review_form.rating.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}>
+            <label for="rate-{{ value }}" title="{{ value }} / 5">★</label>
+          {% endfor %}
+        </div>
+        <textarea name="text" rows="4" maxlength="2000" placeholder="{% translate 'Что понравилось, что стоит улучшить?' %}" aria-label="{% translate 'Ваш отзыв' %}">{{ review_form.text.value|default:"" }}</textarea>
+        <button class="btn">{% if my_review %}{% translate "Сохранить отзыв" %}{% else %}{% translate "Отправить отзыв" %}{% endif %}</button>
+      </form>
+      {% if my_review %}<form method="post" action="{% url 'catalog:review_delete' product.slug %}">{% csrf_token %}<button class="link-btn">{% translate "Удалить мой отзыв" %}</button></form>{% endif %}
+      {% elif not user.is_authenticated %}
+        <p class="muted small"><a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}%23reviews">{% translate "Войдите" %}</a>, {% if product.is_free or product.is_shareware %}{% translate "чтобы оставить отзыв." %}{% else %}{% translate "чтобы оставить отзыв после покупки." %}{% endif %}</p>
+      {% else %}
+        <p class="muted small">{% translate "Оставить отзыв о платном продукте могут только купившие его." %}</p>
+      {% endif %}
+    </div>
+
+    <div class="reviews-list">
+      {% for rv in reviews %}
+      <article class="review card">
+        <header>{% avatar rv.user 36 %}<span><strong>{{ rv.user.username }}</strong>{% if rv.verified %} <span class="verified">✓ {% translate "Подтверждённая покупка" %}</span>{% endif %}
+          <small class="muted">{{ rv.created_at|date:"DATE_FORMAT" }}</small></span>
+          <span class="stars" aria-label="{{ rv.rating }} / 5">{% for i in rv.stars %}★{% endfor %}</span></header>
+        {% if rv.text %}<p>{{ rv.text|linebreaksbr }}</p>{% endif %}
+        {% if rv.reply %}<div class="review-reply"><strong>{% translate "Ответ разработчика" %}</strong><p>{{ rv.reply|linebreaksbr }}</p></div>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>

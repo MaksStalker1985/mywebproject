@@ -1229,3 +1229,46 @@ html, body { overflow-x: clip; }
 .buy-bar .btn { padding: 9px 16px; }
 body.has-buy-bar .site-footer { padding-bottom: 80px; }
 @media (max-width: 640px) { .buy-bar-row img, .buy-bar-label { display: none; } .buy-bar-row strong { font-size: .95rem; } }
+
+/* ---------- Отзывы и доверие ---------- */
+.stars { color: #fbbf24; letter-spacing: 1px; }
+.stars-empty { color: rgba(148, 163, 184, .35); }
+.rating-line { display: inline-flex; align-items: center; gap: 6px; margin: -2px 0 10px; color: var(--text); }
+.rating-line:hover { text-decoration: none; }
+.rating-line .stars { font-size: 1.15rem; }
+.rating-mini { display: inline-flex; align-items: center; gap: 4px; font-size: .88rem; margin: 2px 0 8px; }
+.trust-badges { list-style: none; padding: 0; margin: 14px 0 8px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .9rem; color: var(--muted); }
+.trust-badges li { display: inline-flex; align-items: center; gap: 6px; }
+.trust-badges .icon { color: var(--accent-3); }
+.pay-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.pay-chips .icon { color: var(--accent-3); }
+.pay-chip { padding: 3px 9px; border-radius: 5px; font-size: .76rem; font-weight: 700; letter-spacing: .02em;
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--border-strong); color: var(--text); }
+[data-theme="light"] .pay-chip { background: #fff; }
+.reviews-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 900px) { .reviews-layout { grid-template-columns: 1fr; } }
+.reviews-summary { display: flex; flex-direction: column; gap: 14px; }
+.rating-big { display: flex; flex-direction: column; gap: 2px; }
+.rating-big strong { font-size: 3rem; line-height: 1; font-weight: 800; }
+.rating-big .stars { font-size: 1.4rem; }
+.rating-bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.rating-bars li { display: grid; grid-template-columns: 34px 1fr 28px; align-items: center; gap: 8px; font-size: .88rem; }
+.rating-bars .bar { height: 8px; border-radius: 4px; background: rgba(148, 163, 184, .18); overflow: hidden; }
+.rating-bars .bar span { display: block; height: 100%; background: #fbbf24; border-radius: 4px; }
+.review-form { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.star-input { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input label { font-size: 1.9rem; line-height: 1; cursor: pointer; color: rgba(148, 163, 184, .4); transition: color .15s; }
+.star-input label:hover, .star-input label:hover ~ label, .star-input input:checked ~ label { color: #fbbf24; }
+.star-input input:focus-visible + label { outline: 2px solid var(--accent); border-radius: 4px; }
+.reviews-list { display: grid; gap: 12px; }
+.review header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.review header > span:nth-child(2) { display: flex; flex-direction: column; margin-right: auto; }
+.review p { margin: 0; }
+.verified { color: var(--accent-3); font-size: .8rem; font-weight: 600; }
+.review-reply { margin-top: 12px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 6px; background: rgba(var(--accent-rgb), .07); }
+.review-reply p { margin-top: 4px; }
+.dash-reviews { display: grid; gap: 12px; }
+.review-hidden { opacity: .65; }
+.review-reply-form { margin-top: 10px; display: grid; gap: 8px; }
+.review-reply-form .row-actions { display: flex; gap: 10px; align-items: center; }

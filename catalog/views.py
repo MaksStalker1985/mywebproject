@@ -71,6 +71,10 @@ def product_detail(request, slug):
     download_buttons, other_downloads = _download_options(product, has_access, owned, os_name)
     card_enabled = not product.is_free and card_checkout_available()
     invoices_enabled = not product.is_free and InvoiceSettings.accepting()
+    from .reviews import ReviewForm
+
+    my_review = product.reviews.filter(user=request.user).first() if request.user.is_authenticated else None
+    can_review = product.can_review(request.user)
     return render(
         request,
         "catalog/detail.html",
@@ -88,6 +92,10 @@ def product_detail(request, slug):
             "can_buy": product.has_downloads and not owned and (card_enabled or invoices_enabled),
             "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
             "structured_data": _structured_data(request, product),
+            "reviews": product.reviews.filter(is_published=True).select_related("user__profile")[:30],
+            "my_review": my_review,
+            "can_review": can_review,
+            "review_form": ReviewForm(instance=my_review) if can_review else None,
         },
     )
 
@@ -165,6 +173,15 @@ def _structured_data(request, product):
         data["image"] = request.build_absolute_uri(product.cover.url)
     if product.file_size:
         data["fileSize"] = f"{round(product.file_size / 1024 / 1024)} MB"
+    summary = product.rating_summary
+    if summary:
+        data["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": summary["avg"],
+                                   "reviewCount": summary["count"], "bestRating": 5, "worstRating": 1}
+        data["review"] = [
+            {"@type": "Review", "author": {"@type": "Person", "name": r.user.username},
+             "datePublished": r.created_at.date().isoformat(), "reviewBody": r.text,
+             "reviewRating": {"@type": "Rating", "ratingValue": r.rating, "bestRating": 5}}
+            for r in product.reviews.filter(is_published=True).select_related("user")[:5]]
     faq = [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
            for q, a in product.faq_items if a]
     if faq:

@@ -7,6 +7,7 @@
   </div>
   <div class="card-body">
     <h3>{{ p.title }}</h3>
+    {% include "catalog/_stars.html" %}
     <div class="version-line">
       <span class="version">v{{ p.version }}</span>
       {% include "catalog/_stage.html" with stage=p.release_stage label=p.get_release_stage_display %}

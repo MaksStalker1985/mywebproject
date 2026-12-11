@@ -1,0 +1,41 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Отзывы" %}{% endblock %}
+
+{% block dash %}
+<div class="section-head"><h1>{% translate "Отзывы" %}</h1></div>
+<p class="muted small">{% translate "Отзывы появляются на сайте сразу. Платный продукт могут оценить только купившие — у них отметка «Подтверждённая покупка». Ответ разработчика показывается под отзывом." %}</p>
+<form method="get" class="filters">
+  <select name="product"><option value="">{% translate "Все продукты" %}</option>
+    {% for p in products %}<option value="{{ p.pk }}" {% if request.GET.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.title }}</option>{% endfor %}</select>
+  <select name="rating"><option value="">{% translate "Любая оценка" %}</option>
+    {% for i in "54321" %}<option value="{{ i }}" {% if request.GET.rating == i %}selected{% endif %}>{{ i }} ★</option>{% endfor %}</select>
+  <label class="checkbox"><input type="checkbox" name="hidden" value="1" {% if request.GET.hidden %}checked{% endif %}> {% translate "Только скрытые" %}</label>
+  <button class="btn">{% translate "Показать" %}</button>
+</form>
+<div class="dash-reviews">
+  {% for rv in page_obj %}
+  <article class="card review{% if not rv.is_published %} review-hidden{% endif %}">
+    <header><span><strong>{{ rv.user.username }}</strong> · <a href="{{ rv.product.get_absolute_url }}#reviews" target="_blank">{{ rv.product.title }}</a>
+      {% if rv.verified %} <span class="verified">✓ {% translate "Подтверждённая покупка" %}</span>{% endif %}
+      {% if not rv.is_published %} <span class="tag tag-warn">{% translate "скрыт" %}</span>{% endif %}
+      <small class="muted">{{ rv.created_at|date:"SHORT_DATETIME_FORMAT" }} · {{ rv.language|upper }}</small></span>
+      <span class="stars">{% for i in rv.stars %}★{% endfor %}</span></header>
+    {% if rv.text %}<p>{{ rv.text|linebreaksbr }}</p>{% endif %}
+    <form method="post" class="form review-reply-form">
+      {% csrf_token %}<input type="hidden" name="review" value="{{ rv.pk }}">
+      <textarea name="reply" rows="2" maxlength="2000" placeholder="{% translate 'Ответ разработчика (виден всем)' %}">{{ rv.reply }}</textarea>
+      <div class="row-actions">
+        <button class="btn btn-sm" name="action" value="reply">{% translate "Сохранить ответ" %}</button>
+        <button class="btn btn-sm btn-ghost" name="action" value="toggle">{% if rv.is_published %}{% translate "Скрыть" %}{% else %}{% translate "Показать" %}{% endif %}</button>
+        {% translate "Удалить отзыв?" as del_confirm %}
+        <button class="link-btn" name="action" value="delete" onclick="return confirm('{{ del_confirm|escapejs }}')">{% translate "Удалить" %}</button>
+      </div>
+    </form>
+  </article>
+  {% empty %}
+  <p class="muted">{% translate "Отзывов пока нет." %}</p>
+  {% endfor %}
+</div>
+{% with page=page_obj %}{% include "_pagination.html" %}{% endwith %}
+{% endblock %}

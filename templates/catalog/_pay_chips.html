@@ -1,0 +1,6 @@
+{% load i18n icons %}
+<p class="pay-chips" aria-label="{% translate 'Способы оплаты' %}">
+  {% icon "shield" 16 %} <span class="muted small">{% translate "Безопасная оплата" %}:</span>
+  {% if card_enabled %}<span class="pay-chip">Visa</span><span class="pay-chip">Mastercard</span><span class="pay-chip">Apple Pay</span><span class="pay-chip">Google Pay</span>{% endif %}
+  {% if invoices_enabled %}<span class="pay-chip">{% translate "Банковский перевод" %}</span>{% endif %}
+</p>

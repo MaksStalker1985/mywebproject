@@ -33,6 +33,7 @@ urlpatterns = [
     path("orders/invoices/settings/", views.InvoiceSettingsView.as_view(), name="invoice_settings"),
     path("orders/<int:pk>/refund/", views.OrderRefundView.as_view(), name="order_refund"),
     path("home/", views.HomeSettingsView.as_view(), name="home_settings"),
+    path("reviews/", views.ReviewListView.as_view(), name="reviews"),
     path("news/", views.NewsListView.as_view(), name="news"),
     path("news/new/", views.NewsCreateView.as_view(), name="news_create"),
     path("news/<int:pk>/", views.NewsUpdateView.as_view(), name="news_edit"),

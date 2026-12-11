@@ -334,6 +334,55 @@ class Product(models.Model):
     def feature_list(self):
         return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")][:6]
 
+    # --- Отзывы
+    def can_review(self, user):
+        """Платный продукт оценивают купившие; бесплатный и условно-бесплатный — все вошедшие."""
+        if not user.is_authenticated:
+            return False
+        if self.is_free or self.is_shareware:
+            return True
+        return self.is_purchased_by(user)
+
+    @property
+    def rating_summary(self):
+        """{"avg": 4.6, "count": 12, "bars": [(5, n, %), …, (1, n, %)]} по опубликованным отзывам
+        (кеш на время запроса) или None, если отзывов нет."""
+        if not hasattr(self, "_rating_summary"):
+            from django.db.models import Count
+
+            counts = dict(self.reviews.filter(is_published=True).values_list("rating").annotate(n=Count("id")))
+            total = sum(counts.values())
+            self._rating_summary = None
+            if total:
+                avg = sum(r * n for r, n in counts.items()) / total
+                self._rating_summary = {
+                    "avg": round(avg, 1), "count": total, "full_stars": range(int(round(avg))),
+                    "empty_stars": range(5 - int(round(avg))),
+                    "bars": [(r, counts.get(r, 0), round(100 * counts.get(r, 0) / total)) for r in range(5, 0, -1)],
+                }
+        return self._rating_summary
+
+    @property
+    def trust_points(self):
+        """Короткие доводы в пользу покупки под кнопками: [(иконка, текст)]."""
+        points = []
+        if not self.is_free:
+            if self.is_shareware:
+                points.append(("play", _("Сначала попробуйте бесплатно")))
+            elif self.has_demo:
+                points.append(("play", _("Бесплатная демо-версия")))
+            else:
+                points.append(("refresh", _("Возврат 14 дней, если не скачано")))
+            if self.license_term == self.LicenseTerm.PERPETUAL:
+                points.append(("check", _("Разовая оплата, без подписки")))
+            if self.license_updates == self.LicenseUpdates.LIFETIME:
+                points.append(("refresh", _("Обновления бесплатно")))
+        downloads = self.download_count + self.demo_download_count
+        if downloads >= 10:
+            points.append(("download", _("Скачиваний: %(n)s") % {"n": downloads}))
+        points.append(("headset", _("Поддержка напрямую от разработчика")))
+        return points
+
     HIGHLIGHT_ICONS = ("shield", "refresh", "zap", "download", "book", "headset", "check", "globe", "users")
 
     @property
@@ -608,3 +657,34 @@ def _delete_screenshot_files(sender, instance, **kwargs):
     for f in (instance.image, instance.thumb):
         if f:
             f.storage.delete(f.name)
+
+
+class Review(models.Model):
+    """Отзыв покупателя или игрока: оценка 1–5 и текст. Один отзыв от человека на продукт,
+    его можно изменить. Разработчик может ответить и скрыть отзыв в Панели → Отзывы."""
+
+    product = models.ForeignKey(Product, verbose_name=_("продукт"), on_delete=models.CASCADE, related_name="reviews")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("автор"), on_delete=models.CASCADE,
+                             related_name="reviews")
+    rating = models.PositiveSmallIntegerField(_("оценка"), choices=[(i, str(i)) for i in range(1, 6)])
+    text = models.TextField(_("текст"), max_length=2000, blank=True)
+    language = models.CharField(_("язык"), max_length=5, default="ru")
+    verified = models.BooleanField(_("подтверждённая покупка"), default=False)
+    is_published = models.BooleanField(_("показывать"), default=True)
+    reply = models.TextField(_("ответ разработчика"), max_length=2000, blank=True)
+    replied_at = models.DateTimeField(_("дата ответа"), null=True, blank=True)
+    created_at = models.DateTimeField(_("создан"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("изменён"), auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["product", "user"], name="one_review_per_user")]
+        verbose_name = _("отзыв")
+        verbose_name_plural = _("отзывы")
+
+    def __str__(self):
+        return f"{self.product} — {self.user} ({self.rating})"
+
+    @property
+    def stars(self):
+        return range(self.rating)

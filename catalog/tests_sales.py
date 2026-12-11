@@ -12,6 +12,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
+from accounts import roles
 from payments.models import Order
 
 from .models import Product, ProductBuild
@@ -209,3 +210,73 @@ class ProductLandingTests(TestCase):
         self.assertIn("Technician", p.comparison)
         self.assertIn("Disk to Disk", p.highlights_en)
         self.assertEqual(p.faq, "Свой вопрос\nСвой ответ")
+
+
+class ReviewTests(TestCase):
+    def setUp(self):
+        from django.utils import translation
+
+        from catalog.models import Product
+
+        self.addCleanup(translation.activate, "ru")
+        self.paid = Product.objects.create(title="DiskForge", slug="df-rev", kind="software", price=65, is_published=True)
+        self.free = Product.objects.create(title="MarineWorld", slug="mw-rev", kind="game", is_published=True)
+        self.user = User.objects.create_user("fan", password="S3cure-pass!")
+
+    def _post(self, product, **data):
+        return self.client.post(f"/ru/catalog/{product.slug}/review/", data)
+
+    def test_free_product_review_create_update_delete(self):
+        from catalog.models import Review
+
+        self.assertEqual(self._post(self.free, rating=5).status_code, 302)  # без входа — на страницу входа
+        self.assertFalse(Review.objects.exists())
+        self.client.force_login(self.user)
+        self._post(self.free, rating=4, text="Хорошо")
+        self._post(self.free, rating=5, text="Отлично")  # тот же человек — изменение, не второй отзыв
+        review = Review.objects.get()
+        self.assertEqual((review.rating, review.text, review.verified), (5, "Отлично", False))
+        page = self.client.get("/ru/catalog/mw-rev/").content.decode()
+        self.assertIn("Отлично", page)
+        self.assertIn('"aggregateRating"', page)
+        self.assertIn("rating-line", page)
+        self.assertIn("rating-mini", self.client.get("/ru/catalog/").content.decode())
+        self.client.post("/ru/catalog/mw-rev/review/delete/")
+        self.assertFalse(Review.objects.exists())
+
+    def test_paid_product_only_buyers_verified(self):
+        from catalog.models import Review
+        from payments.models import Order
+
+        self.client.force_login(self.user)
+        self._post(self.paid, rating=1, text="Не покупал")
+        self.assertFalse(Review.objects.exists())
+        Order.objects.create(user=self.user, product=self.paid, amount=65, status="paid")
+        self._post(self.paid, rating=5, text="Купил, доволен")
+        self.assertTrue(Review.objects.get().verified)
+        self.assertIn("Подтверждённая покупка", self.client.get("/ru/catalog/df-rev/").content.decode())
+
+    def test_rejects_bad_rating(self):
+        from catalog.models import Review
+
+        self.client.force_login(self.user)
+        self._post(self.free, rating=9)
+        self.assertFalse(Review.objects.exists())
+
+    def test_dashboard_reply_hide_delete(self):
+        from catalog.models import Review
+
+        admin = User.objects.create_user("boss", password="S3cure-pass!")
+        roles.set_role(admin, roles.ADMINS)
+        review = Review.objects.create(product=self.free, user=self.user, rating=2, text="Вылетает")
+        url = reverse("dashboard:reviews")
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(admin)
+        self.assertContains(self.client.get(url), "Вылетает")
+        self.client.post(url, {"review": review.pk, "action": "reply", "reply": "Исправим в 0.0.12"})
+        self.assertContains(self.client.get("/ru/catalog/mw-rev/"), "Исправим в 0.0.12")
+        self.client.post(url, {"review": review.pk, "action": "toggle"})
+        self.assertNotContains(self.client.get("/ru/catalog/mw-rev/"), "Вылетает")
+        self.client.post(url, {"review": review.pk, "action": "delete"})
+        self.assertFalse(Review.objects.exists())
