@@ -165,6 +165,11 @@ def _structured_data(request, product):
         data["image"] = request.build_absolute_uri(product.cover.url)
     if product.file_size:
         data["fileSize"] = f"{round(product.file_size / 1024 / 1024)} MB"
+    faq = [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+           for q, a in product.faq_items if a]
+    if faq:
+        # Вопросы и ответы — отдельной сущностью: поисковики показывают их прямо в выдаче
+        data = [data, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}]
     text = json.dumps(data, ensure_ascii=False)
     # Внутри <script> нельзя допустить «</script>» из текста продукта
     text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")

@@ -127,6 +127,25 @@ class Product(models.Model):
                                 help_text=_("3–5 строк, каждая — отдельный пункт. Показываются в карточке на главной."))
     features_en = models.TextField(_("главные возможности (EN)"), blank=True)
     features_uk = models.TextField(_("главные возможности (UK)"), blank=True)
+    # Страница продукта как лендинг: видео, блоки возможностей, сравнение редакций, вопросы и ответы
+    video_url = models.URLField(_("видео (YouTube или Vimeo)"), blank=True,
+                                help_text=_("Ссылка на обзор или трейлер. Показывается на странице продукта."))
+    highlights = models.TextField(
+        _("блоки возможностей (RU)"), blank=True,
+        help_text=_("Каждая строка — блок: «Заголовок — описание». 3–9 блоков. Пусто — главные возможности."))
+    highlights_en = models.TextField(_("блоки возможностей (EN)"), blank=True)
+    highlights_uk = models.TextField(_("блоки возможностей (UK)"), blank=True)
+    comparison = models.TextField(
+        _("сравнение редакций (RU)"), blank=True,
+        help_text=_("Таблица: первая строка — заголовки через «|», например «Возможность | Personal | Technician». "
+                    "Далее строки «Функция | + | -»: «+» — галочка, «-» — нет, остальное — текст."))
+    comparison_en = models.TextField(_("сравнение редакций (EN)"), blank=True)
+    comparison_uk = models.TextField(_("сравнение редакций (UK)"), blank=True)
+    faq = models.TextField(
+        _("вопросы и ответы (RU)"), blank=True,
+        help_text=_("Вопрос — первая строка, ответ — следующие строки. Вопросы разделяются пустой строкой."))
+    faq_en = models.TextField(_("вопросы и ответы (EN)"), blank=True)
+    faq_uk = models.TextField(_("вопросы и ответы (UK)"), blank=True)
     developer = models.CharField(_("разработчик"), max_length=100, blank=True)
     version = models.CharField(_("версия"), max_length=30, default="1.0")
     release_stage = models.CharField(
@@ -314,6 +333,67 @@ class Product(models.Model):
     @property
     def feature_list(self):
         return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")][:6]
+
+    HIGHLIGHT_ICONS = ("shield", "refresh", "zap", "download", "book", "headset", "check", "globe", "users")
+
+    @property
+    def highlight_items(self):
+        """Блоки «Возможности»: [{title, text, icon}]. Без заполненных блоков — главные возможности."""
+        items = []
+        lines = [line.strip(" -•\t") for line in self._localized("highlights").splitlines()]
+        for line in [line for line in lines if line] or self.feature_list:
+            title, sep, text = line.partition(" — ")
+            if not sep:
+                title, sep, text = line.partition(" - ")
+            items.append({"title": title.strip(), "text": text.strip()})
+        for i, item in enumerate(items[:9]):
+            item["icon"] = self.HIGHLIGHT_ICONS[i % len(self.HIGHLIGHT_ICONS)]
+        return items[:9]
+
+    @property
+    def comparison_table(self):
+        """Сравнение редакций: {"head": [...], "rows": [[{"yes"|"no"|"text": ...}, ...]]} или None."""
+        rows = [[c.strip() for c in line.strip().strip("|").split("|")]
+                for line in self._localized("comparison").splitlines() if "|" in line]
+        if len(rows) < 2:
+            return None
+        width = len(rows[0])
+
+        def cell(value):
+            if value in ("+", "✓", "✔", "да", "yes", "так"):
+                return {"kind": "yes"}
+            if value in ("-", "—", "–", "нет", "no", "ні", ""):
+                return {"kind": "no"}
+            return {"kind": "text", "value": value}
+
+        body = [[row[0]] + [cell(v) for v in (row[1:] + [""] * width)[:width - 1]] for row in rows[1:]]
+        return {"head": rows[0], "rows": body}
+
+    @property
+    def faq_items(self):
+        """Вопросы и ответы: [(вопрос, ответ)] — блоки, разделённые пустой строкой."""
+        import re
+
+        items = []
+        for block in re.split(r"\n\s*\n", self._localized("faq").replace("\r\n", "\n").strip()):
+            lines = block.strip().splitlines()
+            if lines and lines[0].strip():
+                items.append((lines[0].strip(), "\n".join(lines[1:]).strip()))
+        return items
+
+    @property
+    def video_embed_url(self):
+        """Адрес для встраивания видео (YouTube без cookie, Vimeo без трекинга) или пустая строка."""
+        import re
+
+        url = self.video_url or ""
+        m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([\w-]{11})", url)
+        if m:
+            return f"https://www.youtube-nocookie.com/embed/{m.group(1)}?rel=0"
+        m = re.search(r"vimeo\.com/(?:video/)?(\d+)", url)
+        if m:
+            return f"https://player.vimeo.com/video/{m.group(1)}?dnt=1"
+        return ""
 
     @property
     def platform_oses(self):

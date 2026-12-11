@@ -3380,3 +3380,118 @@ msgid ""
 msgstr ""
 "Tools for disk backup, recovery and cloning.\n"
 "An open maritime world where you build your own vessels."
+
+msgid "Возможности"
+msgstr "Features"
+
+msgid "Видео"
+msgstr "Video"
+
+msgid "Сравнение"
+msgstr "Compare"
+
+msgid "Видеообзор"
+msgstr "Video overview"
+
+msgid "Сравнение редакций"
+msgstr "Compare editions"
+
+msgid "да"
+msgstr "yes"
+
+msgid "Подробности"
+msgstr "Details"
+
+msgid "Частые вопросы"
+msgstr "Frequently asked questions"
+
+msgid ""
+"Попробуйте демо-версию бесплатно, а когда будете готовы — купите лицензию."
+msgstr "Try the demo for free, and buy a license when you're ready."
+
+msgid "Бесплатно, без регистрации и рекламы."
+msgstr "Free, no sign-up, no ads."
+
+msgid ""
+"Покупка напрямую у разработчика: лицензия и ссылки на скачивание приходят "
+"сразу."
+msgstr ""
+"Buy directly from the developer: your license and download links arrive "
+"right away."
+
+#, python-format
+msgid "Возможности %(title)s"
+msgstr "%(title)s features"
+
+#, python-format
+msgid "Начните работать с %(title)s"
+msgstr "Get started with %(title)s"
+
+#, python-format
+msgid "Скачайте %(title)s"
+msgstr "Download %(title)s"
+
+msgid "видео (YouTube или Vimeo)"
+msgstr "video (YouTube or Vimeo)"
+
+msgid "Ссылка на обзор или трейлер. Показывается на странице продукта."
+msgstr "Link to an overview or trailer. Shown on the product page."
+
+msgid "блоки возможностей (RU)"
+msgstr "feature blocks (RU)"
+
+msgid "блоки возможностей (EN)"
+msgstr "feature blocks (EN)"
+
+msgid "блоки возможностей (UK)"
+msgstr "feature blocks (UK)"
+
+msgid ""
+"Каждая строка — блок: «Заголовок — описание». 3–9 блоков. Пусто — главные "
+"возможности."
+msgstr ""
+"One block per line: “Title — description”. 3–9 blocks. Empty — key features "
+"are used."
+
+msgid "сравнение редакций (RU)"
+msgstr "edition comparison (RU)"
+
+msgid "сравнение редакций (EN)"
+msgstr "edition comparison (EN)"
+
+msgid "сравнение редакций (UK)"
+msgstr "edition comparison (UK)"
+
+msgid ""
+"Таблица: первая строка — заголовки через «|», например «Возможность | "
+"Personal | Technician». Далее строки «Функция | + | -»: «+» — галочка, «-» —"
+" нет, остальное — текст."
+msgstr ""
+"Table: the first line is the headers separated by “|”, e.g. “Feature | "
+"Personal | Technician”. Then rows like “Function | + | -”: “+” — checkmark, "
+"“-” — no, anything else — text."
+
+msgid "вопросы и ответы (RU)"
+msgstr "FAQ (RU)"
+
+msgid "вопросы и ответы (EN)"
+msgstr "FAQ (EN)"
+
+msgid "вопросы и ответы (UK)"
+msgstr "FAQ (UK)"
+
+msgid ""
+"Вопрос — первая строка, ответ — следующие строки. Вопросы разделяются пустой"
+" строкой."
+msgstr ""
+"Question on the first line, answer on the following lines. Separate "
+"questions with an empty line."
+
+msgid "Смотреть видео"
+msgstr "Watch video"
+
+msgid "видео"
+msgstr "video"
+
+msgid "Разделы страницы"
+msgstr "Page sections"

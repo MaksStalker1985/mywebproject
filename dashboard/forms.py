@@ -22,7 +22,9 @@ class ProductForm(forms.ModelForm):
             "kind", "title", "slug", "genre",
             "short_description", "short_description_en", "short_description_uk",
             "description", "description_en", "description_uk", "badge", "badge_en", "badge_uk",
-            "features", "features_en", "features_uk", "developer",
+            "features", "features_en", "features_uk", "video_url",
+            "highlights", "highlights_en", "highlights_uk", "comparison", "comparison_en", "comparison_uk",
+            "faq", "faq_en", "faq_uk", "developer",
             "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
             "license_term", "license_devices", "license_updates", "license_note", "license_note_en", "license_note_uk",
             "cover", "file", "changelog", "changelog_en", "changelog_uk",
@@ -35,6 +37,8 @@ class ProductForm(forms.ModelForm):
             **{f"system_requirements{sfx}": forms.Textarea(attrs={"rows": 6}) for sfx in ("", "_en", "_uk")},
             **{f"license_note{sfx}": forms.Textarea(attrs={"rows": 3}) for sfx in ("", "_en", "_uk")},
             **{f"features{sfx}": forms.Textarea(attrs={"rows": 4}) for sfx in ("", "_en", "_uk")},
+            **{f"{name}{sfx}": forms.Textarea(attrs={"rows": 6}) for name in ("highlights", "comparison", "faq")
+               for sfx in ("", "_en", "_uk")},
         }
         help_texts = {"slug": _("Часть адреса страницы. Оставьте пустым — заполнится из названия.")}
 

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load i18n markup %}
+{% load i18n markup icons %}
 {% block title %}{{ product.title }}{% endblock %}
 {% block description %}{{ product.loc_short_description }}{% endblock %}
 {% block og_title %}{{ product.title }} — TechVault{% endblock %}
 {% block og_description %}{{ product.loc_short_description }}{% endblock %}
 {% block og_image %}{% if cover_url %}{{ cover_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block body_class %}page-product{% endblock %}
 {% block extra_head %}<script type="application/ld+json">{{ structured_data }}</script>{% endblock %}
 
 {% block content %}
@@ -14,33 +15,25 @@
   <a href="{% if product.kind == 'game' %}{% url 'catalog:games' %}{% else %}{% url 'catalog:software' %}{% endif %}">{{ product.get_kind_display }}</a>
 </nav>
 
-<article class="product">
-  <div class="cover cover-lg cover-{{ product.kind }}">
-    {% if product.cover %}<img src="{{ product.cover.url }}" alt="{{ product.title }}">{% else %}<span class="cover-letter">{{ product.title|first }}</span>{% endif %}
-  </div>
-  <div class="product-info">
-    <h1>{{ product.title }}</h1>
+<section class="product-hero">
+  <div class="product-hero-text">
     {% if product.is_test_build %}<p><span class="tag tag-warn">🧪 {% translate "Тестовая сборка — видна только тестерам и администраторам" %}</span></p>
     {% elif not product.is_published %}<p><span class="tag tag-warn">{% translate "Не опубликовано" %}</span></p>{% endif %}
-    <div class="version-line version-line-lg">
-      <span class="version">{% translate "Версия" %} {{ product.version }}</span>
-      {% include "catalog/_stage.html" with stage=product.release_stage label=product.get_release_stage_display %}
-    </div>
+    <span class="showcase-badge badge-{{ product.kind }}">{{ product.loc_badge }}</span>
+    <h1>{{ product.title }}</h1>
     <p class="lead">{{ product.loc_short_description }}</p>
+    <div class="product-meta-row">
+      {% for os in product.platform_oses %}<span class="os-chip">{% os_icon os 14 %} {% if os == "windows" %}Windows{% elif os == "linux" %}Linux{% else %}macOS{% endif %}</span>{% endfor %}
+      <span class="version-line"><span class="version">v{{ product.version }}</span>
+        {% include "catalog/_stage.html" with stage=product.release_stage label=product.get_release_stage_display %}</span>
+      <span class="muted small">{% translate "Обновлено" %}: {{ product.updated_at|date:"DATE_FORMAT" }}</span>
+    </div>
     {% if product.release_stage == "beta" %}
       <p class="stage-note stage-note-beta">β {% translate "Бета-версия: основные возможности готовы, но возможны ошибки. Сообщайте о них на форуме или через форму связи." %}</p>
     {% elif product.release_stage == "alpha" %}
       <p class="stage-note stage-note-alpha">α {% translate "Альфа-версия: ранний доступ, часть возможностей ещё в разработке, возможны серьёзные ошибки и потеря сохранений." %}</p>
     {% endif %}
-    <dl class="specs">
-      <dt>{% translate "Тип" %}</dt><dd>{{ product.get_kind_display }}{% if product.genre %} · {{ product.genre }}{% endif %}</dd>
-      <dt>{% translate "Разработчик" %}</dt><dd>{{ product.developer|default:"—" }}</dd>
-      <dt>{% translate "Версия" %}</dt><dd>{{ product.version }} · {{ product.get_release_stage_display }}</dd>
-      <dt>{% translate "Платформа" %}</dt><dd>{{ product.get_platform_display }}{% if product.os_builds %} · {% for b in product.os_builds %}{{ b.get_os_display }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</dd>
-      {% if product.file_size %}<dt>{% translate "Размер" %}</dt><dd>{{ product.file_size|filesizeformat }}</dd>{% endif %}
-      <dt>{% translate "Обновлено" %}</dt><dd>{{ product.updated_at|date:"DATE_FORMAT" }}</dd>
-      <dt>{% translate "Скачиваний" %}</dt><dd>{{ product.download_count }}{% if product.has_demo %} · {% translate "демо" %}: {{ product.demo_download_count }}{% endif %}</dd>
-    </dl>
+    <div class="buy-panel">
     <p class="price-line">
       {% if product.is_free %}<strong class="free">{% translate "Бесплатно" %}</strong>
       {% else %}<strong>{{ product.price|floatformat:"-2" }} {{ product.currency }}</strong>
@@ -93,9 +86,162 @@
       <p class="muted small buy-note">{% blocktranslate %}Покупая, вы соглашаетесь с <a href="{{ terms_url }}">условиями использования</a>. Вернуть деньги можно в течение 14 дней, если игра или программа ещё не скачана, — подробнее в <a href="{{ refunds_url }}">правилах возврата</a>.{% endblocktranslate %}</p>
       {% endif %}
     {% endif %}
+      </div>
   </div>
-</article>
+  <div class="product-hero-media cover-{{ product.kind }}"{% if product.cover %} style="--cover: url('{{ product.cover.url }}')"{% endif %}>
+    {% if product.cover %}<img src="{{ product.cover.url }}" alt="{{ product.title }}">{% else %}<span class="cover-letter">{{ product.title|first }}</span>{% endif %}
+    {% if product.video_embed_url %}<a class="play-overlay" href="#video">{% icon "play" 26 %} {% translate "Смотреть видео" %}</a>{% endif %}
+  </div>
+</section>
 
+
+
+<nav class="tabs product-tabs" aria-label="{% translate 'Разделы страницы' %}">
+  {% if product.highlight_items %}<a href="#features">{% translate "Возможности" %}</a>{% endif %}
+  {% if product.video_embed_url %}<a href="#video">{% translate "Видео" %}</a>{% endif %}
+  {% if shots %}<a href="#screenshots">{% translate "Скриншоты" %}</a>{% endif %}
+  {% if product.comparison_table %}<a href="#compare">{% translate "Сравнение" %}</a>{% endif %}
+  <a href="#description">{% translate "Описание" %}</a>
+  {% if product.loc_changelog %}<a href="#changelog">{% translate "Что нового" %}</a>{% endif %}
+  {% if product.loc_system_requirements %}<a href="#requirements">{% translate "Системные требования" %}</a>{% endif %}
+  {% if product.faq_items %}<a href="#faq">{% translate "Вопросы" %}</a>{% endif %}
+</nav>
+
+{% if product.highlight_items %}
+<section class="landing-section" id="features">
+  <h2>{% blocktranslate with title=product.title %}Возможности {{ title }}{% endblocktranslate %}</h2>
+  <div class="feature-grid">
+    {% for f in product.highlight_items %}
+    <div class="feature-tile">{% icon f.icon 26 %}<h3>{{ f.title }}</h3>{% if f.text %}<p>{{ f.text }}</p>{% endif %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if product.video_embed_url %}
+<section class="landing-section" id="video">
+  <h2>{% translate "Видеообзор" %}</h2>
+  <div class="video-frame"><iframe src="{{ product.video_embed_url }}" title="{{ product.title }} — {% translate 'видео' %}" loading="lazy"
+    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+</section>
+{% endif %}
+
+{% if shots %}
+<section class="product-section gallery" id="screenshots" aria-label="{% translate 'Скриншоты' %}">
+  <div class="gallery-strip">
+    {% for s in shots %}
+      <a class="gallery-item" href="{{ s.image.url }}" data-gallery="product"
+         {% if s.caption %}data-caption="{{ s.caption }}"{% endif %}>
+        <img src="{{ s.thumb.url }}" alt="{% if s.caption %}{{ s.caption }}{% else %}{{ product.title }} — {% translate 'скриншот' %} {{ forloop.counter }}{% endif %}"
+             loading="lazy" width="480" height="270">
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% with table=product.comparison_table %}{% if table %}
+<section class="landing-section" id="compare">
+  <h2>{% translate "Сравнение редакций" %}</h2>
+  <div class="compare-wrap"><table class="compare-table">
+    <thead><tr>{% for h in table.head %}<th{% if not forloop.first %} scope="col"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in table.rows %}<tr>{% for c in row %}{% if forloop.first %}<th scope="row">{{ c }}</th>{% elif c.kind == "yes" %}<td class="yes">{% icon "check" 20 %}<span class="sr-only">{% translate "да" %}</span></td>{% elif c.kind == "no" %}<td class="no">—</td>{% else %}<td>{{ c.value }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}{% endwith %}
+
+<div class="product-body">
+  <div class="product-main">
+<section class="card prose product-section" id="description">
+  <h2>{% translate "Описание" %}</h2>
+  {{ product.loc_description|simple_markup }}
+</section>
+
+{% if product.loc_changelog %}
+<section class="card prose product-section" id="changelog">
+  <h2>{% blocktranslate with version=product.version %}Что нового в версии {{ version }}{% endblocktranslate %}
+    {% include "catalog/_stage.html" with stage=product.release_stage label=product.get_release_stage_display %}</h2>
+  {{ product.loc_changelog|simple_markup }}
+</section>
+{% endif %}
+
+{% if product.loc_system_requirements %}
+<section class="card prose product-section" id="requirements">
+  <h2>{% translate "Системные требования" %}</h2>
+  <p class="muted small">{% translate "Платформа" %}: {{ product.get_platform_display }}</p>
+  {{ product.loc_system_requirements|simple_markup }}
+</section>
+{% endif %}
+
+  </div>
+  <aside class="product-aside">
+    <div class="card">
+      <h2>{% translate "Подробности" %}</h2>
+    <dl class="specs">
+      <dt>{% translate "Тип" %}</dt><dd>{{ product.get_kind_display }}{% if product.genre %} · {{ product.genre }}{% endif %}</dd>
+      <dt>{% translate "Разработчик" %}</dt><dd>{{ product.developer|default:"—" }}</dd>
+      <dt>{% translate "Версия" %}</dt><dd>{{ product.version }} · {{ product.get_release_stage_display }}</dd>
+      <dt>{% translate "Платформа" %}</dt><dd>{{ product.get_platform_display }}{% if product.os_builds %} · {% for b in product.os_builds %}{{ b.get_os_display }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</dd>
+      {% if product.file_size %}<dt>{% translate "Размер" %}</dt><dd>{{ product.file_size|filesizeformat }}</dd>{% endif %}
+      <dt>{% translate "Обновлено" %}</dt><dd>{{ product.updated_at|date:"DATE_FORMAT" }}</dd>
+      <dt>{% translate "Скачиваний" %}</dt><dd>{{ product.download_count }}{% if product.has_demo %} · {% translate "демо" %}: {{ product.demo_download_count }}{% endif %}</dd>
+    </dl>
+    </div>
+  </aside>
+</div>
+
+{% if product.faq_items %}
+<section class="landing-section" id="faq">
+  <h2>{% translate "Частые вопросы" %}</h2>
+  <div class="faq-list">
+    {% for q, a in product.faq_items %}<details class="faq-item"{% if forloop.first %} open{% endif %}><summary>{{ q }}</summary>{% if a %}<div class="prose">{{ a|simple_markup }}</div>{% endif %}</details>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if can_buy or download_buttons %}
+<section class="cta-band">
+  <div>
+    <h2>{% if can_buy %}{% blocktranslate with title=product.title %}Начните работать с {{ title }}{% endblocktranslate %}{% else %}{% blocktranslate with title=product.title %}Скачайте {{ title }}{% endblocktranslate %}{% endif %}</h2>
+    <p class="muted">{% if product.has_demo and can_buy %}{% translate "Попробуйте демо-версию бесплатно, а когда будете готовы — купите лицензию." %}{% elif product.is_free %}{% translate "Бесплатно, без регистрации и рекламы." %}{% else %}{% translate "Покупка напрямую у разработчика: лицензия и ссылки на скачивание приходят сразу." %}{% endif %}</p>
+  </div>
+  <div class="hero-actions">
+    {% if can_buy %}<button type="button" class="btn btn-lg" data-open-dialog="pay-dialog">{% icon "cart" 20 %} {% translate "Купить" %} · {{ product.price|floatformat:"-2" }} {{ product.currency }}</button>{% endif %}
+    {% with first=download_buttons.0 %}{% if first %}<a class="btn btn-lg{% if can_buy %} btn-ghost{% endif %}" href="{{ first.url }}">{% icon "download" 20 %} {{ first.text }}</a>{% endif %}{% endwith %}
+  </div>
+</section>
+{% endif %}
+
+{% if related %}
+<section>
+  <div class="section-head"><h2>{% translate "Похожие" %}</h2></div>
+  <div class="grid">{% for p in related %}{% include "catalog/_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if can_buy or download_buttons %}
+<div class="buy-bar" id="buy-bar" hidden>
+  <div class="container buy-bar-row">
+    {% if product.cover %}<img src="{{ product.cover.url }}" alt="" width="64" height="36">{% endif %}
+    <strong>{{ product.title }}</strong>
+    <span class="muted small buy-bar-price">{% if product.is_free %}{% translate "Бесплатно" %}{% else %}{{ product.price|floatformat:"-2" }} {{ product.currency }}{% endif %}</span>
+    {% if can_buy %}<button type="button" class="btn" data-open-dialog="pay-dialog">{% icon "cart" 18 %} {% translate "Купить" %}</button>{% endif %}
+    {% with first=download_buttons.0 %}{% if first %}<a class="btn{% if can_buy %} btn-ghost{% endif %}" href="{{ first.url }}">{% icon "download" 18 %} <span class="buy-bar-label">{{ first.text }}</span></a>{% endif %}{% endwith %}
+  </div>
+</div>
+<script>
+  // Панель с кнопкой покупки появляется, когда основные кнопки ушли за край экрана
+  (function () {
+    var bar = document.getElementById("buy-bar"), anchor = document.getElementById("downloads");
+    if (!bar || !anchor || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(function (entries) {
+      var hidden = entries[0].isIntersecting || entries[0].boundingClientRect.top > 0;
+      bar.hidden = hidden;
+      document.body.classList.toggle("has-buy-bar", !hidden);
+    }).observe(anchor);
+  })();
+</script>
+{% endif %}
 {% if can_buy %}
 <dialog class="pay-dialog" id="pay-dialog" aria-labelledby="pay-dialog-title">
   <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
@@ -165,57 +311,6 @@
     if (pay && typeof pay.showModal === "function") pay.showModal();
   }
 </script>
-{% endif %}
-
-{% if shots %}
-<section class="product-section gallery" id="screenshots" aria-label="{% translate 'Скриншоты' %}">
-  <div class="gallery-strip">
-    {% for s in shots %}
-      <a class="gallery-item" href="{{ s.image.url }}" data-gallery="product"
-         {% if s.caption %}data-caption="{{ s.caption }}"{% endif %}>
-        <img src="{{ s.thumb.url }}" alt="{% if s.caption %}{{ s.caption }}{% else %}{{ product.title }} — {% translate 'скриншот' %} {{ forloop.counter }}{% endif %}"
-             loading="lazy" width="480" height="270">
-      </a>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-{% if product.loc_changelog or product.loc_system_requirements or shots %}
-<nav class="tabs product-tabs">
-  <a href="#description" class="active">{% translate "Описание" %}</a>
-  {% if shots %}<a href="#screenshots">{% translate "Скриншоты" %}</a>{% endif %}
-  {% if product.loc_changelog %}<a href="#changelog">{% translate "Что нового" %}</a>{% endif %}
-  {% if product.loc_system_requirements %}<a href="#requirements">{% translate "Системные требования" %}</a>{% endif %}
-</nav>
-{% endif %}
-
-<section class="card prose product-section" id="description">
-  <h2>{% translate "Описание" %}</h2>
-  {{ product.loc_description|simple_markup }}
-</section>
-
-{% if product.loc_changelog %}
-<section class="card prose product-section" id="changelog">
-  <h2>{% blocktranslate with version=product.version %}Что нового в версии {{ version }}{% endblocktranslate %}
-    {% include "catalog/_stage.html" with stage=product.release_stage label=product.get_release_stage_display %}</h2>
-  {{ product.loc_changelog|simple_markup }}
-</section>
-{% endif %}
-
-{% if product.loc_system_requirements %}
-<section class="card prose product-section" id="requirements">
-  <h2>{% translate "Системные требования" %}</h2>
-  <p class="muted small">{% translate "Платформа" %}: {{ product.get_platform_display }}</p>
-  {{ product.loc_system_requirements|simple_markup }}
-</section>
-{% endif %}
-
-{% if related %}
-<section>
-  <div class="section-head"><h2>{% translate "Похожие" %}</h2></div>
-  <div class="grid">{% for p in related %}{% include "catalog/_card.html" %}{% endfor %}</div>
-</section>
 {% endif %}
 {% endwith %}
 {% endblock %}

@@ -143,3 +143,69 @@ class GuestCheckoutTests(TestCase):
             self.client.logout()
             self.client.post(self.url, {"email": f"u{i}@example.com", "accept_terms": "on", "method": "card"})
         self.assertEqual(User.objects.count(), 5)
+
+
+class ProductLandingTests(TestCase):
+    """Страница продукта как лендинг: блоки возможностей, видео, сравнение, вопросы, панель покупки."""
+
+    def setUp(self):
+        from django.utils import translation
+
+        self.addCleanup(translation.activate, "ru")
+
+    def _product(self, **kw):
+        from catalog.models import Product
+
+        data = dict(title="DiskForge", slug="df-land", kind="software", price=65, is_published=True)
+        data.update(kw)
+        return Product.objects.create(**data)
+
+    def test_sections_render(self):
+        self._product(
+            highlights="Образы — полные и инкрементные\nDisk to Disk - клонирование",
+            highlights_en="Images — full and incremental",
+            video_url="https://youtu.be/dQw4w9WgXcQ",
+            comparison="Редакция | Personal | Technician\nОфлайн | + | +\nКомпьютеры | Один | -",
+            faq="Есть демо?\nДа, 14 дней.\n\nНужен интернет?\nТолько для обновлений.")
+        html = self.client.get("/ru/catalog/df-land/").content.decode()
+        self.assertIn('id="features"', html)
+        self.assertIn("<h3>Disk to Disk</h3><p>клонирование</p>", html)
+        self.assertIn("youtube-nocookie.com/embed/dQw4w9WgXcQ", html)
+        self.assertIn('<th scope="col">Technician</th>', html)
+        self.assertIn('<td class="yes">', html)
+        self.assertIn('<td class="no">', html)
+        self.assertIn("<summary>Нужен интернет?</summary>", html)
+        self.assertIn('"FAQPage"', html)
+        en = self.client.get("/en/catalog/df-land/").content.decode()
+        self.assertIn("<h3>Images</h3>", en)
+        self.assertIn("<summary>Есть демо?</summary>", en)  # нет перевода — русский
+
+    def test_empty_product_has_no_landing_sections(self):
+        self._product(features="Одна возможность")
+        html = self.client.get("/ru/catalog/df-land/").content.decode()
+        self.assertIn("<h3>Одна возможность</h3>", html)  # без блоков — главные возможности
+        for marker in ('id="video"', 'id="compare"', 'id="faq"', "FAQPage", 'id="buy-bar"', "cta-band"):
+            self.assertNotIn(marker, html)
+
+    def test_video_url_parsing(self):
+        p = self._product()
+        for url, expected in [
+            ("https://www.youtube.com/watch?v=abcdefghijk&t=10", "youtube-nocookie.com/embed/abcdefghijk"),
+            ("https://www.youtube.com/shorts/abcdefghijk", "youtube-nocookie.com/embed/abcdefghijk"),
+            ("https://vimeo.com/123456", "player.vimeo.com/video/123456"),
+            ("https://example.com/video.mp4", ""),
+        ]:
+            p.video_url = url
+            self.assertIn(expected, p.video_embed_url) if expected else self.assertEqual(p.video_embed_url, "")
+
+    def test_diskforge_landing_migration_fills_empty_only(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        p = self._product(slug="diskforge", faq="Свой вопрос\nСвой ответ")
+        import_module("catalog.migrations.0017_fill_diskforge_landing").fill(apps, None)
+        p.refresh_from_db()
+        self.assertIn("Technician", p.comparison)
+        self.assertIn("Disk to Disk", p.highlights_en)
+        self.assertEqual(p.faq, "Свой вопрос\nСвой ответ")
