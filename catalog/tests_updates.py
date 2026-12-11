@@ -102,6 +102,32 @@ class OnlineUpdatesTests(TestCase):
         self.assertEqual(self.client.get("/downloads/g/other.exe").status_code, 404)
         self.assertEqual(self.client.get("/downloads/g/..%2Fsecret.exe").status_code, 404)
 
+    def test_manifest_files_public_without_login_cookies_or_redirects(self):
+        """Программа скачивает обновление по ссылке из манифеста: 200, байты файла, без cookie."""
+        url = "/downloads/g/G-2.2.0-setup-x64-full.exe"
+        self.product.update_manifest = MANIFEST
+        self.product.save()
+        r = self.client.get(url)
+        self.assertEqual(r["Content-Length"], "3")
+        self.assertNotIn("html", r["Content-Type"])
+        self.assertEqual(self._content(r), b"WIN")
+        self.assertFalse(r.cookies)
+        self.assertEqual(self.client.head(url).status_code, 200)
+        # Файл, которого нет в манифесте, по-прежнему только после покупки
+        other = ProductBuild(product=self.product, os="macos")
+        other.file.save("G-2.2.0-macos.dmg", ContentFile(b"MAC"))
+        self.assertEqual(self.client.get("/downloads/g/G-2.2.0-macos.dmg").status_code, 302)
+        # Снятый с публикации продукт — 404, даже если манифест остался
+        self.product.is_published = False
+        self.product.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_manifest_under_separate_update_name(self):
+        self.product.update_slug = "g-commercial"
+        self.product.update_manifest = MANIFEST.replace("/downloads/g/", "/downloads/g-commercial/")
+        self.product.save()
+        self.assertEqual(self._content(self.client.get("/downloads/g-commercial/G-2.2.0-setup-x64-full.exe")), b"WIN")
+
     def test_shareware_and_demo_are_public(self):
         self.product.distribution = Product.Distribution.SHAREWARE
         self.product.save()

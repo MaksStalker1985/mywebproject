@@ -314,7 +314,9 @@ def update_manifest(request, slug):
 
 def release_file(request, slug, filename):
     """Файл релиза по имени: /downloads/<slug>/<имя>. Так на файлы ссылается манифест обновлений.
-    Права те же, что у обычного скачивания: платный файл — после покупки, демо — всем."""
+    Демо — всем. Файлы, на которые ссылается опубликованный манифест, — тоже всем: программа
+    скачивает обновление без входа, cookie и перенаправлений, а платные функции ограничивает
+    её собственная лицензия. Остальные платные файлы — только после покупки."""
     product = Product.by_update_key(slug)
     if product is None or not product.is_visible_to(request.user):
         raise Http404
@@ -327,6 +329,8 @@ def release_file(request, slug, filename):
     fieldfile, is_demo = match
     if is_demo:
         return _serve_file(request, product, fieldfile, counter="demo_download_count")
+    if filename in product.manifest_file_names():
+        return _serve_file(request, product, fieldfile)
     if not product.is_available_to(request.user):
         messages.info(request, _("Этот продукт платный. Купите его, чтобы скачать."))
         return redirect(product)

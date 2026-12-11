@@ -545,6 +545,16 @@ class Product(models.Model):
                 return str(data[key]["version"])
         return ""
 
+    def manifest_file_names(self):
+        """Имена файлов, на которые ссылается опубликованный манифест обновлений этого продукта
+        (/downloads/<имя в адресе обновлений>/<файл>). Программа скачивает их без входа на сайт."""
+        from urllib.parse import unquote
+
+        if not (self.is_published and self.update_manifest):
+            return set()
+        return {unquote(name) for key, name in manifest_links(manifest_content(self.update_manifest))
+                if key == self.update_key}
+
     def release_files(self):
         """Файлы продукта, которые можно скачать по адресу /downloads/<slug>/<имя файла>:
         список (fieldfile, это демо-версия?)."""
