@@ -1,0 +1,28 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Новости и рассылка" %}{% endblock %}
+
+{% block dash %}
+<div class="section-head">
+  <h1>{% translate "Новости и рассылка" %}</h1>
+  <span class="hero-actions">
+    <a class="btn btn-ghost" href="{% url 'dashboard:subscribers' %}">✉ {% translate "Подписчики" %}: {{ subscribers_total }}{% if subscribers_pending %} <small class="muted">(+{{ subscribers_pending }} {% translate "не подтвердили" %})</small>{% endif %}</a>
+    <a class="btn" href="{% url 'dashboard:news_create' %}">+ {% translate "Новая новость" %}</a>
+  </span>
+</div>
+<p class="muted small">{% translate "Две последние новости показываются на главной в блоке «Последние новости». Тип «Обновление» попадает в раздел «Что нового»." %}</p>
+<div class="table dash-table cols-4">
+  <div class="row head"><span>{% translate "Новость" %}</span><span>{% translate "Тип" %}</span><span>{% translate "Статус" %}</span><span></span></div>
+  {% for n in page_obj %}
+    <div class="row">
+      <span><a class="row-title" href="{% url 'dashboard:news_edit' n.pk %}">{{ n.title_ru }}</a><small class="muted">{{ n.published_at|date:"SHORT_DATETIME_FORMAT" }}{% if n.product %} · {{ n.product.title }}{% endif %}</small></span>
+      <span>{{ n.get_tag_display }}</span>
+      <span>{% if n.is_published %}{% translate "опубликовано" %}{% else %}<span class="muted">{% translate "черновик" %}</span>{% endif %}</span>
+      <span class="row-actions"><a href="{{ n.get_absolute_url }}" target="_blank">↗</a><a href="{% url 'dashboard:news_edit' n.pk %}">{% translate "Изменить" %}</a></span>
+    </div>
+  {% empty %}
+    <p class="muted">{% translate "Новостей пока нет." %}</p>
+  {% endfor %}
+</div>
+{% with page=page_obj %}{% include "_pagination.html" %}{% endwith %}
+{% endblock %}

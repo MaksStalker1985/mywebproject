@@ -159,6 +159,11 @@
     // Клик по затемнённому фону закрывает окно
     dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
   });
+  // Кнопка «Купить» на главной ведёт сюда с ?buy=1 — сразу открываем окно оплаты
+  if (/[?&]buy=1/.test(location.search)) {
+    var pay = document.getElementById("pay-dialog");
+    if (pay && typeof pay.showModal === "function") pay.showModal();
+  }
 </script>
 {% endif %}
 

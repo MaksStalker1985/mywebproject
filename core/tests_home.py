@@ -42,8 +42,9 @@ class HomeSettingsTests(TestCase):
 
     def test_defaults_without_settings(self):
         page = self.client.get("/ru/")
-        self.assertContains(page, "Игры и программы — напрямую от производителя")
-        self.assertContains(page, reverse("catalog:games"))
+        self.assertContains(page, "Надёжные программы.<br>Живые миры.")
+        self.assertContains(page, "Напрямую от разработчика")
+        self.assertContains(page, "Будьте в курсе")
         self.assertFalse(HomeSettings.objects.exists())
 
     def test_only_admin(self):
@@ -62,9 +63,10 @@ class HomeSettingsTests(TestCase):
         ru = self.client.get("/ru/")
         self.assertContains(ru, "Новый заголовок")
         self.assertContains(ru, "Строка 1<br>Строка 2")
-        self.assertContains(ru, 'href="/ru/catalog/">В каталог')
+        self.assertContains(ru, "В каталог")
+        self.assertContains(ru, 'href="/ru/catalog/"')
         self.assertContains(ru, "Скидка 20%")
-        self.assertNotContains(ru, "На форуме")
+        self.assertNotContains(ru, "quick-links")
         en = self.client.get("/en/")
         self.assertContains(en, "New headline")
         self.assertContains(en, "Скидка 20%")  # нет английского варианта — русский
@@ -82,7 +84,7 @@ class HomeSettingsTests(TestCase):
         self.client.post(self.url, self._data(hero_image=_png()))
         first = HomeSettings.load().hero_image.name
         self.assertTrue(first.startswith("covers/home/"))
-        self.assertContains(self.client.get("/ru/"), "hero-custom-image")
+        self.assertContains(self.client.get("/ru/"), "home-hero has-image")
         self.client.post(self.url, self._data(hero_image=_png()))
         second = HomeSettings.load().hero_image.name
         self.assertNotEqual(first, second)

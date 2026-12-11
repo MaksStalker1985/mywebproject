@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Отписка от рассылки" %}{% endblock %}
+
+{% block content %}
+<div class="card narrow">
+  <h1>{% translate "Отписка от рассылки" %}</h1>
+  {% if sub %}
+    <p>{% blocktranslate with email=sub.email %}Больше не присылать письма на {{ email }}?{% endblocktranslate %}</p>
+    <form method="post">{% csrf_token %}<button class="btn">{% translate "Отписаться" %}</button></form>
+  {% else %}
+    <p class="muted">{% translate "Этот адрес уже отписан или ссылка устарела." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

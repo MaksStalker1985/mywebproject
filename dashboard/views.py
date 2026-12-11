@@ -594,3 +594,105 @@ class InvoiceSettingsView(StaffRequiredMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, _("Настройки счетов сохранены."))
         return super().form_valid(form)
+
+
+# --- Новости и рассылка ---
+
+class NewsListView(StaffRequiredMixin, ListView):
+    template_name = "dashboard/news_list.html"
+    paginate_by = 30
+
+    def get_queryset(self):
+        from news.models import News
+
+        return News.objects.select_related("product")
+
+    def get_context_data(self, **kwargs):
+        from news.models import Subscriber
+
+        return super().get_context_data(
+            subscribers_total=Subscriber.objects.filter(confirmed=True).count(),
+            subscribers_pending=Subscriber.objects.filter(confirmed=False).count(), **kwargs)
+
+
+def _news_model():
+    from news.models import News
+
+    return News
+
+
+class NewsCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+    from .forms import NewsForm as form_class
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:news")
+    success_message = gettext_lazy("Новость «%(obj)s» опубликована.")
+    extra_context = {"heading": gettext_lazy("Новая новость"), "back_url": reverse_lazy("dashboard:news")}
+
+    def get_queryset(self):
+        return _news_model().objects.all()
+
+
+class NewsUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    from .forms import NewsForm as form_class
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:news")
+    success_message = gettext_lazy("Новость «%(obj)s» сохранена.")
+    extra_context = {"back_url": reverse_lazy("dashboard:news"), "delete_url_name": "dashboard:news_delete"}
+
+    def get_queryset(self):
+        return _news_model().objects.all()
+
+
+class NewsDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = "dashboard/confirm_delete.html"
+    success_url = reverse_lazy("dashboard:news")
+
+    def get_queryset(self):
+        return _news_model().objects.all()
+
+    def form_valid(self, form):
+        image = self.object.image.name if self.object.image else ""
+        response = super().form_valid(form)
+        if image:
+            self.object.image.storage.delete(image)
+        return response
+
+
+class SubscriberListView(StaffRequiredMixin, ListView):
+    """Подписчики рассылки: список, выгрузка CSV (для почтового сервиса) и удаление."""
+    template_name = "dashboard/subscribers.html"
+    paginate_by = 50
+
+    def get_queryset(self):
+        from news.models import Subscriber
+
+        qs = Subscriber.objects.all()
+        if q := self.request.GET.get("q", "").strip():
+            qs = qs.filter(email__icontains=q)
+        return qs
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get("export") == "csv":
+            import csv
+
+            from django.http import HttpResponse
+            from news.models import Subscriber
+
+            response = HttpResponse(content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="subscribers.csv"'
+            writer = csv.writer(response)
+            writer.writerow(["email", "language", "subscribed", "confirmed"])
+            for s in Subscriber.objects.filter(confirmed=True).order_by("created_at"):
+                writer.writerow([s.email, s.language, s.created_at.date().isoformat(),
+                                 s.confirmed_at.date().isoformat() if s.confirmed_at else ""])
+            return response
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request):
+        from news.models import Subscriber
+
+        Subscriber.objects.filter(pk=request.POST.get("delete")).delete()
+        messages.success(request, _("Подписчик удалён."))
+        return redirect("dashboard:subscribers")

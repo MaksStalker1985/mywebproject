@@ -115,13 +115,14 @@ class HomeSettings(models.Model):
     button2_url = models.CharField(_("ссылка кнопки 2"), max_length=300, blank=True)
     hero_image = models.ImageField(
         _("картинка справа"), upload_to="covers/home/", blank=True,
-        help_text=_("Вместо эмблемы TechVault. PNG, JPG или WebP, лучше с прозрачным фоном, до 5 МБ."),
+        help_text=_("Большая картинка главного блока — например, окно программы и кадр из игры. "
+                    "Лучше 1600×900 и больше, PNG, JPG или WebP, до 5 МБ. Пусто — эмблема TechVault."),
     )
-    show_stats = models.BooleanField(_("показывать счётчики игр и программ"), default=True)
-    show_featured = models.BooleanField(_("показывать блок «Рекомендуем»"), default=True)
-    locals().update(_i18n_fields("featured_title", _("заголовок блока «Рекомендуем»"), max_length=80))
-    show_latest = models.BooleanField(_("показывать блок «Новинки»"), default=True)
-    show_forum = models.BooleanField(_("показывать блок «На форуме»"), default=True)
+    show_stats = models.BooleanField(_("показывать преимущества под главным блоком"), default=True)
+    show_featured = models.BooleanField(_("показывать блок продуктов"), default=True)
+    locals().update(_i18n_fields("featured_title", _("заголовок блока продуктов"), max_length=80))
+    show_latest = models.BooleanField(_("показывать новости и подписку"), default=True)
+    show_forum = models.BooleanField(_("показывать быстрые ссылки (документация, форум, поддержка)"), default=True)
     updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
 
     class Meta:

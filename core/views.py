@@ -9,8 +9,6 @@ from django.views.decorators.cache import cache_page
 from django.utils.translation import gettext as _
 
 from catalog.models import Product
-from forum import access as forum_access
-from forum.models import Topic
 
 from .forms import ContactForm
 from .models import HomeSettings, Page
@@ -26,16 +24,17 @@ def _home_content():
     return {
         "announcement": s.text("announcement"),
         "announcement_url": s.announcement_url,
-        "eyebrow": s.text("eyebrow", _("Официальный портал TechVault")),
-        "title": s.text("title", _("Игры и программы — напрямую от производителя")),
-        "lead": s.text("lead", _("Скачивайте официальные сборки, следите за обновлениями и общайтесь с командой "
-                                 "разработчиков и другими игроками на форуме.")),
-        "button1": s.text("button1", _("Каталог игр")),
-        "button1_url": s.button1_url or reverse("catalog:games"),
-        "button2": s.text("button2", _("Программы")),
-        "button2_url": s.button2_url or reverse("catalog:software"),
+        "eyebrow": s.text("eyebrow", _("Профессиональные программы и симуляторы")),
+        "title": s.text("title", _("Надёжные программы.\nЖивые миры.")),
+        "lead": s.text("lead", _("Профессиональные инструменты для защиты данных и восстановления системы.\n"
+                                 "Реалистичный морской симулятор и судостроение.")),
+        "button1": s.text("button1", _("Смотреть продукты")),
+        "button1_url": s.button1_url or reverse("catalog:list"),
+        # Вторая кнопка (например, видеообзор) — только если задана ссылка
+        "button2": s.text("button2", _("Смотреть обзор")) if s.button2_url else "",
+        "button2_url": s.button2_url,
         "hero_image": s.hero_image,
-        "featured_title": s.text("featured_title", _("Рекомендуем")),
+        "featured_title": s.text("featured_title", _("Наши продукты")),
         "show_stats": s.show_stats,
         "show_featured": s.show_featured,
         "show_latest": s.show_latest,
@@ -44,13 +43,17 @@ def _home_content():
 
 
 def home(request):
+    from news.models import News
+    from payments.providers import card_provider_problems
+
+    published = Product.objects.filter(is_published=True).prefetch_related("builds")
+    # Блок продуктов: отмеченные «рекомендуемые», а если таких нет — последние опубликованные
+    products = list(published.filter(is_featured=True)[:4]) or list(published[:4])
     context = {
         "home": _home_content(),
-        "featured": Product.objects.filter(is_published=True, is_featured=True).prefetch_related("builds")[:6],
-        "latest": Product.objects.filter(is_published=True).prefetch_related("builds")[:4],
-        "games_count": Product.objects.filter(is_published=True, kind=Product.Kind.GAME).count(),
-        "software_count": Product.objects.filter(is_published=True, kind=Product.Kind.SOFTWARE).count(),
-        "topics": forum_access.visible_topics(request.user, Topic.objects.select_related("author__profile", "category"))[:5],
+        "products": products,
+        "news_items": News.objects.published().select_related("product")[:2],
+        "paddle": settings.PAYMENTS_PROVIDER == "paddle" and not card_provider_problems(),
     }
     return render(request, "core/home.html", context)
 

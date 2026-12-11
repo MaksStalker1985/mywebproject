@@ -1,0 +1,12 @@
+{% load i18n icons %}
+<aside class="subscribe-box">
+  <h2>{% icon "mail" 26 %} {% translate "Будьте в курсе" %}</h2>
+  <p class="muted">{% translate "Обновления программ, новости разработки и специальные предложения." %}</p>
+  <form method="post" action="{% url 'news:subscribe' %}" class="subscribe-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="email" name="email" required autocomplete="email" placeholder="{% translate 'Ваш e-mail' %}" aria-label="{% translate 'Ваш e-mail' %}">
+    <button class="btn">{% translate "Подписаться" %}</button>
+  </form>
+  <p class="muted small">{% translate "Без спама. Отписаться можно в любой момент по ссылке в письме." %}</p>
+</aside>

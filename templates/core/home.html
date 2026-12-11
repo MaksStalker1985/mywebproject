@@ -1,73 +1,98 @@
 {% extends "base.html" %}
-{% load static i18n avatars %}
+{% load static i18n icons %}
 {% block title %}{% translate "Главная" %}{% endblock %}
+{% block body_class %}page-home{% endblock %}
 
 {% block content %}
-{# Тексты, кнопки и блоки главной редактируются в Панели → Главная страница #}
+{# Тексты, кнопки, картинка и блоки главной редактируются в Панели → Главная страница #}
 {% if home.announcement %}
 <p class="home-announcement">📣 {% if home.announcement_url %}<a href="{{ home.announcement_url }}">{{ home.announcement }}</a>{% else %}{{ home.announcement }}{% endif %}</p>
 {% endif %}
-<section class="hero">
-  <div>
-    {% if home.eyebrow %}<span class="eyebrow">{{ home.eyebrow }}</span>{% endif %}
-    <h1>{{ home.title }}</h1>
-    {% if home.lead %}<p class="lead">{{ home.lead|linebreaksbr }}</p>{% endif %}
-    <div class="hero-actions">
-      {% if home.button1 %}<a class="btn btn-lg" href="{{ home.button1_url }}">{{ home.button1 }}</a>{% endif %}
-      {% if home.button2 %}<a class="btn btn-lg btn-ghost" href="{{ home.button2_url }}">{{ home.button2 }}</a>{% endif %}
-    </div>
-  </div>
-  <div class="hero-side">
-  <div class="hero-emblem" aria-hidden="true">
-    {% if home.hero_image %}<img src="{{ home.hero_image.url }}" alt="" class="hero-custom-image">
+
+<section class="home-hero{% if home.hero_image %} has-image{% endif %}">
+  <div class="home-hero-media" aria-hidden="true">
+    {% if home.hero_image %}<img src="{{ home.hero_image.url }}" alt="">
     {% else %}
-    <img class="logo-for-light" src="{% static 'img/emblem-light.webp' %}" alt="" width="231" height="256">
-    <img class="logo-for-dark" src="{% static 'img/emblem-dark.webp' %}" alt="" width="286" height="256">
+    <img class="logo-for-light hero-emblem-img" src="{% static 'img/emblem-light.webp' %}" alt="" width="231" height="256">
+    <img class="logo-for-dark hero-emblem-img" src="{% static 'img/emblem-dark.webp' %}" alt="" width="286" height="256">
     {% endif %}
   </div>
+  <div class="home-hero-text">
+    {% if home.eyebrow %}<p class="hero-eyebrow">{{ home.eyebrow }}</p>{% endif %}
+    <h1>{{ home.title|linebreaksbr }}</h1>
+    {% if home.lead %}<p class="lead">{{ home.lead|linebreaksbr }}</p>{% endif %}
+    <div class="hero-actions">
+      {% if home.button1 %}<a class="btn btn-lg" href="{{ home.button1_url }}">{% icon "cart" 22 %} {{ home.button1 }}</a>{% endif %}
+      {% if home.button2 %}<a class="btn btn-lg btn-ghost" href="{{ home.button2_url }}">{% icon "play" 22 %} {{ home.button2 }}</a>{% endif %}
+    </div>
+  </div>
   {% if home.show_stats %}
-  <div class="stats">
-    <div class="stat"><strong>{{ games_count }}</strong><span>{% translate "игр" %}</span></div>
-    <div class="stat"><strong>{{ software_count }}</strong><span>{% translate "программ" %}</span></div>
-  </div>
+  <ul class="hero-perks">
+    <li>{% icon "zap" 30 %}<span><strong>{% translate "Напрямую от разработчика" %}</strong><small>{% translate "Без посредников и перекупщиков" %}</small></span></li>
+    <li>{% icon "shield" 30 %}<span><strong>{% translate "Безопасная покупка" %}</strong><small>{% if paddle %}{% translate "Оплата через Paddle" %}{% else %}{% translate "Защищённые платежи" %}{% endif %}</small></span></li>
+    <li>{% icon "refresh" 30 %}<span><strong>{% translate "Регулярные обновления" %}</strong><small>{% translate "Постоянные улучшения" %}</small></span></li>
+    <li>{% icon "headset" 30 %}<span><strong>{% translate "Личная поддержка" %}</strong><small>{% translate "Помощь напрямую от автора" %}</small></span></li>
+  </ul>
   {% endif %}
-  </div>
 </section>
 
-{% if featured and home.show_featured %}
-<section>
-  <div class="section-head"><h2>{{ home.featured_title }}</h2><a href="{% url 'catalog:list' %}">{% translate "Весь каталог" %} →</a></div>
-  <div class="grid">{% for p in featured %}{% include "catalog/_card.html" %}{% endfor %}</div>
+{% if products and home.show_featured %}
+<section class="home-section">
+  <div class="section-head"><h2>{{ home.featured_title }}</h2><a class="more-link" href="{% url 'catalog:list' %}">{% translate "Все продукты" %} {% icon "arrow-right" 16 %}</a></div>
+  <div class="showcase">
+    {% for p in products %}
+    <article class="showcase-card">
+      <a class="showcase-cover cover-{{ p.kind }}" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+        {% if p.cover %}<img src="{{ p.cover.url }}" alt="" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}
+        <span class="os-chips">{% for os in p.platform_oses %}<span class="os-chip">{% os_icon os 14 %} {% if os == "windows" %}Windows{% elif os == "linux" %}Linux{% else %}macOS{% endif %}</span>{% endfor %}</span>
+      </a>
+      <div class="showcase-body">
+        <span class="showcase-badge badge-{{ p.kind }}">{{ p.loc_badge }}</span>
+        <h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3>
+        <p class="showcase-lead">{{ p.loc_short_description }}</p>
+        {% if p.feature_list %}<ul class="check-list">{% for f in p.feature_list %}<li>{% icon "check" 16 %} {{ f }}</li>{% endfor %}</ul>{% endif %}
+        <p class="showcase-meta"><span>v{{ p.version }}</span><span>{% translate "Обновлено" %}: {{ p.updated_at|date:"DATE_FORMAT" }}</span></p>
+      </div>
+      <div class="showcase-price">
+        {% if p.is_free %}
+          <strong class="price">{% translate "Бесплатно" %}</strong>
+          <small class="muted">{% if p.release_stage != "release" %}{{ p.get_release_stage_display }}{% else %}{% translate "Скачивание без оплаты" %}{% endif %}</small>
+          {% if p.has_downloads %}<a class="btn btn-free" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% if p.release_stage == "alpha" %}{% translate "Скачать альфу" %}{% elif p.release_stage == "beta" %}{% translate "Скачать бету" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
+        {% else %}
+          <strong class="price">{{ p.price|floatformat:"2" }} {{ p.currency }}</strong>
+          <small class="muted">{% if p.license_term == "year" %}{% translate "Лицензия на год" %}{% else %}{% translate "Разовая покупка" %}{% endif %}</small>
+          <a class="btn" href="{{ p.get_absolute_url }}?buy=1#downloads">{% icon "cart" 18 %} {% translate "Купить" %}</a>
+          {% if p.is_shareware %}<a class="btn btn-ghost" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% translate "Пробная версия" %}</a>
+          {% elif p.has_demo %}<a class="btn btn-ghost" href="{% url 'catalog:demo' p.slug %}">{% icon "download" 18 %} {% translate "Скачать демо" %}</a>{% endif %}
+        {% endif %}
+        <a class="more-link" href="{{ p.get_absolute_url }}">{% translate "Подробнее" %} {% icon "arrow-right" 14 %}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
 </section>
 {% endif %}
 
-{% if home.show_latest or home.show_forum %}
-<section class="{% if home.show_latest and home.show_forum %}two-col{% endif %}">
-  {% if home.show_latest %}
+{% if home.show_forum %}
+<nav class="quick-links" aria-label="{% translate 'Быстрые ссылки' %}">
+  {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}">{% icon "book" 30 %}<span><strong>{% translate "Документация" %}</strong><small>{% translate "Руководства и инструкции" %}</small></span></a>{% endif %}
+  <a href="{% url 'news:list' %}?tag=update">{% icon "refresh" 30 %}<span><strong>{% translate "Что нового" %}</strong><small>{% translate "История версий" %}</small></span></a>
+  {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% icon "roadmap" 30 %}<span><strong>{% translate "План развития" %}</strong><small>{% translate "Что готовится" %}</small></span></a>{% endif %}
+  <a href="{% url 'forum:index' %}">{% icon "users" 30 %}<span><strong>{% translate "Форум сообщества" %}</strong><small>{% translate "Обсуждения и предложения" %}</small></span></a>
+  <a href="{% url 'core:contact' %}">{% icon "headset" 30 %}<span><strong>{% translate "Поддержка" %}</strong><small>{% translate "Техническая помощь" %}</small></span></a>
+</nav>
+{% endif %}
+
+{% if home.show_latest %}
+<section class="home-section news-row">
   <div>
-    <div class="section-head"><h2>{% translate "Новинки" %}</h2></div>
-    <ul class="list">
-      {% for p in latest %}
-        <li><a href="{{ p.get_absolute_url }}">{{ p.title }}</a> <span class="muted">· {{ p.get_kind_display }} · {{ p.created_at|date:"SHORT_DATE_FORMAT" }}</span></li>
-      {% empty %}
-        <li class="muted">{% translate "Каталог пока пуст." %}</li>
-      {% endfor %}
-    </ul>
+    <div class="section-head"><h2>{% translate "Последние новости" %}</h2><a class="more-link" href="{% url 'news:list' %}">{% translate "Все новости" %} {% icon "arrow-right" 16 %}</a></div>
+    <div class="news-cards">
+      {% for n in news_items %}{% include "news/_card.html" %}
+      {% empty %}<p class="muted">{% translate "Новостей пока нет." %}</p>{% endfor %}
+    </div>
   </div>
-  {% endif %}
-  {% if home.show_forum %}
-  <div>
-    <div class="section-head"><h2>{% translate "На форуме" %}</h2><a href="{% url 'forum:index' %}">{% translate "Перейти" %} →</a></div>
-    <ul class="list">
-      {% for t in topics %}
-        <li class="author-cell">{% avatar t.author 28 %} <span><a href="{{ t.get_absolute_url }}">{{ t.title }}</a> <span class="muted">· {{ t.category }} · {{ t.author }}</span></span></li>
-      {% empty %}
-        <li class="muted">{% translate "Тем пока нет." %}</li>
-      {% endfor %}
-    </ul>
-    {% if not user.is_authenticated %}<p class="muted small">{% translate "Для чтения и участия в форуме нужна учётная запись." %}</p>{% endif %}
-  </div>
-  {% endif %}
+  {% include "news/_subscribe.html" %}
 </section>
 {% endif %}
 {% endblock %}

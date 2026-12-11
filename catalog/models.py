@@ -118,6 +118,15 @@ class Product(models.Model):
     )
     description_en = models.TextField(_("описание (EN)"), blank=True)
     description_uk = models.TextField(_("описание (UK)"), blank=True)
+    # Для карточки на главной: метка над названием и главные возможности списком с галочками
+    badge = models.CharField(_("метка (RU)"), max_length=40, blank=True,
+                             help_text=_("Например: «Профессиональная программа», «Симулятор». Пусто — тип продукта."))
+    badge_en = models.CharField(_("метка (EN)"), max_length=40, blank=True)
+    badge_uk = models.CharField(_("метка (UK)"), max_length=40, blank=True)
+    features = models.TextField(_("главные возможности (RU)"), blank=True,
+                                help_text=_("3–5 строк, каждая — отдельный пункт. Показываются в карточке на главной."))
+    features_en = models.TextField(_("главные возможности (EN)"), blank=True)
+    features_uk = models.TextField(_("главные возможности (UK)"), blank=True)
     developer = models.CharField(_("разработчик"), max_length=100, blank=True)
     version = models.CharField(_("версия"), max_length=30, default="1.0")
     release_stage = models.CharField(
@@ -297,6 +306,23 @@ class Product(models.Model):
     @property
     def loc_short_description(self):
         return self._localized("short_description")
+
+    @property
+    def loc_badge(self):
+        return self._localized("badge") or self.get_kind_display()
+
+    @property
+    def feature_list(self):
+        return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")][:6]
+
+    @property
+    def platform_oses(self):
+        """ОС для значков в карточке: по загруженным сборкам или по полю «платформа»."""
+        oses = [b.os for b in self.os_builds]
+        if oses:
+            return oses
+        return {"windows": ["windows"], "linux": ["linux"], "macos": ["macos"],
+                "cross": ["windows", "linux", "macos"]}.get(self.platform, [])
 
     @property
     def loc_description(self):

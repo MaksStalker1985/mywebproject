@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Новости" %}{% endblock %}
+{% block description %}{% translate "Новости TechVault: выпуски обновлений, дневники разработки и объявления." %}{% endblock %}
+
+{% block content %}
+<div class="section-head"><h1>{% translate "Новости" %}</h1></div>
+<div class="tabs">
+  <a href="?" {% if not tag %}class="active"{% endif %}>{% translate "Все" %}</a>
+  {% for value, label in tags %}<a href="?tag={{ value }}" {% if tag == value %}class="active"{% endif %}>{{ label }}</a>{% endfor %}
+</div>
+<div class="news-row">
+  <div class="news-cards news-cards-list">
+    {% for n in page_obj %}{% include "news/_card.html" %}
+    {% empty %}<p class="muted">{% translate "Новостей пока нет." %}</p>{% endfor %}
+    {% with page=page_obj %}{% include "_pagination.html" %}{% endwith %}
+  </div>
+  {% include "news/_subscribe.html" %}
+</div>
+{% endblock %}

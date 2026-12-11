@@ -12,7 +12,7 @@ class StaticSitemap(Sitemap):
     changefreq = "weekly"
 
     def items(self):
-        return ["core:home", "catalog:list", "catalog:games", "catalog:software", "core:contact"]
+        return ["core:home", "catalog:list", "catalog:games", "catalog:software", "core:contact", "news:list"]
 
     def location(self, item):
         return reverse(item)
@@ -30,6 +30,21 @@ class ProductSitemap(Sitemap):
         return obj.updated_at
 
 
+class NewsSitemap(Sitemap):
+    i18n = True
+    alternates = True
+    changefreq = "monthly"
+    priority = 0.5
+
+    def items(self):
+        from news.models import News
+
+        return News.objects.published().order_by("pk")
+
+    def lastmod(self, obj):
+        return obj.published_at
+
+
 class PageSitemap(Sitemap):
     i18n = True
     alternates = True
@@ -43,4 +58,4 @@ class PageSitemap(Sitemap):
         return obj.updated_at
 
 
-SITEMAPS = {"static": StaticSitemap, "products": ProductSitemap, "pages": PageSitemap}
+SITEMAPS = {"static": StaticSitemap, "products": ProductSitemap, "news": NewsSitemap, "pages": PageSitemap}

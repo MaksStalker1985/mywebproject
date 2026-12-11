@@ -1,4 +1,4 @@
-{% load static i18n avatars seo %}<!doctype html>
+{% load static i18n avatars seo icons %}<!doctype html>
 {% get_current_language as LANG %}
 <html lang="{{ LANG }}" data-theme="dark">
 <head>
@@ -35,40 +35,63 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <script src="{% static 'js/gallery.js' %}" defer></script>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 <header class="site-header">
   <div class="container header-row">
     <a class="logo" href="{% url 'core:home' %}" aria-label="TechVault — {% translate 'Главная' %}">
       <img class="logo-img logo-for-light" src="{% static 'img/logo-header-light.webp' %}" alt="techvault.tech" width="342" height="96">
       <img class="logo-img logo-for-dark" src="{% static 'img/logo-header-dark.webp' %}" alt="techvault.tech" width="318" height="96">
     </a>
+    <span class="logo-tagline">{% translate "Программы и симуляторы" %}<br>{% translate "от независимого разработчика" %}</span>
 
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="{% translate 'Меню' %}">
     <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
 
     <nav class="main-nav">
-      {% url 'core:home' as home_url %}{% url 'catalog:list' as catalog_url %}{% url 'forum:index' as forum_url %}{% url 'core:contact' as contact_url %}
+      {% url 'core:home' as home_url %}{% url 'catalog:list' as catalog_url %}{% url 'forum:index' as forum_url %}{% url 'core:contact' as contact_url %}{% url 'news:list' as news_url %}
       <a href="{{ home_url }}" {% if request.path == home_url %}class="active"{% endif %}>{% translate "Главная" %}</a>
-      <a href="{{ catalog_url }}" {% if catalog_url in request.path %}class="active"{% endif %}>{% translate "Игры / ПО" %}</a>
-      <a href="{{ forum_url }}" {% if forum_url in request.path %}class="active"{% endif %}>{% translate "Форум" %}</a>
-      <a href="{{ contact_url }}" {% if request.path == contact_url %}class="active"{% endif %}>{% translate "Связь с производителем" %}</a>
+      <div class="nav-drop{% if catalog_url in request.path %} active{% endif %}">
+        <a href="{{ catalog_url }}" class="nav-drop-toggle{% if catalog_url in request.path %} active{% endif %}">{% translate "Продукты" %} {% icon "chevron-down" 14 %}</a>
+        <div class="nav-drop-menu">
+          <a href="{% url 'catalog:software' %}">{% translate "Программы" %}</a>
+          <a href="{% url 'catalog:games' %}">{% translate "Игры" %}</a>
+          <a href="{{ catalog_url }}">{% translate "Все продукты" %}</a>
+        </div>
+      </div>
+      {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}" {% if request.path == nav_pages.docs.get_absolute_url %}class="active"{% endif %}>{% translate "Документация" %}</a>{% endif %}
+      <div class="nav-drop{% if forum_url in request.path or news_url in request.path %} active{% endif %}">
+        <a href="{{ forum_url }}" class="nav-drop-toggle{% if forum_url in request.path or news_url in request.path %} active{% endif %}">{% translate "Сообщество" %} {% icon "chevron-down" 14 %}</a>
+        <div class="nav-drop-menu">
+          <a href="{{ forum_url }}">{% translate "Форум" %}</a>
+          <a href="{{ news_url }}">{% translate "Новости" %}</a>
+          {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% translate "План развития" %}</a>{% endif %}
+        </div>
+      </div>
+      <a href="{{ contact_url }}" {% if request.path == contact_url %}class="active"{% endif %}>{% translate "Поддержка" %}</a>
     </nav>
 
     <div class="header-tools">
+      <form class="header-search" action="{% url 'catalog:list' %}" method="get" role="search">
+        {% icon "search" 18 %}
+        <input type="search" name="q" placeholder="{% translate 'Поиск…' %}" aria-label="{% translate 'Поиск по каталогу' %}" value="{% if catalog_url in request.path %}{{ request.GET.q }}{% endif %}">
+      </form>
       <button type="button" class="theme-toggle" id="theme-toggle"
               data-label-light="{% translate 'Включить светлую тему' %}" data-label-dark="{% translate 'Включить тёмную тему' %}"
               title="{% translate 'Сменить тему' %}" aria-label="{% translate 'Сменить тему' %}">
         <span class="icon-sun" aria-hidden="true">☀</span><span class="icon-moon" aria-hidden="true">☾</span>
       </button>
-      <form action="{% url 'set_language' %}" method="post" class="lang-switch">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        {% get_available_languages as LANGUAGES %}
-        {% for code, name in LANGUAGES %}
-          <button type="submit" name="language" value="{{ code }}" title="{{ name }}"
-                  {% if code == LANG %}class="current" aria-current="true"{% endif %}>{% if code == "uk" %}UA{% else %}{{ code|upper }}{% endif %}</button>
-        {% endfor %}
-      </form>
+      <details class="lang-drop">
+        <summary title="{% translate 'Язык' %}">{% icon "globe" 18 %} {% if LANG == "uk" %}UA{% else %}{{ LANG|upper }}{% endif %} {% icon "chevron-down" 14 %}</summary>
+        <form action="{% url 'set_language' %}" method="post" class="lang-switch">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% get_available_languages as LANGUAGES %}
+          {% for code, name in LANGUAGES %}
+            <button type="submit" name="language" value="{{ code }}" title="{{ name }}"
+                    {% if code == LANG %}class="current" aria-current="true"{% endif %}>{% if code == "uk" %}UA{% else %}{{ code|upper }}{% endif %} · {{ name }}</button>
+          {% endfor %}
+        </form>
+      </details>
 
       {% if user.is_authenticated %}
         <a class="user-link" href="{% url 'accounts:cabinet' %}" title="{% translate 'Личный кабинет' %}">{% avatar user 30 %} <span class="user-name">{{ user.username }}</span>{% if user_role and not user_role.is_default %} <span class="role-badge role-{{ user_role.color }}">{{ user_role_label }}</span>{% endif %}</a>
@@ -77,7 +100,7 @@
           {% csrf_token %}<button class="btn btn-ghost btn-sm">{% translate "Выйти" %}</button>
         </form>
       {% else %}
-        <a class="btn btn-ghost btn-sm" href="{% url 'accounts:login' %}">{% translate "Войти" %}</a>
+        <a class="login-link" href="{% url 'accounts:login' %}">{% icon "user" 18 %} {% translate "Войти" %}</a>
         <a class="btn btn-sm" href="{% url 'accounts:signup' %}">{% translate "Регистрация" %}</a>
       {% endif %}
     </div>
@@ -94,18 +117,33 @@
 </main>
 
 <footer class="site-footer">
-  <div class="container footer-row">
-    <div>
-      <span>© {% now "Y" %} TechVault. {% translate "Игры и программы от производителя." %}</span>
-      <span class="footer-contact"><a href="mailto:{{ support_email }}">{{ support_email }}</a></span>
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <img class="logo-img logo-for-light" src="{% static 'img/logo-header-light.webp' %}" alt="techvault.tech" width="342" height="96">
+      <img class="logo-img logo-for-dark" src="{% static 'img/logo-header-dark.webp' %}" alt="techvault.tech" width="318" height="96">
+      <p class="muted small">{% translate "Программы и симуляторы от независимого разработчика — напрямую, без посредников." %}</p>
+      <a href="mailto:{{ support_email }}">{% icon "mail" 16 %} {{ support_email }}</a>
     </div>
-    <nav>
-      <a href="{% url 'catalog:games' %}">{% translate "Игры" %}</a>
+    <nav aria-label="{% translate 'Продукты' %}">
+      <strong>{% translate "Продукты" %}</strong>
       <a href="{% url 'catalog:software' %}">{% translate "Программы" %}</a>
+      <a href="{% url 'catalog:games' %}">{% translate "Игры" %}</a>
+      <a href="{% url 'catalog:list' %}">{% translate "Все продукты" %}</a>
+    </nav>
+    <nav aria-label="{% translate 'Сообщество' %}">
+      <strong>{% translate "Сообщество" %}</strong>
+      <a href="{% url 'news:list' %}">{% translate "Новости" %}</a>
+      <a href="{% url 'forum:index' %}">{% translate "Форум" %}</a>
+      {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}">{% translate "Документация" %}</a>{% endif %}
+      {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% translate "План развития" %}</a>{% endif %}
       <a href="{% url 'core:contact' %}">{% translate "Поддержка" %}</a>
+    </nav>
+    <nav aria-label="{% translate 'Документы' %}">
+      <strong>{% translate "Документы" %}</strong>
       {% for p in footer_pages %}<a href="{{ p.get_absolute_url }}">{{ p.title }}</a>{% endfor %}
     </nav>
   </div>
+  <div class="container footer-bottom muted small">© {% now "Y" %} TechVault. {% translate "Игры и программы от производителя." %}</div>
 </footer>
 <script>
   (function () {

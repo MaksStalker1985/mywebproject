@@ -21,7 +21,8 @@ class ProductForm(forms.ModelForm):
         fields = [
             "kind", "title", "slug", "genre",
             "short_description", "short_description_en", "short_description_uk",
-            "description", "description_en", "description_uk", "developer",
+            "description", "description_en", "description_uk", "badge", "badge_en", "badge_uk",
+            "features", "features_en", "features_uk", "developer",
             "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
             "license_term", "license_devices", "license_updates", "license_note", "license_note_en", "license_note_uk",
             "cover", "file", "changelog", "changelog_en", "changelog_uk",
@@ -33,6 +34,7 @@ class ProductForm(forms.ModelForm):
             **{f"changelog{sfx}": forms.Textarea(attrs={"rows": 6}) for sfx in ("", "_en", "_uk")},
             **{f"system_requirements{sfx}": forms.Textarea(attrs={"rows": 6}) for sfx in ("", "_en", "_uk")},
             **{f"license_note{sfx}": forms.Textarea(attrs={"rows": 3}) for sfx in ("", "_en", "_uk")},
+            **{f"features{sfx}": forms.Textarea(attrs={"rows": 4}) for sfx in ("", "_en", "_uk")},
         }
         help_texts = {"slug": _("Часть адреса страницы. Оставьте пустым — заполнится из названия.")}
 
@@ -434,3 +436,59 @@ class PageForm(forms.ModelForm):
             "body_en": _("Пусто — показывается русский текст."),
             "body_uk": _("Пусто — показывается русский текст."),
         }
+
+
+class NewsForm(forms.ModelForm):
+    MAX_IMAGE = 5 * 1024 * 1024
+
+    class Meta:
+        from news.models import News
+
+        model = News
+        fields = ["title_ru", "title_en", "title_uk", "slug", "tag", "product", "published_at", "is_published",
+                  "image", "excerpt_ru", "excerpt_en", "excerpt_uk", "body_ru", "body_en", "body_uk"]
+        widgets = {
+            **{f"body_{lang}": forms.Textarea(attrs={"rows": 12}) for lang in LANGS},
+            **{f"excerpt_{lang}": forms.Textarea(attrs={"rows": 2}) for lang in LANGS},
+            "published_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+        }
+        help_texts = {
+            "slug": _("Часть адреса новости. Пусто — заполнится из заголовка."),
+            "published_at": _("Новость с датой в будущем появится на сайте в этот момент."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["slug"].required = False
+        self.fields["published_at"].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d"]
+        for lang in ("en", "uk"):
+            for name in ("title", "excerpt", "body"):
+                self.fields[f"{name}_{lang}"].help_text = _("Пусто — показывается русский текст.")
+
+    def clean_slug(self):
+        from news.models import News
+
+        slug = self.cleaned_data.get("slug") or slugify(self.cleaned_data.get("title_ru", ""), allow_unicode=False)
+        slug = slug or uuid.uuid4().hex[:8]
+        base, n = slug, 1
+        while News.objects.filter(slug=slug).exclude(pk=self.instance.pk).exists():
+            n += 1
+            slug = f"{base}-{n}"
+        return slug
+
+    def clean_image(self):
+        image = self.cleaned_data.get("image")
+        if isinstance(image, UploadedFile) and image.size > self.MAX_IMAGE:
+            raise forms.ValidationError(_("Картинка больше 5 МБ."))
+        return image
+
+    def save(self, commit=True):
+        old = None
+        if self.instance.pk and "image" in self.changed_data:
+            from news.models import News
+
+            old = News.objects.filter(pk=self.instance.pk).values_list("image", flat=True).first()
+        obj = super().save(commit=commit)
+        if commit and old and old != obj.image.name:
+            obj.image.storage.delete(old)
+        return obj

@@ -3006,3 +3006,377 @@ msgstr "License: %(term)s"
 #, python-format
 msgid "Компьютеров на одну лицензию: %(n)s"
 msgstr "Computers per license: %(n)s"
+
+#, python-format
+msgid ""
+"Здравствуйте!\n"
+"\n"
+"Подтвердите подписку на новости TechVault — обновления программ, дневники разработки и специальные предложения:\n"
+"%(link)s\n"
+"\n"
+"Если вы не подписывались, просто проигнорируйте это письмо — без подтверждения писем не будет.\n"
+"Отписаться: %(unsubscribe)s\n"
+"\n"
+"— TechVault"
+msgstr ""
+"Hello!\n"
+"\n"
+"Please confirm your subscription to TechVault news — software updates, devlogs and special offers:\n"
+"%(link)s\n"
+"\n"
+"If you didn't subscribe, just ignore this email — you won't receive anything without confirmation.\n"
+"Unsubscribe: %(unsubscribe)s\n"
+"\n"
+"— TechVault"
+
+msgid "Подписчик удалён."
+msgstr "Subscriber deleted."
+
+msgid "метка (RU)"
+msgstr "badge (RU)"
+
+msgid "метка (EN)"
+msgstr "badge (EN)"
+
+msgid "метка (UK)"
+msgstr "badge (UK)"
+
+msgid ""
+"Например: «Профессиональная программа», «Симулятор». Пусто — тип продукта."
+msgstr ""
+"E.g. “Professional Software”, “Simulation Game”. Empty — the product type."
+
+msgid "главные возможности (RU)"
+msgstr "key features (RU)"
+
+msgid "главные возможности (EN)"
+msgstr "key features (EN)"
+
+msgid "главные возможности (UK)"
+msgstr "key features (UK)"
+
+msgid ""
+"3–5 строк, каждая — отдельный пункт. Показываются в карточке на главной."
+msgstr "3–5 lines, one item per line. Shown on the home page card."
+
+msgid "Часть адреса новости. Пусто — заполнится из заголовка."
+msgstr "Part of the news URL. Empty — generated from the title."
+
+msgid "Новость с датой в будущем появится на сайте в этот момент."
+msgstr "A post dated in the future appears on the site at that moment."
+
+msgid ""
+"Большая картинка главного блока — например, окно программы и кадр из игры. "
+"Лучше 1600×900 и больше, PNG, JPG или WebP, до 5 МБ. Пусто — эмблема "
+"TechVault."
+msgstr ""
+"Large hero image — e.g. the app window and a game scene. Best 1600×900 or "
+"larger, PNG, JPG or WebP, up to 5 MB. Empty — the TechVault emblem."
+
+msgid "показывать преимущества под главным блоком"
+msgstr "show benefits under the hero"
+
+msgid "показывать блок продуктов"
+msgstr "show products block"
+
+msgid "заголовок блока продуктов"
+msgstr "products block heading"
+
+msgid "показывать новости и подписку"
+msgstr "show news and newsletter"
+
+msgid "показывать быстрые ссылки (документация, форум, поддержка)"
+msgstr "show quick links (documentation, forum, support)"
+
+msgid "Профессиональные программы и симуляторы"
+msgstr "Professional software & simulation games"
+
+msgid ""
+"Надёжные программы.\n"
+"Живые миры."
+msgstr ""
+"Engineered Software.\n"
+"Immersive Worlds."
+
+msgid ""
+"Профессиональные инструменты для защиты данных и восстановления системы.\n"
+"Реалистичный морской симулятор и судостроение."
+msgstr ""
+"Professional tools for data protection and system recovery.\n"
+"Realistic maritime simulation and shipbuilding."
+
+msgid "Смотреть продукты"
+msgstr "Explore Products"
+
+msgid "Смотреть обзор"
+msgstr "Watch Overview"
+
+msgid "Наши продукты"
+msgstr "Our Products"
+
+msgid "Напрямую от разработчика"
+msgstr "Direct from Developer"
+
+msgid "Без посредников и перекупщиков"
+msgstr "No third-party resellers"
+
+msgid "Безопасная покупка"
+msgstr "Secure Purchase"
+
+msgid "Оплата через Paddle"
+msgstr "Powered by Paddle"
+
+msgid "Защищённые платежи"
+msgstr "Protected payments"
+
+msgid "Регулярные обновления"
+msgstr "Regular Updates"
+
+msgid "Постоянные улучшения"
+msgstr "Continuous improvement"
+
+msgid "Личная поддержка"
+msgstr "Personal Support"
+
+msgid "Помощь напрямую от автора"
+msgstr "Get help directly"
+
+msgid "Все продукты"
+msgstr "All products"
+
+msgid "Скачивание без оплаты"
+msgstr "Free download"
+
+msgid "Скачать альфу"
+msgstr "Download Alpha"
+
+msgid "Скачать бету"
+msgstr "Download Beta"
+
+msgid "Лицензия на год"
+msgstr "1-year license"
+
+msgid "Разовая покупка"
+msgstr "One-time purchase"
+
+msgid "Купить"
+msgstr "Buy Now"
+
+msgid "Скачать демо"
+msgstr "Download Demo"
+
+msgid "Документация"
+msgstr "Documentation"
+
+msgid "Руководства и инструкции"
+msgstr "Guides & manuals"
+
+msgid "История версий"
+msgstr "Version history"
+
+msgid "План развития"
+msgstr "Roadmap"
+
+msgid "Что готовится"
+msgstr "What's coming"
+
+msgid "Форум сообщества"
+msgstr "Community Forum"
+
+msgid "Обсуждения и предложения"
+msgstr "Discussions & ideas"
+
+msgid "Техническая помощь"
+msgstr "Technical help"
+
+msgid "Последние новости"
+msgstr "Latest News"
+
+msgid "Все новости"
+msgstr "View all news"
+
+msgid "Новостей пока нет."
+msgstr "No news yet."
+
+msgid "Новости и рассылка"
+msgstr "News & newsletter"
+
+msgid "Программы и симуляторы"
+msgstr "Software & Simulation"
+
+msgid "от независимого разработчика"
+msgstr "by Independent Developer"
+
+msgid "Продукты"
+msgstr "Products"
+
+msgid "Сообщество"
+msgstr "Community"
+
+msgid "Новости"
+msgstr "News"
+
+msgid ""
+"Программы и симуляторы от независимого разработчика — напрямую, без "
+"посредников."
+msgstr ""
+"Software & simulation games by an independent developer — direct, no "
+"middlemen."
+
+msgid "Документы"
+msgstr "Legal"
+
+msgid "Обновление"
+msgstr "Update"
+
+msgid "Дневник разработки"
+msgstr "Devlog"
+
+msgid "Новость"
+msgstr "News"
+
+msgid "Одна-две фразы для карточки на главной и в списке новостей."
+msgstr "One or two sentences for the card on the home page and the news list."
+
+msgid ""
+"Пустая строка — новый абзац, «## » — подзаголовок, «- » — пункт списка."
+msgstr "Empty line — new paragraph, “## ” — subheading, “- ” — list item."
+
+msgid "картинка"
+msgstr "image"
+
+msgid "дата публикации"
+msgstr "publication date"
+
+msgid "новость"
+msgstr "news post"
+
+msgid "новости"
+msgstr "news"
+
+msgid "подтверждён"
+msgstr "confirmed"
+
+msgid "подписался"
+msgstr "subscribed"
+
+msgid "подтвердил"
+msgstr "confirmed at"
+
+msgid "подписчик"
+msgstr "subscriber"
+
+msgid "подписчики"
+msgstr "subscribers"
+
+msgid "Слишком много попыток. Попробуйте через час."
+msgstr "Too many attempts. Try again in an hour."
+
+msgid "Подтвердите подписку на TechVault"
+msgstr "Confirm your TechVault subscription"
+
+msgid "Проверьте почту: мы отправили письмо для подтверждения подписки."
+msgstr "Check your inbox: we've sent you a confirmation email."
+
+msgid "Подписка подтверждена. Спасибо!"
+msgstr "Subscription confirmed. Thank you!"
+
+msgid "Вы отписались от рассылки."
+msgstr "You have unsubscribed."
+
+msgid "Будьте в курсе"
+msgstr "Stay Updated"
+
+msgid "Обновления программ, новости разработки и специальные предложения."
+msgstr "Get product updates, development news and special offers."
+
+msgid "Подписаться"
+msgstr "Subscribe"
+
+msgid "Без спама. Отписаться можно в любой момент по ссылке в письме."
+msgstr "No spam. Unsubscribe anytime via the link in any email."
+
+msgid ""
+"Новости TechVault: выпуски обновлений, дневники разработки и объявления."
+msgstr "TechVault news: update releases, devlogs and announcements."
+
+msgid "Ещё новости"
+msgstr "More news"
+
+#, python-format
+msgid "Открыть %(title)s"
+msgstr "Open %(title)s"
+
+msgid "Отписка от рассылки"
+msgstr "Unsubscribe"
+
+msgid "Отписаться"
+msgstr "Unsubscribe"
+
+msgid "Этот адрес уже отписан или ссылка устарела."
+msgstr "This address is already unsubscribed or the link is outdated."
+
+#, python-format
+msgid "Больше не присылать письма на %(email)s?"
+msgstr "Stop sending emails to %(email)s?"
+
+msgid "Подписчики"
+msgstr "Subscribers"
+
+msgid "не подтвердили"
+msgstr "not confirmed"
+
+msgid "Новая новость"
+msgstr "New post"
+
+msgid ""
+"Две последние новости показываются на главной в блоке «Последние новости». "
+"Тип «Обновление» попадает в раздел «Что нового»."
+msgstr ""
+"The two latest posts appear on the home page under “Latest News”. “Update” "
+"posts are listed under “What's new”."
+
+msgid "Скачать CSV (подтверждённые)"
+msgstr "Download CSV (confirmed)"
+
+msgid ""
+"Подписка подтверждается по ссылке из письма. CSV можно загрузить в почтовый "
+"сервис для рассылки; в каждом письме должна быть ссылка для отписки."
+msgstr ""
+"Subscriptions are confirmed via an emailed link. Upload the CSV to your "
+"mailing service; every email must contain an unsubscribe link."
+
+msgid "Язык"
+msgstr "Language"
+
+msgid "ждёт подтверждения"
+msgstr "awaiting confirmation"
+
+msgid "Удалить подписчика?"
+msgstr "Delete subscriber?"
+
+msgid "Подписчиков пока нет."
+msgstr "No subscribers yet."
+
+#, python-format
+msgid "Новость «%(obj)s» опубликована."
+msgstr "Post “%(obj)s” published."
+
+#, python-format
+msgid "Новость «%(obj)s» сохранена."
+msgstr "Post “%(obj)s” saved."
+
+msgid "Поиск…"
+msgstr "Search…"
+
+msgid "Поиск по каталогу"
+msgstr "Search the catalog"
+
+msgid "Быстрые ссылки"
+msgstr "Quick links"
+
+msgid "Ваш e-mail"
+msgstr "Your email address"
+
+msgid "Поиск по e-mail"
+msgstr "Search by e-mail"

@@ -1,0 +1,10 @@
+{% load i18n %}
+<a class="news-card" href="{{ n.get_absolute_url }}">
+  <span class="news-thumb">{% if n.image %}<img src="{{ n.image.url }}" alt="" loading="lazy">{% elif n.product.cover %}<img src="{{ n.product.cover.url }}" alt="" loading="lazy">{% endif %}</span>
+  <span class="news-text">
+    <span class="news-tag tag-{{ n.tag }}">{{ n.get_tag_display }}</span>
+    <strong>{{ n.title }}</strong>
+    <small class="muted">{{ n.published_at|date:"DATE_FORMAT" }}</small>
+    {% if n.excerpt %}<span class="news-excerpt">{{ n.excerpt }}</span>{% endif %}
+  </span>
+</a>

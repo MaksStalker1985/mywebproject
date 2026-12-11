@@ -1,0 +1,30 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Подписчики" %}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:news' %}">← {% translate "Новости и рассылка" %}</a></nav>
+<div class="section-head">
+  <h1>{% translate "Подписчики" %}</h1>
+  <a class="btn btn-ghost" href="?export=csv">⬇ {% translate "Скачать CSV (подтверждённые)" %}</a>
+</div>
+<p class="muted small">{% translate "Подписка подтверждается по ссылке из письма. CSV можно загрузить в почтовый сервис для рассылки; в каждом письме должна быть ссылка для отписки." %}</p>
+<form method="get" class="filters">
+  <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'Поиск по e-mail' %}">
+  <button class="btn">{% translate "Найти" %}</button>
+</form>
+<div class="table dash-table cols-4">
+  <div class="row head"><span>E-mail</span><span>{% translate "Язык" %}</span><span>{% translate "Статус" %}</span><span></span></div>
+  {% for s in page_obj %}
+    <div class="row">
+      <span class="row-title">{{ s.email }}<small class="muted">{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</small></span>
+      <span>{{ s.language|upper }}</span>
+      <span>{% if s.confirmed %}<span class="status-paid">{% translate "подтверждён" %}</span>{% else %}<span class="muted">{% translate "ждёт подтверждения" %}</span>{% endif %}</span>
+      <span>{% translate "Удалить подписчика?" as del_confirm %}<form method="post" class="inline" onsubmit="return confirm('{{ del_confirm|escapejs }}')">{% csrf_token %}<button class="link-btn" name="delete" value="{{ s.pk }}">{% translate "Удалить" %}</button></form></span>
+    </div>
+  {% empty %}
+    <p class="muted">{% translate "Подписчиков пока нет." %}</p>
+  {% endfor %}
+</div>
+{% with page=page_obj %}{% include "_pagination.html" %}{% endwith %}
+{% endblock %}

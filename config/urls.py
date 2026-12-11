@@ -37,6 +37,7 @@ urlpatterns += i18n_patterns(
     path("", include("core.urls")),
     path("catalog/", include("catalog.urls")),
     path("forum/", include("forum.urls")),
+    path("news/", include("news.urls")),
     path("accounts/", include("accounts.urls")),
     path("payments/", include("payments.urls")),
     path("manage/", include("dashboard.urls")),
