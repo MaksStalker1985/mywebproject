@@ -74,7 +74,7 @@
       <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
     </div>
     <ul class="trust-badges">{% for ic, text in product.trust_points %}<li>{% icon ic 16 %} {{ text }}</li>{% endfor %}</ul>
-    {% if can_buy %}{% include "catalog/_pay_chips.html" %}{% endif %}
+    {% if can_buy and card_enabled or can_buy and invoices_enabled %}{% include "catalog/_pay_chips.html" %}{% endif %}
     {% if other_downloads %}
     <details class="more-downloads">
       <summary>{% translate "Другие версии и платформы" %}</summary>
@@ -256,6 +256,7 @@
   <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
   <h2 id="pay-dialog-title">{% translate "Способ оплаты" %}</h2>
   <p class="muted pay-total">{{ product.title }} · {% if quote.discounted %}<s class="old-price" data-old-price>{{ quote.list_price|floatformat:"-2" }}</s> {% else %}<s class="old-price" data-old-price hidden></s> {% endif %}<strong data-price>{{ quote.price|floatformat:"-2" }}</strong> <strong>{{ product.currency }}</strong></p>
+  {% if card_enabled or invoices_enabled %}
   <form method="post" action="{% url 'payments:apply_promo' product.slug %}" class="promo-form" id="promo-form">
     {% csrf_token %}
     <input type="text" name="promo" id="promo-input" value="{{ quote.promo_code }}" maxlength="32" autocomplete="off" spellcheck="false"
@@ -264,8 +265,10 @@
     <p class="promo-message small" id="promo-message" role="status">{% if quote.promo %}{% blocktranslate with p=quote.percent %}Промокод применён: скидка {{ p }}%.{% endblocktranslate %}{% elif quote.promo_error and quote.promo_code %}{{ quote.promo_error }}{% endif %}</p>
   </form>
   {% include "catalog/_pay_chips.html" %}
+  {% endif %}
   {% if not user.is_authenticated %}
   {# Покупка без предварительной регистрации: учётная запись создаётся по e-mail, ссылка для пароля — в письме #}
+  {% if card_enabled or invoices_enabled %}
   <form method="post" action="{% url 'payments:guest_checkout' product.slug %}" class="form guest-buy">
     {% csrf_token %}<input type="hidden" name="promo" value="{{ quote.promo_code }}" data-promo-copy>
     <label>{% translate "E-mail для лицензии и доступа к скачиванию" %}
@@ -292,6 +295,14 @@
     <p class="muted small">{% translate "Учётная запись создастся автоматически — ссылку, чтобы задать пароль, пришлём на этот e-mail." %}
       <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Уже есть учётная запись? Войти" %}</a></p>
   </form>
+  {% endif %}
+  {% if contact_enabled %}<div class="pay-methods">
+    <a class="pay-method" href="{% url 'core:contact' %}?product={{ product.pk }}&amp;topic=payment">
+      <span class="pay-method-icon">✉️</span>
+      <span><strong>{% translate "Связаться с производителем" %}</strong>
+        <small class="muted">{% translate "Другой способ оплаты, валюта или оплата от компании — напишите нам, и мы предложим удобный вариант." %}</small></span>
+    </a>
+  </div>{% endif %}
   {% else %}
   <div class="pay-methods">
     {% if card_enabled %}
@@ -311,6 +322,13 @@
         <small class="muted">{% translate "Для компаний и частных лиц: оплата банковским переводом или через Payoneer. Доступ — после поступления оплаты." %}</small></span>
     </a>
     {% endif %}
+    {% if contact_enabled %}
+  <a class="pay-method" href="{% url 'core:contact' %}?product={{ product.pk }}&amp;topic=payment">
+    <span class="pay-method-icon">✉️</span>
+    <span><strong>{% translate "Связаться с производителем" %}</strong>
+      <small class="muted">{% translate "Другой способ оплаты, валюта или оплата от компании — напишите нам, и мы предложим удобный вариант." %}</small></span>
+  </a>
+  {% endif %}
   </div>
   {% endif %}
 </dialog>

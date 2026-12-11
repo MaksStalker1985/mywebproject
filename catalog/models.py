@@ -179,6 +179,14 @@ class Product(models.Model):
         help_text=_("Каждая строка — отдельный пункт, например «Поддержка по e-mail»."))
     license_note_en = models.TextField(_("ещё в лицензии (EN)"), blank=True)
     license_note_uk = models.TextField(_("ещё в лицензии (UK)"), blank=True)
+    # Способы оплаты этого продукта (Панель → Заказы → Способы оплаты). Карта и счёт показываются,
+    # только если они ещё и включены и настроены для всего сайта.
+    pay_card = models.BooleanField(_("оплата картой (Paddle)"), default=True)
+    pay_invoice = models.BooleanField(_("оплата по счёту (инвойс)"), default=True)
+    pay_contact = models.BooleanField(
+        _("связь с производителем"), default=False,
+        help_text=_("Кнопка «Связаться с производителем» в окне оплаты: покупатель пишет, как ему удобнее заплатить "
+                    "(перевод, другая валюта, оплата от компании…)."))
     platform = models.CharField(_("платформа"), max_length=10, choices=Platform.choices, default=Platform.WINDOWS)
     cover = models.ImageField(_("обложка"), upload_to="covers/", blank=True)
     file = models.FileField(_("файл"), upload_to="downloads/", blank=True)
@@ -346,6 +354,20 @@ class Product(models.Model):
         from payments.pricing import quote
 
         return quote(self, code="").price if self.sale else self.price
+
+    # --- Способы оплаты
+    def payment_options(self):
+        """Какие способы оплаты показать покупателю: включены у продукта и доступны на сайте."""
+        if self.is_free:
+            return {"card": False, "invoice": False, "contact": False}
+        from payments.models import InvoiceSettings
+        from payments.providers import card_checkout_available
+
+        return {
+            "card": self.pay_card and card_checkout_available(),
+            "invoice": self.pay_invoice and InvoiceSettings.accepting(),
+            "contact": self.pay_contact,
+        }
 
     # --- Отзывы
     def can_review(self, user):

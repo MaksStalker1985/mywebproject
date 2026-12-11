@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from catalog.models import Product
 
 from .forms import ContactForm
-from .models import HomeSettings, Page
+from .models import ContactMessage, HomeSettings, Page
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +71,10 @@ def contact(request):
         initial = {"name": request.user.get_full_name() or request.user.username, "email": request.user.email}
     if "product" in request.GET:
         initial["product"] = request.GET["product"]
+    if request.GET.get("topic") in ContactMessage.Topic.values:
+        initial["topic"] = request.GET["topic"]
+        if request.GET["topic"] == ContactMessage.Topic.PAYMENT:
+            initial["message"] = _("Здравствуйте! Хочу купить этот продукт. Подскажите, пожалуйста, как можно оплатить: ")
 
     form = ContactForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():

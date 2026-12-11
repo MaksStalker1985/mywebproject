@@ -13,8 +13,6 @@ from django.utils.translation import gettext as _
 
 from core.utils import client_ip
 
-from payments.models import InvoiceSettings
-from payments.providers import card_checkout_available
 
 from .models import Product
 
@@ -69,8 +67,8 @@ def product_detail(request, slug):
     owned = product.is_owned_by(request.user)
     os_name = visitor_os(request)
     download_buttons, other_downloads = _download_options(product, has_access, owned, os_name)
-    card_enabled = not product.is_free and card_checkout_available()
-    invoices_enabled = not product.is_free and InvoiceSettings.accepting()
+    pay = product.payment_options()
+    card_enabled, invoices_enabled = pay["card"], pay["invoice"]
     from payments import pricing
 
     from .reviews import ReviewForm
@@ -100,7 +98,8 @@ def product_detail(request, slug):
             "other_downloads": other_downloads,
             "invoices_enabled": invoices_enabled,
             "card_enabled": card_enabled,
-            "can_buy": product.has_downloads and not owned and (card_enabled or invoices_enabled),
+            "contact_enabled": pay["contact"],
+            "can_buy": product.has_downloads and not owned and any(pay.values()),
             "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
             "structured_data": _structured_data(request, product),
             "quote": quote,

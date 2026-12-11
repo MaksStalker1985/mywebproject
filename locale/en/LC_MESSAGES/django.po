@@ -4274,3 +4274,74 @@ msgstr "Copied"
 
 msgid "Подтверждённых подписчиков пока нет — отправлять некому."
 msgstr "No confirmed subscribers yet — nobody to send to."
+
+#, python-format
+msgid "У «%(title)s» выключены все способы оплаты — купить его сейчас нельзя."
+msgstr ""
+"All payment methods are off for “%(title)s” — it can’t be bought right now."
+
+#, python-format
+msgid "Способы оплаты продуктов сохранены (изменено: %(n)s)."
+msgstr "Product payment methods saved (changed: %(n)s)."
+
+msgid "Связаться с производителем"
+msgstr "Contact the developer"
+
+msgid ""
+"Другой способ оплаты, валюта или оплата от компании — напишите нам, и мы "
+"предложим удобный вариант."
+msgstr ""
+"Another payment method, currency or payment by a company — write to us and "
+"we’ll suggest a convenient option."
+
+msgid "оплата картой (Paddle)"
+msgstr "card payment (Paddle)"
+
+msgid "оплата по счёту (инвойс)"
+msgstr "payment by invoice"
+
+msgid "связь с производителем"
+msgstr "contact the developer"
+
+msgid ""
+"Кнопка «Связаться с производителем» в окне оплаты: покупатель пишет, как ему"
+" удобнее заплатить (перевод, другая валюта, оплата от компании…)."
+msgstr ""
+"A “Contact the developer” button in the payment dialog: the buyer writes how"
+" they’d prefer to pay (transfer, another currency, payment by a company…)."
+
+msgid "Способы оплаты по продуктам"
+msgstr "Payment methods by product"
+
+msgid ""
+"Для каждого платного продукта отметьте, какие способы показывать в окне "
+"оплаты. Карта и счёт появятся у покупателя, только если они включены и "
+"настроены выше. «Связь с производителем» — кнопка, которая открывает форму "
+"связи с темой «Оплата и покупка»: так можно договориться о другом способе "
+"оплаты."
+msgstr ""
+"For each paid product, tick which methods to show in the payment dialog. "
+"Card and invoice appear to the buyer only if they are enabled and configured"
+" above. “Contact” is a button that opens the contact form with the “Payment "
+"and purchase” topic, so another payment method can be agreed."
+
+msgid "Связь"
+msgstr "Contact"
+
+msgid "не опубликован"
+msgstr "not published"
+
+msgid "Платных продуктов пока нет."
+msgstr "No paid products yet."
+
+msgid "Сохранить способы оплаты продуктов"
+msgstr "Save product payment methods"
+
+msgid "Оплата и покупка"
+msgstr "Payment and purchase"
+
+msgid ""
+"Здравствуйте! Хочу купить этот продукт. Подскажите, пожалуйста, как можно "
+"оплатить: "
+msgstr ""
+"Hello! I’d like to buy this product. Could you tell me how I can pay: "

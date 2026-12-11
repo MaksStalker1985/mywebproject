@@ -1335,3 +1335,7 @@ body.has-buy-bar .festive-toggle { bottom: 84px; }
 .mail-preview .mail-subject { font-weight: 700; margin: 0 0 10px; }
 .mail-preview p { margin: 0 0 10px; white-space: pre-line; }
 .mail-langs { display: flex; gap: 8px; margin-bottom: 10px; }
+.dash-table.pay-matrix .row { grid-template-columns: 1fr 100px 100px 100px; align-items: center; }
+.dash-table.pay-matrix .row > label { display: flex; justify-content: center; }
+.dash-table.pay-matrix input[type=checkbox] { width: 18px; height: 18px; }
+@media (max-width: 700px) { .dash-table.pay-matrix .row { grid-template-columns: 1fr repeat(3, 52px); } }

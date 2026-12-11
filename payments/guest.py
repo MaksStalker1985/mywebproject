@@ -28,8 +28,6 @@ from django.views.decorators.http import require_POST
 from catalog.models import Product
 from core.utils import client_ip
 
-from .models import InvoiceSettings
-from .providers import card_checkout_available
 
 log = logging.getLogger(__name__)
 
@@ -104,7 +102,8 @@ def guest_checkout(request, slug):
 
     pricing.remember_promo(request, request.POST.get("promo", ""))
     method = form.cleaned_data["method"]
-    if method == "card" and not card_checkout_available() and not InvoiceSettings.accepting():
+    options = product.payment_options()
+    if not options[method] and not (method == "card" and options["invoice"]):
         messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))
         return redirect(product)
 
@@ -116,7 +115,7 @@ def guest_checkout(request, slug):
     messages.success(request, _("Учётная запись создана — ссылка, чтобы задать пароль, отправлена на %(email)s.")
                      % {"email": email})
 
-    if method == "invoice":
+    if method == "invoice" or not options["card"]:
         return redirect("payments:invoice_request", product.slug)
     from .views import checkout
 

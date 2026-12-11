@@ -27,6 +27,7 @@ class ProductForm(forms.ModelForm):
             "faq", "faq_en", "faq_uk", "developer",
             "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
             "license_term", "license_devices", "license_updates", "license_note", "license_note_en", "license_note_uk",
+            "pay_card", "pay_invoice", "pay_contact",
             "cover", "file", "changelog", "changelog_en", "changelog_uk",
             "system_requirements", "system_requirements_en", "system_requirements_uk", "update_slug",
             "is_featured", "is_published", "for_testers",

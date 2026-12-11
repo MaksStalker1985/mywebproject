@@ -127,6 +127,9 @@ class GuestCheckoutTests(TestCase):
         self.assertIn("/accounts/password/reset/", mail.outbox[0].body)
 
     def test_invoice_method(self):
+        from payments.models import InvoiceSettings
+
+        InvoiceSettings.objects.create(pk=1, enabled=True, payoneer_email="p@example.com")
         r = self.client.post(self.url, {"email": "a@example.com", "accept_terms": "on", "method": "invoice"})
         self.assertRedirects(r, reverse("payments:invoice_request", args=["df"]), fetch_redirect_response=False)
 

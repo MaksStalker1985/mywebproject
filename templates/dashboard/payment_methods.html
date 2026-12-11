@@ -49,4 +49,24 @@
 
   <div class="form-actions"><button class="btn">{% translate "Сохранить" %}</button></div>
 </form>
+
+<h2 id="products">{% translate "Способы оплаты по продуктам" %}</h2>
+<p class="muted small">{% translate "Для каждого платного продукта отметьте, какие способы показывать в окне оплаты. Карта и счёт появятся у покупателя, только если они включены и настроены выше. «Связь с производителем» — кнопка, которая открывает форму связи с темой «Оплата и покупка»: так можно договориться о другом способе оплаты." %}</p>
+<form method="post" class="card">
+  {% csrf_token %}
+  <div class="table dash-table pay-matrix">
+    <div class="row head"><span>{% translate "Продукт" %}</span><span>💳 Paddle</span><span>🧾 {% translate "Счёт" %}</span><span>✉️ {% translate "Связь" %}</span></div>
+    {% for p in paid_products %}
+      <div class="row">
+        <span><a class="row-title" href="{% url 'dashboard:product_edit' p.pk %}">{{ p.title }}</a><small class="muted">{{ p.price|floatformat:"-2" }} {{ currency }}{% if not p.is_published %} · {% translate "не опубликован" %}{% endif %}</small></span>
+        <label><input type="checkbox" name="pay_card_{{ p.pk }}"{% if p.pay_card %} checked{% endif %} aria-label="{{ p.title }}: Paddle"></label>
+        <label><input type="checkbox" name="pay_invoice_{{ p.pk }}"{% if p.pay_invoice %} checked{% endif %} aria-label="{{ p.title }}: {% translate 'Счёт' %}"></label>
+        <label><input type="checkbox" name="pay_contact_{{ p.pk }}"{% if p.pay_contact %} checked{% endif %} aria-label="{{ p.title }}: {% translate 'Связь' %}"></label>
+      </div>
+    {% empty %}
+      <p class="muted">{% translate "Платных продуктов пока нет." %}</p>
+    {% endfor %}
+  </div>
+  {% if paid_products %}<div class="form-actions"><button class="btn" name="product_methods" value="1">{% translate "Сохранить способы оплаты продуктов" %}</button></div>{% endif %}
+</form>
 {% endblock %}

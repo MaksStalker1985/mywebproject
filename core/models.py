@@ -11,6 +11,7 @@ class ContactMessage(models.Model):
         SUPPORT = "support", _("Техническая поддержка")
         BUG = "bug", _("Сообщение об ошибке")
         BUSINESS = "business", _("Сотрудничество")
+        PAYMENT = "payment", _("Оплата и покупка")
 
     name = models.CharField(_("имя"), max_length=100)
     email = models.EmailField(_("e-mail"))

@@ -27,6 +27,13 @@ from .providers import PaddleProvider, StripeProvider, card_checkout_available, 
 log = logging.getLogger(__name__)
 
 
+def _contact_url(product):
+    from django.urls import reverse
+    from urllib.parse import urlencode
+
+    return reverse("core:contact") + "?" + urlencode({"product": product.pk, "topic": "payment"})
+
+
 @login_required
 @require_POST
 def checkout(request, slug):
@@ -34,11 +41,16 @@ def checkout(request, slug):
     if product.is_owned_by(request.user):
         return redirect(product)
 
-    if not card_checkout_available():
-        # Оплата картой не настроена (например, нет ключей Paddle) — предлагаем счёт, а не ошибку 500
-        log.error("Оплата картой недоступна: PAYMENTS_PROVIDER=%s не настроен", settings.PAYMENTS_PROVIDER)
-        if InvoiceSettings.accepting():
+    options = product.payment_options()
+    if not options["card"]:
+        # Карта выключена для продукта или не настроена (например, нет ключей Paddle) — предлагаем
+        # счёт или связь с производителем, а не ошибку 500
+        if product.pay_card and not card_checkout_available():
+            log.error("Оплата картой недоступна: PAYMENTS_PROVIDER=%s не настроен", settings.PAYMENTS_PROVIDER)
+        if options["invoice"]:
             return redirect("payments:invoice_request", product.slug)
+        if options["contact"]:
+            return redirect(_contact_url(product))
         messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))
         return redirect(product)
     provider = get_provider()
@@ -88,7 +100,7 @@ def invoice_request(request, slug):
     if product.is_owned_by(request.user):
         return redirect(product)
     seller = InvoiceSettings.load()
-    if not (seller.enabled and seller.can_pay(product.currency)):
+    if not (seller.enabled and seller.can_pay(product.currency)) or not product.pay_invoice:
         raise Http404
     existing = (Order.objects.filter(user=request.user, product=product, provider="invoice",
                                      status=Order.Status.PENDING, invoice__isnull=False).first())

@@ -564,7 +564,26 @@ class PaymentMethodsView(StaffRequiredMixin, UpdateView):
             invoice=invoice,
             invoice_ready=invoice.can_pay(currency),
             currency=currency,
+            paid_products=Product.objects.filter(price__gt=0).order_by("kind", "title"),
             **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        # Вторая форма страницы — способы оплаты по продуктам (галочки в таблице)
+        if "product_methods" in request.POST:
+            changed = 0
+            for product in Product.objects.filter(price__gt=0):
+                values = {f: f"{f}_{product.pk}" in request.POST for f in ("pay_card", "pay_invoice", "pay_contact")}
+                if any(getattr(product, f) != v for f, v in values.items()):
+                    for f, v in values.items():
+                        setattr(product, f, v)
+                    product.save(update_fields=list(values))
+                    changed += 1
+                if not any(values.values()):
+                    messages.warning(request, _("У «%(title)s» выключены все способы оплаты — купить его сейчас нельзя.")
+                                     % {"title": product.title})
+            messages.success(request, _("Способы оплаты продуктов сохранены (изменено: %(n)s).") % {"n": changed})
+            return redirect("dashboard:payment_methods")
+        return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
         old = PaymentSettings.load().currency
