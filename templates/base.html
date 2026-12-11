@@ -35,7 +35,13 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <script src="{% static 'js/gallery.js' %}" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}{% if festive %} festive-{{ festive.name }}{% endif %}"{% if festive %} data-festive="{{ festive.name }}" data-festive-intensity="{{ festive.intensity }}"{% endif %}>
+{% if sale_banner %}{% with only=sale_banner.products.all %}
+<a class="sale-banner" href="{% if not sale_banner.all_products and only|length == 1 %}{{ only.0.get_absolute_url }}{% else %}{% url 'catalog:list' %}{% endif %}">
+  🔥 <strong>{{ sale_banner.title }}</strong> — −{{ sale_banner.percent }}%{% if not sale_banner.all_products %} {% translate "на" %} {% for p in only %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+  {% if sale_banner.show_countdown %}· {% translate "до конца" %} <span class="countdown" data-ends="{{ sale_banner.ends_at|date:'c' }}">{{ sale_banner.ends_at|timeuntil }}</span>{% endif %}
+  <span class="sale-banner-cta">{% translate "Смотреть" %} →</span>
+</a>{% endwith %}{% endif %}
 <header class="site-header">
   <div class="container header-row">
     <a class="logo" href="{% url 'core:home' %}" aria-label="TechVault — {% translate 'Главная' %}">
@@ -163,5 +169,30 @@
     });
   })();
 </script>
+<script>
+  // Таймеры распродаж: «2 д 05:12:33»; по окончании — перезагрузка страницы с обычной ценой
+  (function () {
+    var els = document.querySelectorAll(".countdown[data-ends]");
+    if (!els.length) return;
+    var dayLabel = "{% translate 'д' %}";
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function tick() {
+      var now = Date.now(), expired = false;
+      els.forEach(function (el) {
+        var left = Math.max(0, Math.floor((Date.parse(el.getAttribute("data-ends")) - now) / 1000));
+        if (!left) expired = true;
+        var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
+        el.textContent = (d ? d + " " + dayLabel + " " : "") + pad(h) + ":" + pad(m) + ":" + pad(s);
+      });
+      if (expired) { setTimeout(function () { location.reload(); }, 1500); return; }
+      setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+{% if festive %}
+<button type="button" class="festive-toggle" id="festive-toggle" data-label-off="{% translate 'Выключить праздничную анимацию' %}" data-label-on="{% translate 'Включить праздничную анимацию' %}" aria-pressed="true">✨</button>
+<script src="{% static 'js/festive.js' %}" defer></script>
+{% endif %}
 </body>
 </html>

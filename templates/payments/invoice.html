@@ -53,8 +53,12 @@
         <tr>
           <td>{{ order.product.title }} {{ order.product.version }}<small>{% translate "Лицензия на программное обеспечение, цифровая поставка (скачивание)" %}</small></td>
           <td>1</td>
-          <td>{{ order.amount|floatformat:"2" }} {{ order.currency }}</td>
+          <td>{% if order.discount_percent and order.list_price %}{{ order.list_price|floatformat:"2" }}{% else %}{{ order.amount|floatformat:"2" }}{% endif %} {{ order.currency }}</td>
         </tr>
+        {% if order.discount_percent and order.list_price %}
+        <tr><td>{% translate "Скидка" %} {{ order.discount_percent }}%{% if order.promo_code %} ({% translate "промокод" %} {{ order.promo_code.code }}){% endif %}</td><td></td>
+          <td>−{{ order.discount_amount|floatformat:"2" }} {{ order.currency }}</td></tr>
+        {% endif %}
       </tbody>
       <tfoot><tr><th colspan="2">{% translate "Итого к оплате" %}</th><th>{{ order.amount|floatformat:"2" }} {{ order.currency }}</th></tr></tfoot>
     </table>

@@ -100,6 +100,9 @@ def guest_checkout(request, slug):
         messages.error(request, _("Слишком много попыток. Попробуйте через час или зарегистрируйтесь."))
         return redirect(product)
 
+    from . import pricing
+
+    pricing.remember_promo(request, request.POST.get("promo", ""))
     method = form.cleaned_data["method"]
     if method == "card" and not card_checkout_available() and not InvoiceSettings.accepting():
         messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))

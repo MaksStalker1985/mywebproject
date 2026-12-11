@@ -17,7 +17,7 @@ from catalog.models import Product
 
 from accounts import roles
 
-from . import invoices
+from . import invoices, pricing
 from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
 from .providers import PaddleProvider, StripeProvider, card_checkout_available, get_provider
@@ -40,12 +40,14 @@ def checkout(request, slug):
         messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))
         return redirect(product)
     provider = get_provider()
+    if "promo" in request.POST:
+        pricing.remember_promo(request, request.POST["promo"])
     order = Order.objects.create(
         user=request.user,
         product=product,
-        amount=product.price,
         currency=product.currency,
         provider=provider.name,
+        **pricing.order_fields(pricing.quote(product, request)),
     )
     try:
         return redirect(provider.start_checkout(order, request))
@@ -99,8 +101,8 @@ def invoice_request(request, slug):
     form = InvoiceRequestForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
-            order = Order.objects.create(user=request.user, product=product, amount=product.price,
-                                         currency=product.currency, provider="invoice")
+            order = Order.objects.create(user=request.user, product=product, currency=product.currency,
+                                         provider="invoice", **pricing.order_fields(pricing.quote(product, request)))
             invoice = form.save(commit=False)
             invoice.order = order
             invoice.language = get_language() or settings.LANGUAGE_CODE
@@ -110,7 +112,8 @@ def invoice_request(request, slug):
         messages.success(request, _("Счёт %(number)s создан и отправлен на %(email)s.") % {
             "number": invoice.number, "email": invoice.email})
         return redirect(invoice)
-    return render(request, "payments/invoice_request.html", {"form": form, "product": product, "seller": seller})
+    return render(request, "payments/invoice_request.html", {"form": form, "product": product, "seller": seller,
+                                                             "quote": pricing.quote(product, request)})
 
 
 def _invoice_order(request, pk):
@@ -247,3 +250,43 @@ def paddle_webhook(request):
         else:
             log.warning("Paddle %s для неизвестной транзакции %s", event_type, data.get("transaction_id"))
     return HttpResponse(status=200)
+
+
+PROMO_TRIES_PER_IP = 30
+PROMO_WINDOW = 600
+
+
+@require_POST
+def apply_promo(request, slug):
+    """Проверяет промокод и запоминает его в сессии. JSON для окна оплаты, без JS — возврат на страницу."""
+    from django.core.cache import cache
+    from django.http import JsonResponse
+    from django.template.defaultfilters import floatformat
+
+    from core.utils import client_ip
+
+    product = get_object_or_404(Product, slug=slug, is_published=True)
+    key = f"promo:ip:{client_ip(request)}"
+    cache.add(key, 0, PROMO_WINDOW)
+    try:
+        tries = cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, PROMO_WINDOW)
+        tries = 1
+    code = request.POST.get("promo", "")
+    if tries > PROMO_TRIES_PER_IP:
+        q, error = pricing.quote(product, code=""), _("Слишком много попыток. Попробуйте позже.")
+    else:
+        q = pricing.quote(product, code=code)
+        error = q.promo_error
+        if code.strip() and not error and q.promo is None:
+            error = _("Скидка распродажи больше — применена она.")
+        if not error or not code.strip():
+            pricing.remember_promo(request, code if q.promo else "")
+    data = {"ok": not error, "message": error or (_("Промокод применён: скидка %(p)s%%.") % {"p": q.percent} if q.promo else ""),
+            "price": floatformat(q.price, -2), "list_price": floatformat(q.list_price, -2), "percent": q.percent,
+            "currency": product.currency}
+    if request.headers.get("Accept", "").startswith("application/json"):
+        return JsonResponse(data)
+    (messages.success if data["ok"] else messages.error)(request, data["message"] or _("Промокод убран."))
+    return redirect(product.get_absolute_url() + "?buy=1")

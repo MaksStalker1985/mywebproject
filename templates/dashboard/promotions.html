@@ -1,0 +1,38 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Акции и промокоды" %}{% endblock %}
+
+{% block dash %}
+<div class="section-head"><h1>{% translate "Акции и промокоды" %}</h1></div>
+<p class="muted small">{% translate "Скидки не суммируются: покупатель получает большую из двух — распродажи или промокода. Скидка фиксируется в заказе и счёте." %}</p>
+
+<div class="section-head"><h2>{% translate "Распродажи" %}</h2><a class="btn" href="{% url 'dashboard:sale_create' %}">+ {% translate "Новая распродажа" %}</a></div>
+<div class="table dash-table cols-4">
+  <div class="row head"><span>{% translate "Распродажа" %}</span><span>{% translate "Скидка" %}</span><span>{% translate "Статус" %}</span><span></span></div>
+  {% for s in sales %}
+    <div class="row">
+      <span><a class="row-title" href="{% url 'dashboard:sale_edit' s.pk %}">{{ s.title_ru }}</a>
+        <small class="muted">{{ s.starts_at|date:"SHORT_DATETIME_FORMAT" }} — {{ s.ends_at|date:"SHORT_DATETIME_FORMAT" }} ·
+          {% if s.all_products %}{% translate "все платные продукты" %}{% else %}{% for p in s.products.all %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</small></span>
+      <span>−{{ s.percent }}%</span>
+      <span>{% if s.is_running %}<span class="status-paid">{% translate "идёт" %}</span>{% elif not s.is_active %}<span class="muted">{% translate "выключена" %}</span>{% elif s.ends_at <= now %}<span class="muted">{% translate "закончилась" %}</span>{% else %}{% translate "запланирована" %}{% endif %}</span>
+      <span class="row-actions"><a href="{% url 'dashboard:sale_edit' s.pk %}">{% translate "Изменить" %}</a></span>
+    </div>
+  {% empty %}<p class="muted">{% translate "Распродаж пока нет." %}</p>{% endfor %}
+</div>
+
+<div class="section-head"><h2>{% translate "Промокоды" %}</h2><a class="btn" href="{% url 'dashboard:promo_create' %}">+ {% translate "Новый промокод" %}</a></div>
+<p class="muted small">{% translate "Ссылка с уже применённым кодом — для рассылки, блогеров и соцсетей:" %} <code>{{ site_url }}/ru/catalog/&lt;{% translate "продукт" %}&gt;/?promo=КОД</code></p>
+<div class="table dash-table cols-4">
+  <div class="row head"><span>{% translate "Промокод" %}</span><span>{% translate "Скидка" %}</span><span>{% translate "Покупок" %}</span><span></span></div>
+  {% for c in codes %}
+    <div class="row">
+      <span><a class="row-title" href="{% url 'dashboard:promo_edit' c.pk %}"><code>{{ c.code }}</code></a>
+        <small class="muted">{% if not c.is_active %}{% translate "выключен" %} · {% endif %}{% if c.ends_at %}{% translate "до" %} {{ c.ends_at|date:"SHORT_DATETIME_FORMAT" }} · {% endif %}{% if c.all_products %}{% translate "все платные продукты" %}{% else %}{% for p in c.products.all %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if c.note %} · {{ c.note }}{% endif %}</small></span>
+      <span>−{{ c.percent }}%</span>
+      <span>{{ c.paid }}{% if c.max_uses %} / {{ c.max_uses }}{% endif %}{% if c.revenue %} <small class="muted">· {{ c.revenue|floatformat:"-2" }}</small>{% endif %}</span>
+      <span class="row-actions"><a href="{% url 'dashboard:promo_edit' c.pk %}">{% translate "Изменить" %}</a></span>
+    </div>
+  {% empty %}<p class="muted">{% translate "Промокодов пока нет." %}</p>{% endfor %}
+</div>
+{% endblock %}

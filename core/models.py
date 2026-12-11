@@ -123,6 +123,34 @@ class HomeSettings(models.Model):
     locals().update(_i18n_fields("featured_title", _("заголовок блока продуктов"), max_length=80))
     show_latest = models.BooleanField(_("показывать новости и подписку"), default=True)
     show_forum = models.BooleanField(_("показывать быстрые ссылки (документация, форум, поддержка)"), default=True)
+
+    # --- Праздничное оформление (Панель → Праздничное оформление)
+    class Festive(models.TextChoices):
+        OFF = "off", _("Выключено")
+        AUTO = "auto", _("Автоматически по календарю")
+        CHRISTMAS = "christmas", _("Рождество и Новый год: снег и гирлянда")
+        EASTER = "easter", _("Пасха: яйца и цветы")
+        VALENTINE = "valentine", _("День святого Валентина: сердца")
+        HALLOWEEN = "halloween", _("Хэллоуин: тыквы и летучие мыши")
+        AUTUMN = "autumn", _("Осень: листопад")
+        CONFETTI = "confetti", _("Праздник или акция: конфетти")
+
+    class FestiveScope(models.TextChoices):
+        ALL = "all", _("На всех страницах")
+        HOME = "home", _("Только на главной")
+
+    class FestiveIntensity(models.TextChoices):
+        LOW = "low", _("Слабо")
+        NORMAL = "normal", _("Обычно")
+        HIGH = "high", _("Сильно")
+
+    festive_effect = models.CharField(_("эффект"), max_length=12, choices=Festive.choices, default=Festive.OFF)
+    festive_start = models.DateField(_("показывать с"), null=True, blank=True)
+    festive_end = models.DateField(_("показывать по"), null=True, blank=True)
+    festive_scope = models.CharField(_("где показывать"), max_length=5, choices=FestiveScope.choices,
+                                     default=FestiveScope.ALL)
+    festive_intensity = models.CharField(_("сила эффекта"), max_length=6, choices=FestiveIntensity.choices,
+                                         default=FestiveIntensity.NORMAL)
     updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
 
     class Meta:

@@ -71,7 +71,18 @@ def product_detail(request, slug):
     download_buttons, other_downloads = _download_options(product, has_access, owned, os_name)
     card_enabled = not product.is_free and card_checkout_available()
     invoices_enabled = not product.is_free and InvoiceSettings.accepting()
+    from payments import pricing
+
     from .reviews import ReviewForm
+
+    if "promo" in request.GET:
+        # Ссылка из рассылки или от блогера: …/diskforge/?promo=WINTER25
+        promo, error = pricing.find_promo(request.GET["promo"], product)
+        if promo:
+            pricing.remember_promo(request, promo.code)
+        elif error:
+            messages.error(request, error)
+    quote = pricing.quote(product, request)
 
     my_review = product.reviews.filter(user=request.user).first() if request.user.is_authenticated else None
     can_review = product.can_review(request.user)
@@ -92,6 +103,7 @@ def product_detail(request, slug):
             "can_buy": product.has_downloads and not owned and (card_enabled or invoices_enabled),
             "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
             "structured_data": _structured_data(request, product),
+            "quote": quote,
             "reviews": product.reviews.filter(is_published=True).select_related("user__profile")[:30],
             "my_review": my_review,
             "can_review": can_review,
@@ -161,12 +173,14 @@ def _structured_data(request, product):
         "applicationCategory": "GameApplication" if product.kind == Product.Kind.GAME else "UtilitiesApplication",
         "offers": {
             "@type": "Offer",
-            "price": f"{product.price:.2f}",
+            "price": f"{product.sale_price:.2f}",
             "priceCurrency": product.currency,
             "availability": "https://schema.org/InStock" if product.has_downloads else "https://schema.org/PreOrder",
             "url": request.build_absolute_uri(product.get_absolute_url()),
         },
     }
+    if product.sale:
+        data["offers"]["priceValidUntil"] = product.sale.ends_at.date().isoformat()
     if product.developer:
         data["author"] = {"@type": "Person", "name": product.developer}
     if product.cover:

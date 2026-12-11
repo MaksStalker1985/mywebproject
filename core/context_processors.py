@@ -7,6 +7,25 @@ from .models import Page
 NAV_PAGE_SLUGS = ("docs", "roadmap")
 
 
+def _sale_banner():
+    """Идущая распродажа с баннером (с ближайшим окончанием) или None."""
+    from django.utils import timezone
+
+    from payments.models import Sale
+
+    now = timezone.now()
+    sale = (Sale.objects.filter(is_active=True, show_banner=True, starts_at__lte=now, ends_at__gt=now)
+            .prefetch_related("products").order_by("ends_at").first())
+    return sale or False
+
+
+def _festive(request):
+    from .festive import current_effect
+    from .models import HomeSettings
+
+    return current_effect(HomeSettings.load(), request) or False
+
+
 def site(request):
     """Ссылки на информационные страницы в подвале, документацию и план развития в меню,
     контакт поддержки."""
@@ -16,4 +35,6 @@ def site(request):
         "nav_pages": SimpleLazyObject(lambda: {
             p.slug: p for p in Page.objects.filter(is_published=True, slug__in=NAV_PAGE_SLUGS)}),
         "support_email": settings.CONTACT_EMAIL,
+        "sale_banner": SimpleLazyObject(_sale_banner),
+        "festive": SimpleLazyObject(lambda: _festive(request)),
     }

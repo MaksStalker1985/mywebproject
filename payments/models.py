@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.cache import cache
 from django.core.signals import setting_changed
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.dispatch import receiver
 from django.db import models, transaction
 from django.urls import reverse
@@ -85,6 +86,11 @@ class Order(models.Model):
     # Цена фиксируется в момент заказа и не зависит от последующих изменений каталога
     amount = models.DecimalField(_("сумма"), max_digits=10, decimal_places=2)
     currency = models.CharField(_("валюта"), max_length=3)
+    # Цена без скидки и скидка (распродажа или промокод) — для отчётов и счёта
+    list_price = models.DecimalField(_("цена без скидки"), max_digits=10, decimal_places=2, null=True, blank=True)
+    discount_percent = models.PositiveSmallIntegerField(_("скидка, %"), default=0)
+    promo_code = models.ForeignKey("PromoCode", verbose_name=_("промокод"), on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="orders")
     status = models.CharField(_("статус"), max_length=10, choices=Status.choices, default=Status.PENDING)
     provider = models.CharField(_("платёжная система"), max_length=20)
     provider_payment_id = models.CharField(_("ID платежа"), max_length=255, blank=True, db_index=True)
@@ -103,6 +109,10 @@ class Order(models.Model):
 
     def get_absolute_url(self):
         return reverse("payments:result", args=[self.pk])
+
+    @property
+    def discount_amount(self):
+        return (self.list_price - self.amount) if self.list_price else 0
 
     @property
     def amount_minor(self):
@@ -231,3 +241,79 @@ class Invoice(models.Model):
 
     def get_absolute_url(self):
         return reverse("payments:invoice", args=[self.order.pk])
+
+
+DISCOUNT_VALIDATORS = [MinValueValidator(1), MaxValueValidator(90)]
+
+
+class Sale(models.Model):
+    """Распродажа: скидка в процентах на выбранные (или все платные) продукты на время.
+    Цена на сайте показывается зачёркнутой рядом с новой, можно включить таймер и баннер."""
+
+    title_ru = models.CharField(_("название (RU)"), max_length=120, help_text=_("Например: «Зимняя распродажа»."))
+    title_en = models.CharField(_("название (EN)"), max_length=120, blank=True)
+    title_uk = models.CharField(_("название (UK)"), max_length=120, blank=True)
+    percent = models.PositiveSmallIntegerField(_("скидка, %"), validators=DISCOUNT_VALIDATORS)
+    all_products = models.BooleanField(_("на все платные продукты"), default=False)
+    products = models.ManyToManyField("catalog.Product", verbose_name=_("продукты"), blank=True, related_name="sale_campaigns")
+    starts_at = models.DateTimeField(_("начало"), default=timezone.now)
+    ends_at = models.DateTimeField(_("окончание"))
+    show_countdown = models.BooleanField(_("показывать таймер до конца"), default=True)
+    show_banner = models.BooleanField(_("баннер вверху сайта"), default=True)
+    is_active = models.BooleanField(_("включена"), default=True)
+
+    class Meta:
+        ordering = ["-starts_at"]
+        verbose_name = _("распродажа")
+        verbose_name_plural = _("распродажи")
+
+    def __str__(self):
+        return f"{self.title_ru} (−{self.percent}%)"
+
+    @property
+    def title(self):
+        from django.utils.translation import get_language
+
+        lang = (get_language() or "ru")[:2]
+        value = getattr(self, f"title_{lang}", "") if lang in ("en", "uk") else ""
+        return value.strip() or self.title_ru
+
+    @property
+    def is_running(self):
+        now = timezone.now()
+        return self.is_active and self.starts_at <= now < self.ends_at
+
+
+class PromoCode(models.Model):
+    """Промокод: скидка в процентах при покупке. Срок и число использований — по желанию.
+    Использованием считается оплаченный заказ с этим кодом."""
+
+    code = models.CharField(_("код"), max_length=32, unique=True,
+                            help_text=_("Латиница и цифры, например WINTER25. Регистр не важен."))
+    percent = models.PositiveSmallIntegerField(_("скидка, %"), validators=DISCOUNT_VALIDATORS)
+    all_products = models.BooleanField(_("на все платные продукты"), default=True)
+    products = models.ManyToManyField("catalog.Product", verbose_name=_("продукты"), blank=True,
+                                      related_name="promo_codes")
+    starts_at = models.DateTimeField(_("действует с"), null=True, blank=True)
+    ends_at = models.DateTimeField(_("действует до"), null=True, blank=True)
+    max_uses = models.PositiveIntegerField(_("максимум использований"), default=0, help_text=_("0 — без ограничения."))
+    note = models.CharField(_("заметка"), max_length=200, blank=True,
+                            help_text=_("Для себя: где опубликован код (блогер, рассылка, форум…)."))
+    is_active = models.BooleanField(_("включён"), default=True)
+    created_at = models.DateTimeField(_("создан"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("промокод")
+        verbose_name_plural = _("промокоды")
+
+    def __str__(self):
+        return self.code
+
+    def save(self, *args, **kwargs):
+        self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
+
+    @property
+    def uses(self):
+        return self.orders.filter(status=Order.Status.PAID).count()

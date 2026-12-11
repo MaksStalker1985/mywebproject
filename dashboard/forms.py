@@ -364,13 +364,13 @@ class HomeSettingsForm(forms.ModelForm):
 
     # (поле, стандартный текст для подсказки)
     DEFAULTS = {
-        "eyebrow": _("Официальный портал TechVault"),
-        "title": _("Игры и программы — напрямую от производителя"),
-        "lead": _("Скачивайте официальные сборки, следите за обновлениями и общайтесь с командой "
-                  "разработчиков и другими игроками на форуме."),
-        "button1": _("Каталог игр"),
-        "button2": _("Программы"),
-        "featured_title": _("Рекомендуем"),
+        "eyebrow": _("Профессиональные программы и симуляторы"),
+        "title": _("Надёжные программы.\nЖивые миры."),
+        "lead": _("Инструменты для резервного копирования, восстановления и клонирования дисков.\n"
+                  "Открытый морской мир с конструктором собственных кораблей."),
+        "button1": _("Смотреть продукты"),
+        "button2": _("Смотреть обзор"),
+        "featured_title": _("Наши продукты"),
     }
     MAX_IMAGE = 5 * 1024 * 1024
 
@@ -396,8 +396,8 @@ class HomeSettingsForm(forms.ModelForm):
         self.fields["announcement_ru"].help_text = _("Полоса над главным блоком. Пусто — объявления нет.")
         for name in ("announcement_url", "button1_url", "button2_url"):
             self.fields[name].help_text = _("Адрес на сайте (например /catalog/) или полная ссылка https://…")
-        self.fields["button1_url"].help_text += " " + str(_("Пусто — каталог игр."))
-        self.fields["button2_url"].help_text += " " + str(_("Пусто — программы."))
+        self.fields["button1_url"].help_text += " " + str(_("Пусто — все продукты."))
+        self.fields["button2_url"].help_text += " " + str(_("Например, ссылка на видеообзор. Пусто — второй кнопки нет."))
 
     def _clean_url(self, name):
         url = (self.cleaned_data.get(name) or "").strip()
@@ -496,3 +496,77 @@ class NewsForm(forms.ModelForm):
         if commit and old and old != obj.image.name:
             obj.image.storage.delete(old)
         return obj
+
+
+_DT = {"type": "datetime-local"}
+
+
+def _dt_widget():
+    return forms.DateTimeInput(attrs=_DT, format="%Y-%m-%dT%H:%M")
+
+
+class _DiscountForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["products"].queryset = Product.objects.filter(price__gt=0).order_by("title")
+        self.fields["products"].widget = forms.CheckboxSelectMultiple()
+        self.fields["products"].widget.choices = self.fields["products"].choices
+        self.fields["products"].help_text = _("Если не отмечено «на все платные продукты».")
+        for name in ("starts_at", "ends_at"):
+            self.fields[name].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d"]
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("all_products") and not data.get("products"):
+            raise forms.ValidationError(_("Отметьте продукты или «на все платные продукты»."))
+        start, end = data.get("starts_at"), data.get("ends_at")
+        if start and end and end <= start:
+            self.add_error("ends_at", _("Окончание должно быть позже начала."))
+        return data
+
+
+class SaleForm(_DiscountForm):
+    class Meta:
+        from payments.models import Sale
+
+        model = Sale
+        fields = ["title_ru", "title_en", "title_uk", "percent", "all_products", "products", "starts_at", "ends_at",
+                  "show_countdown", "show_banner", "is_active"]
+        widgets = {"starts_at": _dt_widget(), "ends_at": _dt_widget()}
+
+
+class PromoCodeForm(_DiscountForm):
+    class Meta:
+        from payments.models import PromoCode
+
+        model = PromoCode
+        fields = ["code", "percent", "all_products", "products", "starts_at", "ends_at", "max_uses", "note", "is_active"]
+        widgets = {"starts_at": _dt_widget(), "ends_at": _dt_widget()}
+
+    def clean_code(self):
+        import re
+
+        code = self.cleaned_data["code"].strip().upper()
+        if not re.fullmatch(r"[A-Z0-9_-]{3,32}", code):
+            raise forms.ValidationError(_("От 3 до 32 символов: латинские буквы, цифры, «-» и «_»."))
+        return code
+
+
+class FestiveForm(forms.ModelForm):
+    class Meta:
+        model = HomeSettings
+        fields = ["festive_effect", "festive_start", "festive_end", "festive_scope", "festive_intensity"]
+        widgets = {"festive_start": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                   "festive_end": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        help_texts = {
+            "festive_effect": _("«Автоматически»: Рождество и Новый год 15.12–14.01, Валентин 10–14.02, "
+                                "Пасха — неделя до и после (православная и католическая), Хэллоуин 25–31.10."),
+            "festive_start": _("Необязательно. Пусто — без ограничения."),
+            "festive_end": _("Необязательно. Например, включите конфетти на время распродажи."),
+        }
+
+    def clean(self):
+        data = super().clean()
+        if data.get("festive_start") and data.get("festive_end") and data["festive_end"] < data["festive_start"]:
+            self.add_error("festive_end", _("Дата окончания раньше даты начала."))
+        return data

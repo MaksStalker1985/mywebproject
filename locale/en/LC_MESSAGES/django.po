@@ -3657,3 +3657,297 @@ msgstr "Developer reply (public)"
 
 msgid "Оценка"
 msgstr "Rating"
+
+msgid "цена без скидки"
+msgstr "list price"
+
+msgid "скидка, %"
+msgstr "discount, %"
+
+msgid "промокод"
+msgstr "promo code"
+
+msgid "название (RU)"
+msgstr "title (RU)"
+
+msgid "Например: «Зимняя распродажа»."
+msgstr "For example: “Winter sale”."
+
+msgid "название (EN)"
+msgstr "title (EN)"
+
+msgid "название (UK)"
+msgstr "title (UK)"
+
+msgid "на все платные продукты"
+msgstr "on all paid products"
+
+msgid "начало"
+msgstr "start"
+
+msgid "окончание"
+msgstr "end"
+
+msgid "показывать таймер до конца"
+msgstr "show countdown timer"
+
+msgid "баннер вверху сайта"
+msgstr "banner at the top of the site"
+
+msgid "включена"
+msgstr "enabled"
+
+msgid "распродажа"
+msgstr "sale"
+
+msgid "распродажи"
+msgstr "sales"
+
+msgid "код"
+msgstr "code"
+
+msgid "Латиница и цифры, например WINTER25. Регистр не важен."
+msgstr "Latin letters and digits, e.g. WINTER25. Case-insensitive."
+
+msgid "действует с"
+msgstr "valid from"
+
+msgid "действует до"
+msgstr "valid until"
+
+msgid "максимум использований"
+msgstr "maximum uses"
+
+msgid "0 — без ограничения."
+msgstr "0 — unlimited."
+
+msgid "заметка"
+msgstr "note"
+
+msgid "Для себя: где опубликован код (блогер, рассылка, форум…)."
+msgstr ""
+"For yourself: where the code was published (blogger, newsletter, forum…)."
+
+msgid "включён"
+msgstr "enabled"
+
+msgid "промокоды"
+msgstr "promo codes"
+
+msgid "Слишком много попыток. Попробуйте позже."
+msgstr "Too many attempts. Please try again later."
+
+msgid "Скидка распродажи больше — применена она."
+msgstr "The sale discount is bigger, so it is applied."
+
+#, python-format
+msgid "Промокод применён: скидка %(p)s%%."
+msgstr "Promo code applied: %(p)s%% off."
+
+msgid "Промокод убран."
+msgstr "Promo code removed."
+
+msgid "Праздничное оформление"
+msgstr "Holiday decorations"
+
+msgid "Праздничное оформление сохранено."
+msgstr "Holiday decorations saved."
+
+msgid "Скидка"
+msgstr "Discount"
+
+msgid "Купить лицензию"
+msgstr "Buy licence"
+
+msgid "Применить"
+msgstr "Apply"
+
+msgid "Пусто — все продукты."
+msgstr "Empty — all products."
+
+msgid "Например, ссылка на видеообзор. Пусто — второй кнопки нет."
+msgstr "For example, a link to a video review. Empty — no second button."
+
+msgid "Если не отмечено «на все платные продукты»."
+msgstr "If “on all paid products” is not ticked."
+
+msgid "Отметьте продукты или «на все платные продукты»."
+msgstr "Tick products or “on all paid products”."
+
+msgid "Окончание должно быть позже начала."
+msgstr "The end must be later than the start."
+
+msgid "От 3 до 32 символов: латинские буквы, цифры, «-» и «_»."
+msgstr "3 to 32 characters: Latin letters, digits, “-” and “_”."
+
+msgid ""
+"«Автоматически»: Рождество и Новый год 15.12–14.01, Валентин 10–14.02, Пасха"
+" — неделя до и после (православная и католическая), Хэллоуин 25–31.10."
+msgstr ""
+"“Automatic”: Christmas and New Year 15.12–14.01, Valentine’s 10–14.02, "
+"Easter — a week before and after (Orthodox and Western), Halloween 25–31.10."
+
+msgid "Необязательно. Пусто — без ограничения."
+msgstr "Optional. Empty — no limit."
+
+msgid "Необязательно. Например, включите конфетти на время распродажи."
+msgstr "Optional. For example, turn on confetti for the duration of a sale."
+
+msgid "Дата окончания раньше даты начала."
+msgstr "The end date is before the start date."
+
+msgid "Выключено"
+msgstr "Off"
+
+msgid "Автоматически по календарю"
+msgstr "Automatic by calendar"
+
+msgid "Рождество и Новый год: снег и гирлянда"
+msgstr "Christmas and New Year: snow and lights"
+
+msgid "Пасха: яйца и цветы"
+msgstr "Easter: eggs and flowers"
+
+msgid "День святого Валентина: сердца"
+msgstr "Valentine’s Day: hearts"
+
+msgid "Хэллоуин: тыквы и летучие мыши"
+msgstr "Halloween: pumpkins and bats"
+
+msgid "Осень: листопад"
+msgstr "Autumn: falling leaves"
+
+msgid "Праздник или акция: конфетти"
+msgstr "Celebration or promotion: confetti"
+
+msgid "На всех страницах"
+msgstr "On all pages"
+
+msgid "Только на главной"
+msgstr "Home page only"
+
+msgid "Слабо"
+msgstr "Light"
+
+msgid "Обычно"
+msgstr "Normal"
+
+msgid "Сильно"
+msgstr "Strong"
+
+msgid "эффект"
+msgstr "effect"
+
+msgid "показывать с"
+msgstr "show from"
+
+msgid "показывать по"
+msgstr "show until"
+
+msgid "где показывать"
+msgstr "where to show"
+
+msgid "сила эффекта"
+msgstr "effect strength"
+
+msgid "до конца"
+msgstr "ends in"
+
+msgid "Акции и промокоды"
+msgstr "Sales and promo codes"
+
+msgid "на"
+msgstr "on"
+
+msgid "Смотреть"
+msgstr "View"
+
+msgid "Промокод не найден."
+msgstr "Promo code not found."
+
+msgid "Срок действия промокода закончился."
+msgstr "This promo code has expired."
+
+msgid "Промокод больше не действует."
+msgstr "This promo code is no longer valid."
+
+msgid "Промокод не действует для этого продукта."
+msgstr "This promo code does not apply to this product."
+
+#, python-format
+msgid "Промокод %(code)s применён"
+msgstr "Promo code %(code)s applied"
+
+msgid ""
+"Скидки не суммируются: покупатель получает большую из двух — распродажи или "
+"промокода. Скидка фиксируется в заказе и счёте."
+msgstr ""
+"Discounts do not stack: the buyer gets the larger one — the sale or the "
+"promo code. The discount is recorded in the order and invoice."
+
+msgid "Распродажи"
+msgstr "Sales"
+
+msgid "Новая распродажа"
+msgstr "New sale"
+
+msgid "Распродажа"
+msgstr "Sale"
+
+msgid "все платные продукты"
+msgstr "all paid products"
+
+msgid "идёт"
+msgstr "running"
+
+msgid "выключена"
+msgstr "disabled"
+
+msgid "закончилась"
+msgstr "ended"
+
+msgid "запланирована"
+msgstr "scheduled"
+
+msgid "Распродаж пока нет."
+msgstr "No sales yet."
+
+msgid "Промокоды"
+msgstr "Promo codes"
+
+msgid "Новый промокод"
+msgstr "New promo code"
+
+msgid "Ссылка с уже применённым кодом — для рассылки, блогеров и соцсетей:"
+msgstr ""
+"Link with the code already applied — for newsletters, bloggers and social "
+"media:"
+
+msgid "Промокод"
+msgstr "Promo code"
+
+msgid "выключен"
+msgstr "disabled"
+
+msgid "до"
+msgstr "until"
+
+msgid "Промокодов пока нет."
+msgstr "No promo codes yet."
+
+msgid "д"
+msgstr "d"
+
+msgid "Выключить праздничную анимацию"
+msgstr "Turn off holiday animation"
+
+msgid "Включить праздничную анимацию"
+msgstr "Turn on holiday animation"
+
+#, python-format
+msgid "Распродажа «%(obj)s» сохранена."
+msgstr "Sale “%(obj)s” saved."
+
+#, python-format
+msgid "Промокод %(obj)s сохранён."
+msgstr "Promo code %(obj)s saved."

@@ -334,6 +334,19 @@ class Product(models.Model):
     def feature_list(self):
         return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")][:6]
 
+    # --- Распродажа (промокоды учитываются при оплате, см. payments/pricing.py)
+    @property
+    def sale(self):
+        from payments.pricing import active_sale
+
+        return active_sale(self)
+
+    @property
+    def sale_price(self):
+        from payments.pricing import quote
+
+        return quote(self, code="").price if self.sale else self.price
+
     # --- Отзывы
     def can_review(self, user):
         """Платный продукт оценивают купившие; бесплатный и условно-бесплатный — все вошедшие."""

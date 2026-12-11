@@ -63,8 +63,12 @@
           {% if p.has_downloads %}<a class="btn btn-free" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% if p.release_stage == "alpha" %}{% translate "Скачать альфу" %}{% elif p.release_stage == "beta" %}{% translate "Скачать бету" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
           {% if p.release_stage != "release" and nav_pages.roadmap %}<a class="btn btn-ghost" href="{{ nav_pages.roadmap.get_absolute_url }}">{% icon "roadmap" 18 %} {% translate "План развития" %}</a>{% endif %}
         {% else %}
-          <strong class="price">{{ p.price|floatformat:"2" }} {{ p.currency }}</strong>
+          {% with sale=p.sale %}
+          {% if sale %}<span class="sale-flag">🔥 −{{ sale.percent }}% · {{ sale.title }}</span><s class="old-price">{{ p.price|floatformat:"2" }}</s>{% endif %}
+          <strong class="price">{{ p.sale_price|floatformat:"2" }} {{ p.currency }}</strong>
           <small class="muted">{% if p.license_term == "year" %}{% translate "Лицензия на год" %}{% else %}{% translate "Разовая покупка" %}{% endif %}</small>
+          {% if sale and sale.show_countdown %}<small class="countdown-line">{% translate "до конца" %} <span class="countdown" data-ends="{{ sale.ends_at|date:'c' }}">{{ sale.ends_at|timeuntil }}</span></small>{% endif %}
+          {% endwith %}
           <a class="btn" href="{{ p.get_absolute_url }}?buy=1#downloads">{% icon "cart" 18 %} {% translate "Купить" %}</a>
           {% if p.is_shareware %}<a class="btn btn-ghost" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% translate "Пробная версия" %}</a>
           {% elif p.has_demo %}<a class="btn btn-ghost" href="{% url 'catalog:demo' p.slug %}">{% icon "download" 18 %} {% translate "Скачать демо" %}</a>{% endif %}

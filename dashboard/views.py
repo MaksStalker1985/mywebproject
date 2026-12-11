@@ -740,3 +740,114 @@ class ReviewListView(StaffRequiredMixin, ListView):
             review.save(update_fields=["reply", "replied_at"])
             messages.success(request, _("Ответ сохранён."))
         return redirect(request.get_full_path())
+
+
+# --- Распродажи и промокоды ---
+
+class PromotionsView(StaffRequiredMixin, TemplateView):
+    template_name = "dashboard/promotions.html"
+
+    def get_context_data(self, **kwargs):
+        from django.utils import timezone
+
+        from payments.models import PromoCode, Sale
+
+        codes = PromoCode.objects.prefetch_related("products").annotate(
+            paid=Count("orders", filter=Q(orders__status=Order.Status.PAID)),
+            revenue=Sum("orders__amount", filter=Q(orders__status=Order.Status.PAID)))
+        return super().get_context_data(
+            sales=Sale.objects.prefetch_related("products"), codes=codes, now=timezone.now(),
+            site_url=f"{self.request.scheme}://{self.request.get_host()}", **kwargs)
+
+
+def _promo_models():
+    from payments.models import PromoCode, Sale
+
+    return Sale, PromoCode
+
+
+class SaleCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+    from .forms import SaleForm as form_class
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:promotions")
+    success_message = gettext_lazy("Распродажа «%(obj)s» сохранена.")
+    extra_context = {"heading": gettext_lazy("Новая распродажа"), "back_url": reverse_lazy("dashboard:promotions")}
+
+    def get_queryset(self):
+        return _promo_models()[0].objects.all()
+
+
+class SaleUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    from .forms import SaleForm as form_class
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:promotions")
+    success_message = gettext_lazy("Распродажа «%(obj)s» сохранена.")
+    extra_context = {"back_url": reverse_lazy("dashboard:promotions"), "delete_url_name": "dashboard:sale_delete"}
+
+    def get_queryset(self):
+        return _promo_models()[0].objects.all()
+
+
+class SaleDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = "dashboard/confirm_delete.html"
+    success_url = reverse_lazy("dashboard:promotions")
+
+    def get_queryset(self):
+        return _promo_models()[0].objects.all()
+
+
+class PromoCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+    from .forms import PromoCodeForm as form_class
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:promotions")
+    success_message = gettext_lazy("Промокод %(obj)s сохранён.")
+    extra_context = {"heading": gettext_lazy("Новый промокод"), "back_url": reverse_lazy("dashboard:promotions")}
+
+    def get_queryset(self):
+        return _promo_models()[1].objects.all()
+
+
+class PromoUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    from .forms import PromoCodeForm as form_class
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:promotions")
+    success_message = gettext_lazy("Промокод %(obj)s сохранён.")
+    extra_context = {"back_url": reverse_lazy("dashboard:promotions"), "delete_url_name": "dashboard:promo_delete"}
+
+    def get_queryset(self):
+        return _promo_models()[1].objects.all()
+
+
+class PromoDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = "dashboard/confirm_delete.html"
+    success_url = reverse_lazy("dashboard:promotions")
+
+    def get_queryset(self):
+        return _promo_models()[1].objects.all()
+
+
+class FestiveSettingsView(StaffRequiredMixin, UpdateView):
+    """Праздничная анимация сайта: снег, пасхальные яйца, сердца, конфетти…"""
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:festive")
+
+    def get_form_class(self):
+        from .forms import FestiveForm
+
+        return FestiveForm
+
+    def get_object(self, queryset=None):
+        return HomeSettings.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Праздничное оформление"), back_url=reverse("dashboard:index"),
+                                        **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Праздничное оформление сохранено."))
+        return super().form_valid(form)
