@@ -3,6 +3,18 @@
 {% block title %}{{ item.title }}{% endblock %}
 {% block description %}{{ item.excerpt|default:item.title }}{% endblock %}
 {% block og_title %}{{ item.title }} — TechVault{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block extra_head %}
+<meta property="article:published_time" content="{{ item.published_at|date:'c' }}">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "{% if item.tag == 'news' %}NewsArticle{% else %}BlogPosting{% endif %}",
+ "headline": "{{ item.title|escapejs }}", "description": "{{ item.excerpt|default:item.title|escapejs }}",
+ "datePublished": "{{ item.published_at|date:'c' }}", "inLanguage": "{{ LANGUAGE_CODE }}",
+ "mainEntityOfPage": "{{ request.build_absolute_uri|escapejs }}",
+ {% if item.image %}"image": "{{ request.scheme }}://{{ request.get_host }}{{ item.image.url|escapejs }}",{% endif %}
+ "author": {"@type": "Organization", "name": "TechVault"}, "publisher": {"@type": "Organization", "name": "TechVault"}}
+</script>
+{% endblock %}
 {% block og_description %}{{ item.excerpt|default:item.title }}{% endblock %}
 {% block og_image %}{% if item.image %}{{ request.scheme }}://{{ request.get_host }}{{ item.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 

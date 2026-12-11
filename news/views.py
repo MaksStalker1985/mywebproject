@@ -14,6 +14,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from core import attribution
 from core.utils import client_ip
 
 from .models import News, Subscriber
@@ -69,7 +70,8 @@ def subscribe(request):
         return _back(request)
 
     email = form.cleaned_data["email"].strip().lower()
-    sub, created = Subscriber.objects.get_or_create(email=email, defaults={"language": (get_language() or "ru")[:2]})
+    sub, created = Subscriber.objects.get_or_create(email=email, defaults={
+        "language": (get_language() or "ru")[:2], "source": attribution.current(request).get("source", "")})
     if not sub.confirmed:
         link = request.build_absolute_uri(reverse("news:confirm", args=[sub.token]))
         unsubscribe = request.build_absolute_uri(reverse("news:unsubscribe", args=[sub.token]))

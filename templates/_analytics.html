@@ -1,0 +1,24 @@
+{# Аналитика без cookie (Панель → Продвижение). tvTrack(имя, свойства, выручка) — события для обоих сервисов. #}
+{% if marketing.analytics == "plausible" %}
+<script defer data-domain="{{ marketing.analytics_domain }}" src="{{ marketing.script_url }}"></script>
+<script>window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments); };</script>
+{% else %}
+<script defer data-website-id="{{ marketing.analytics_site_id }}" src="{{ marketing.script_url }}"></script>
+{% endif %}
+<script>
+  window.tvTrack = function (name, props, revenue) {
+    try {
+      if (window.plausible) { var o = {props: props || {}}; if (revenue) o.revenue = revenue; window.plausible(name, o); }
+      else if (window.umami) { var p = props || {}; if (revenue) { p.revenue = revenue.amount; p.currency = revenue.currency; } window.umami.track(name, p); }
+    } catch (e) {}
+  };
+  // Скачивания и «Купить» — как цели в аналитике
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href], button[data-open-dialog='pay-dialog']");
+    if (!a) return;
+    var product = document.body.getAttribute("data-product") || "";
+    if (a.matches("button")) { window.tvTrack("Buy click", {product: product}); return; }
+    var href = a.getAttribute("href");
+    if (/\/(download|demo)(\/|$)/.test(href)) window.tvTrack(/\/demo/.test(href) ? "Demo download" : "Download", {product: product});
+  }, true);
+</script>

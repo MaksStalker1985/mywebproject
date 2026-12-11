@@ -179,3 +179,57 @@ class HomeSettings(models.Model):
 
         lang = (get_language() or "ru")[:2]
         return (getattr(self, f"{name}_{lang}", "") or getattr(self, f"{name}_ru", "")).strip() or str(default)
+
+
+class MarketingSettings(models.Model):
+    """Продвижение (Панель → Продвижение): аналитика без cookie и подтверждение сайта в поисковиках."""
+
+    class Analytics(models.TextChoices):
+        OFF = "off", _("Выключена")
+        PLAUSIBLE = "plausible", "Plausible"
+        UMAMI = "umami", "Umami"
+
+    analytics = models.CharField(_("аналитика"), max_length=10, choices=Analytics.choices, default=Analytics.OFF)
+    analytics_domain = models.CharField(
+        _("домен сайта в аналитике"), max_length=100, blank=True,
+        help_text=_("Plausible: домен, как он добавлен в Plausible, например techvault.tech."))
+    analytics_site_id = models.CharField(
+        _("ID сайта"), max_length=64, blank=True,
+        help_text=_("Umami: Website ID из настроек сайта в Umami."))
+    analytics_script = models.URLField(
+        _("адрес скрипта"), blank=True,
+        help_text=_("Пусто — облачный сервис (plausible.io или cloud.umami.is). Для своего сервера — его адрес "
+                    "скрипта, например https://stats.techvault.tech/script.js."))
+    google_verification = models.CharField(
+        _("Google Search Console"), max_length=100, blank=True,
+        help_text=_("Код из метатега google-site-verification (только значение content)."))
+    bing_verification = models.CharField(
+        _("Bing Webmaster Tools"), max_length=100, blank=True,
+        help_text=_("Код из метатега msvalidate.01 (только значение content)."))
+
+    class Meta:
+        verbose_name = _("настройки продвижения")
+        verbose_name_plural = _("настройки продвижения")
+
+    def __str__(self):
+        return str(_("Продвижение"))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    @property
+    def script_url(self):
+        if self.analytics_script:
+            return self.analytics_script
+        return {"plausible": "https://plausible.io/js/script.js",
+                "umami": "https://cloud.umami.is/script.js"}.get(self.analytics, "")
+
+    @property
+    def is_ready(self):
+        return (self.analytics == "plausible" and bool(self.analytics_domain)) or \
+               (self.analytics == "umami" and bool(self.analytics_site_id))

@@ -1,0 +1,81 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Продвижение" %}{% endblock %}
+
+{% block dash %}
+<div class="section-head"><h1>{% translate "Продвижение" %}</h1></div>
+
+<section class="card">
+  <h2>{% translate "Откуда приходят покупатели" %}</h2>
+  <p class="muted small">{% translate "Оплаченные заказы по UTM-меткам ссылок и сайтам-источникам. «Напрямую» — без метки и без перехода с другого сайта." %}</p>
+  <nav class="tabs-inline">{% for d in day_choices %}<a href="?days={{ d }}"{% if d == days %} class="active"{% endif %}>{% blocktranslate %}{{ d }} дн.{% endblocktranslate %}</a>{% endfor %}</nav>
+  <div class="table dash-table cols-5 marketing">
+    <div class="row head"><span>{% translate "Источник" %}</span><span>{% translate "Канал / кампания" %}</span><span>{% translate "Покупок" %}</span><span>{% translate "Выручка" %}</span><span>{% translate "Подписчиков" %}</span></div>
+    {% for r in rows %}
+      <div class="row">
+        <span class="row-title">{{ r.utm_source|default:_("Напрямую") }}</span>
+        <span>{{ r.utm_medium|default:"—" }}{% if r.utm_campaign %} · {{ r.utm_campaign }}{% endif %}</span>
+        <span>{{ r.orders }}</span>
+        <span>{{ r.revenue|floatformat:"-2" }} {{ r.currency }}</span>
+        <span>{{ r.subscribers }}</span>
+      </div>
+    {% endfor %}
+    {% for src, n in sub_only %}
+      <div class="row"><span class="row-title">{{ src|default:_("Напрямую") }}</span><span>—</span><span>0</span><span>—</span><span>{{ n }}</span></div>
+    {% endfor %}
+    {% if not rows and not sub_only %}<p class="muted">{% translate "За этот период оплаченных заказов и подписок нет." %}</p>{% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>{% translate "Ссылка с UTM-метками" %}</h2>
+  <p class="muted small">{% translate "Для постов, видео, рассылок и рекламы: по меткам видно, какой канал принёс покупку. Промокод можно добавить в ту же ссылку." %}</p>
+  <div class="form form-grid utm-builder" id="utm-builder" data-site="{{ site_url }}">
+    <label>{% translate "Страница" %}
+      <select name="page"><option value="/ru/">{% translate "Главная" %}</option>
+        {% for p in products %}<option value="/ru{{ p.get_absolute_url|slice:'3:' }}">{{ p.title }}</option>{% endfor %}
+      </select></label>
+    <label>{% translate "Язык" %}<select name="lang"><option>ru</option><option>en</option><option>uk</option></select></label>
+    <label>utm_source <input name="utm_source" placeholder="youtube, reddit, newsletter…"></label>
+    <label>utm_medium <input name="utm_medium" placeholder="video, social, email, cpc…"></label>
+    <label>utm_campaign <input name="utm_campaign" placeholder="diskforge-2-3"></label>
+    <label>{% translate "Промокод" %} <input name="promo" placeholder="{% translate 'необязательно' %}"></label>
+    <div class="utm-result"><input type="text" readonly id="utm-link" aria-label="{% translate 'Готовая ссылка' %}">
+      <button type="button" class="btn btn-sm" id="utm-copy" data-done="{% translate 'Скопировано' %}">{% translate "Копировать" %}</button></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{% translate "Аналитика и поисковики" %}</h2>
+  <p class="muted small">{% blocktranslate %}Plausible и Umami не используют cookie и не собирают личные данные — баннер согласия не нужен. Счётчик не включается для сотрудников и в Панели. Цели: «Download», «Demo download», «Buy click» и «Purchase» с выручкой — добавьте их в настройках целей сервиса.{% endblocktranslate %}</p>
+  <form method="post" class="form form-grid">
+    {% csrf_token %}
+    {% include "_form_fields.html" %}
+    <div class="form-actions"><button class="btn">{% translate "Сохранить" %}</button></div>
+  </form>
+  <p class="muted small">{% translate "Карта сайта для поисковиков:" %} <code>{{ site_url }}/sitemap.xml</code></p>
+</section>
+
+<script>
+  (function () {
+    var box = document.getElementById("utm-builder"), out = document.getElementById("utm-link");
+    function build() {
+      var v = function (n) { return box.querySelector("[name=" + n + "]").value.trim(); };
+      var path = v("page").replace(/^\/ru\//, "/" + v("lang") + "/");
+      var q = [];
+      ["utm_source", "utm_medium", "utm_campaign", "promo"].forEach(function (n) {
+        var x = v(n); if (x) q.push(n + "=" + encodeURIComponent(n === "promo" ? x.toUpperCase() : x.toLowerCase().replace(/\s+/g, "-")));
+      });
+      out.value = box.dataset.site + path + (q.length ? "?" + q.join("&") : "");
+    }
+    box.addEventListener("input", build);
+    box.addEventListener("change", build);
+    build();
+    document.getElementById("utm-copy").addEventListener("click", function () {
+      out.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(out.value) : Promise.resolve(document.execCommand("copy")))
+        .then(function () { var b = document.getElementById("utm-copy"), t = b.textContent; b.textContent = b.dataset.done; setTimeout(function () { b.textContent = t; }, 1500); });
+    });
+  })();
+</script>
+{% endblock %}

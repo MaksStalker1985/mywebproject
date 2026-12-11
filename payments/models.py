@@ -91,6 +91,10 @@ class Order(models.Model):
     discount_percent = models.PositiveSmallIntegerField(_("скидка, %"), default=0)
     promo_code = models.ForeignKey("PromoCode", verbose_name=_("промокод"), on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name="orders")
+    # Откуда пришёл покупатель: UTM-метки ссылки или сайт-источник (core.attribution)
+    utm_source = models.CharField(_("источник (utm_source)"), max_length=100, blank=True)
+    utm_medium = models.CharField(_("канал (utm_medium)"), max_length=100, blank=True)
+    utm_campaign = models.CharField(_("кампания (utm_campaign)"), max_length=100, blank=True)
     status = models.CharField(_("статус"), max_length=10, choices=Status.choices, default=Status.PENDING)
     provider = models.CharField(_("платёжная система"), max_length=20)
     provider_payment_id = models.CharField(_("ID платежа"), max_length=255, blank=True, db_index=True)

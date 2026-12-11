@@ -2,6 +2,17 @@
 {% load static i18n icons %}
 {% block title %}{% translate "Главная" %}{% endblock %}
 {% block body_class %}page-home{% endblock %}
+{% block extra_head %}
+{# Для поисковиков: название сайта, поиск по каталогу прямо из выдачи и организация-продавец #}
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [
+  {"@type": "WebSite", "name": "TechVault", "url": "{{ request.scheme }}://{{ request.get_host }}/{{ LANGUAGE_CODE }}/", "inLanguage": "{{ LANGUAGE_CODE }}",
+   "potentialAction": {"@type": "SearchAction", "target": "{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:list' %}?q={search_term_string}", "query-input": "required name=search_term_string"}},
+  {"@type": "Organization", "name": "TechVault", "url": "{{ request.scheme }}://{{ request.get_host }}/",
+   "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'img/apple-touch-icon.png' %}"{% if support_email %}, "email": "{{ support_email|escapejs }}"{% endif %}}
+]}
+</script>
+{% endblock %}
 
 {% block content %}
 {# Тексты, кнопки, картинка и блоки главной редактируются в Панели → Главная страница #}

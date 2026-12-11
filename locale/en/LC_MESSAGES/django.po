@@ -3951,3 +3951,326 @@ msgstr "Sale “%(obj)s” saved."
 #, python-format
 msgid "Промокод %(obj)s сохранён."
 msgstr "Promo code %(obj)s saved."
+
+msgid "источник (utm_source)"
+msgstr "source (utm_source)"
+
+msgid "канал (utm_medium)"
+msgstr "medium (utm_medium)"
+
+msgid "кампания (utm_campaign)"
+msgstr "campaign (utm_campaign)"
+
+msgid "Продвижение"
+msgstr "Marketing"
+
+msgid "Настройки продвижения сохранены."
+msgstr "Marketing settings saved."
+
+msgid "Читать полностью"
+msgstr "Read more"
+
+msgid "У вашей учётной записи нет e-mail — укажите его в профиле."
+msgstr "Your account has no e-mail — add it in your profile."
+
+msgid "Не удалось отправить тестовое письмо. Проверьте настройки почты."
+msgstr "Could not send the test email. Check the mail settings."
+
+#, python-format
+msgid "Тестовое письмо отправлено на %(email)s."
+msgstr "Test email sent to %(email)s."
+
+msgid "Отметьте подтверждение отправки."
+msgstr "Tick the sending confirmation."
+
+#, python-format
+msgid "Отправлено писем: %(sent)s."
+msgstr "Emails sent: %(sent)s."
+
+#, python-format
+msgid "Не ушло: %(n)s."
+msgstr "Failed: %(n)s."
+
+#, python-format
+msgid "Осталось: %(n)s — нажмите «Продолжить отправку»."
+msgstr "Remaining: %(n)s — click “Continue sending”."
+
+#, python-format
+msgid "Письмо «%(obj)s» сохранено. Проверьте его и отправьте."
+msgstr "Email “%(obj)s” saved. Review it and send."
+
+msgid "Новое письмо подписчикам"
+msgstr "New email to subscribers"
+
+#, python-format
+msgid "Письмо «%(obj)s» сохранено."
+msgstr "Email “%(obj)s” saved."
+
+msgid "Для Plausible укажите домен сайта."
+msgstr "For Plausible, enter the site domain."
+
+msgid "Для Umami укажите Website ID."
+msgstr "For Umami, enter the Website ID."
+
+msgid "Адрес скрипта должен начинаться с https://"
+msgstr "The script URL must start with https://"
+
+msgid "Только латинские буквы, цифры, точки, дефисы и подчёркивания."
+msgstr "Latin letters, digits, dots, hyphens and underscores only."
+
+msgid "Пусто — подписчики с этим языком получат русский вариант."
+msgstr "Empty — subscribers with this language get the Russian version."
+
+msgid "Адрес на сайте (/catalog/…) или полная ссылка https://…"
+msgstr "A site path (/catalog/…) or a full https://… link"
+
+msgid "Укажите, куда ведёт кнопка."
+msgstr "Enter where the button leads."
+
+msgid "Выключена"
+msgstr "Off"
+
+msgid "аналитика"
+msgstr "analytics"
+
+msgid "домен сайта в аналитике"
+msgstr "site domain in analytics"
+
+msgid ""
+"Plausible: домен, как он добавлен в Plausible, например techvault.tech."
+msgstr "Plausible: the domain as added in Plausible, e.g. techvault.tech."
+
+msgid "ID сайта"
+msgstr "site ID"
+
+msgid "Umami: Website ID из настроек сайта в Umami."
+msgstr "Umami: the Website ID from the site settings in Umami."
+
+msgid "адрес скрипта"
+msgstr "script URL"
+
+msgid ""
+"Пусто — облачный сервис (plausible.io или cloud.umami.is). Для своего "
+"сервера — его адрес скрипта, например "
+"https://stats.techvault.tech/script.js."
+msgstr ""
+"Empty — the cloud service (plausible.io or cloud.umami.is). For your own "
+"server — its script URL, e.g. https://stats.techvault.tech/script.js."
+
+msgid "Google Search Console"
+msgstr "Google Search Console"
+
+msgid "Код из метатега google-site-verification (только значение content)."
+msgstr ""
+"Code from the google-site-verification meta tag (the content value only)."
+
+msgid "Bing Webmaster Tools"
+msgstr "Bing Webmaster Tools"
+
+msgid "Код из метатега msvalidate.01 (только значение content)."
+msgstr "Code from the msvalidate.01 meta tag (the content value only)."
+
+msgid "настройки продвижения"
+msgstr "marketing settings"
+
+msgid "откуда пришёл"
+msgstr "came from"
+
+msgid "метка кампании"
+msgstr "campaign tag"
+
+msgid "Для UTM-меток ссылок в письме (utm_campaign), например diskforge-2-3."
+msgstr ""
+"For UTM tags on links in the email (utm_campaign), e.g. diskforge-2-3."
+
+msgid "тема (RU)"
+msgstr "subject (RU)"
+
+msgid "тема (EN)"
+msgstr "subject (EN)"
+
+msgid "тема (UK)"
+msgstr "subject (UK)"
+
+msgid "Обычный текст. Пустая строка — новый абзац."
+msgstr "Plain text. A blank line starts a new paragraph."
+
+msgid "текст кнопки (RU)"
+msgstr "button text (RU)"
+
+msgid "Например «Скачать обновление». Пусто — без кнопки."
+msgstr "For example “Download the update”. Empty — no button."
+
+msgid "текст кнопки (EN)"
+msgstr "button text (EN)"
+
+msgid "текст кнопки (UK)"
+msgstr "button text (UK)"
+
+msgid "ссылка кнопки"
+msgstr "button link"
+
+msgid ""
+"Адрес на сайте без языка, например /catalog/diskforge/ — подставится язык "
+"подписчика и UTM-метки."
+msgstr ""
+"A site path without language, e.g. /catalog/diskforge/ — the subscriber’s "
+"language and UTM tags are added."
+
+msgid "отправлено"
+msgstr "sent"
+
+msgid "письмо подписчикам"
+msgstr "email to subscribers"
+
+msgid "письма подписчикам"
+msgstr "emails to subscribers"
+
+msgid "Письма подписчикам"
+msgstr "Emails to subscribers"
+
+msgid "Вы получили это письмо, потому что подписались на новости TechVault."
+msgstr "You received this email because you subscribed to TechVault news."
+
+msgid "Напрямую"
+msgstr "Direct"
+
+msgid "Откуда приходят покупатели"
+msgstr "Where buyers come from"
+
+msgid ""
+"Оплаченные заказы по UTM-меткам ссылок и сайтам-источникам. «Напрямую» — без"
+" метки и без перехода с другого сайта."
+msgstr ""
+"Paid orders by link UTM tags and referring sites. “Direct” — no tag and no "
+"visit from another site."
+
+msgid "Источник"
+msgstr "Source"
+
+msgid "Канал / кампания"
+msgstr "Medium / campaign"
+
+msgid "Выручка"
+msgstr "Revenue"
+
+msgid "Подписчиков"
+msgstr "Subscribers"
+
+msgid "За этот период оплаченных заказов и подписок нет."
+msgstr "No paid orders or subscriptions in this period."
+
+msgid "Ссылка с UTM-метками"
+msgstr "Link with UTM tags"
+
+msgid ""
+"Для постов, видео, рассылок и рекламы: по меткам видно, какой канал принёс "
+"покупку. Промокод можно добавить в ту же ссылку."
+msgstr ""
+"For posts, videos, newsletters and ads: the tags show which channel brought "
+"the purchase. A promo code can go in the same link."
+
+msgid "Копировать"
+msgstr "Copy"
+
+msgid "Аналитика и поисковики"
+msgstr "Analytics and search engines"
+
+msgid "Карта сайта для поисковиков:"
+msgstr "Sitemap for search engines:"
+
+#, python-format
+msgid "%(d)s дн."
+msgstr "%(d)s days"
+
+msgid ""
+"Plausible и Umami не используют cookie и не собирают личные данные — баннер "
+"согласия не нужен. Счётчик не включается для сотрудников и в Панели. Цели: "
+"«Download», «Demo download», «Buy click» и «Purchase» с выручкой — добавьте "
+"их в настройках целей сервиса."
+msgstr ""
+"Plausible and Umami use no cookies and collect no personal data — no consent"
+" banner is needed. The counter is off for staff and in the Panel. Goals: "
+"“Download”, “Demo download”, “Buy click” and “Purchase” with revenue — add "
+"them in the service’s goal settings."
+
+msgid "Новое письмо"
+msgstr "New email"
+
+msgid ""
+"Письмо о выпуске можно создать из новости — кнопка 📨 в списке новостей."
+msgstr ""
+"A release email can be created from a news item — the 📨 button in the news "
+"list."
+
+msgid "Письмо"
+msgstr "Email"
+
+msgid "Получателей"
+msgstr "Recipients"
+
+msgid "отправляется"
+msgstr "sending"
+
+msgid "Писем пока нет."
+msgstr "No emails yet."
+
+#, python-format
+msgid "Подтверждённых подписчиков: %(n)s."
+msgstr "Confirmed subscribers: %(n)s."
+
+msgid "Предпросмотр"
+msgstr "Preview"
+
+msgid "Отправка"
+msgstr "Sending"
+
+msgid "Тестовое письмо себе"
+msgstr "Test email to myself"
+
+msgid "Продолжить отправку"
+msgstr "Continue sending"
+
+msgid "Отправить подписчикам"
+msgstr "Send to subscribers"
+
+msgid "Письмо получили все подтверждённые подписчики."
+msgstr "All confirmed subscribers have received the email."
+
+#, python-format
+msgid "Уже получили: %(delivered)s. Осталось отправить: %(remaining)s."
+msgstr "Already received: %(delivered)s. Left to send: %(remaining)s."
+
+#, python-format
+msgid "Не ушло: %(failed)s — эти адреса повторно не отправляются."
+msgstr "Failed: %(failed)s — these addresses are not retried."
+
+#, python-format
+msgid ""
+"Отправить письмо %(remaining)s подписчикам — отменить отправку будет нельзя"
+msgstr "Send the email to %(remaining)s subscribers — this cannot be undone"
+
+#, python-format
+msgid ""
+"За одно нажатие уходит до %(batch)s писем, чтобы почтовый сервер не счёл "
+"рассылку спамом. Если подписчиков больше — нажмите ещё раз, письмо никому не"
+" придёт дважды."
+msgstr ""
+"Up to %(batch)s emails go out per click so the mail server doesn’t treat it "
+"as spam. If there are more subscribers, click again — nobody gets the email "
+"twice."
+
+msgid "Письмо подписчикам об этой новости"
+msgstr "Email subscribers about this news"
+
+msgid "необязательно"
+msgstr "optional"
+
+msgid "Готовая ссылка"
+msgstr "Ready link"
+
+msgid "Скопировано"
+msgstr "Copied"
+
+msgid "Подтверждённых подписчиков пока нет — отправлять некому."
+msgstr "No confirmed subscribers yet — nobody to send to."

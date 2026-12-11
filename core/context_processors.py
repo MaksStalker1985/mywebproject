@@ -19,6 +19,16 @@ def _sale_banner():
     return sale or False
 
 
+def _marketing(request):
+    """Настройки продвижения; счётчик не включается для сотрудников и в Панели — не портит статистику."""
+    from .models import MarketingSettings
+
+    s = MarketingSettings.load()
+    user = getattr(request, "user", None)
+    s.track = s.is_ready and not (user is not None and user.is_staff) and "/manage/" not in request.path
+    return s
+
+
 def _festive(request):
     from .festive import current_effect
     from .models import HomeSettings
@@ -37,4 +47,5 @@ def site(request):
         "support_email": settings.CONTACT_EMAIL,
         "sale_banner": SimpleLazyObject(_sale_banner),
         "festive": SimpleLazyObject(lambda: _festive(request)),
+        "marketing": SimpleLazyObject(lambda: _marketing(request)),
     }

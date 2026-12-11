@@ -17,6 +17,8 @@ from catalog.models import Product
 
 from accounts import roles
 
+from core import attribution
+
 from . import invoices, pricing
 from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
@@ -48,6 +50,7 @@ def checkout(request, slug):
         currency=product.currency,
         provider=provider.name,
         **pricing.order_fields(pricing.quote(product, request)),
+        **attribution.order_fields(request),
     )
     try:
         return redirect(provider.start_checkout(order, request))
@@ -102,7 +105,8 @@ def invoice_request(request, slug):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             order = Order.objects.create(user=request.user, product=product, currency=product.currency,
-                                         provider="invoice", **pricing.order_fields(pricing.quote(product, request)))
+                                         provider="invoice", **pricing.order_fields(pricing.quote(product, request)),
+                                         **attribution.order_fields(request))
             invoice = form.save(commit=False)
             invoice.order = order
             invoice.language = get_language() or settings.LANGUAGE_CODE

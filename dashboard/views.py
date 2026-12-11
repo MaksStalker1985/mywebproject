@@ -851,3 +851,189 @@ class FestiveSettingsView(StaffRequiredMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, _("Праздничное оформление сохранено."))
         return super().form_valid(form)
+
+
+# --- Продвижение: аналитика, UTM-ссылки, источники продаж ---
+
+class MarketingView(StaffRequiredMixin, UpdateView):
+    template_name = "dashboard/marketing.html"
+    success_url = reverse_lazy("dashboard:marketing")
+    DAYS = (30, 90, 365)
+
+    def get_form_class(self):
+        from .forms import MarketingForm
+
+        return MarketingForm
+
+    def get_object(self, queryset=None):
+        from core.models import MarketingSettings
+
+        return MarketingSettings.load()
+
+    def get_context_data(self, **kwargs):
+        import datetime
+
+        from django.utils import timezone
+
+        from news.models import Subscriber
+
+        try:
+            days = int(self.request.GET.get("days", 90))
+        except ValueError:
+            days = 90
+        days = days if days in self.DAYS else 90
+        since = timezone.now() - datetime.timedelta(days=days)
+        paid = Order.objects.filter(status=Order.Status.PAID, paid_at__gte=since)
+        rows = list(paid.values("utm_source", "utm_medium", "utm_campaign", "currency")
+                    .annotate(orders=Count("pk"), revenue=Sum("amount")).order_by("-orders", "-revenue"))
+        subs = dict(Subscriber.objects.filter(created_at__gte=since, confirmed=True)
+                    .values_list("source").annotate(n=Count("pk")))
+        sources = {r["utm_source"] for r in rows}
+        sub_only = sorted(((src, n) for src, n in subs.items() if src not in sources), key=lambda x: -x[1])
+        for r in rows:
+            r["subscribers"] = subs.get(r["utm_source"], 0)
+        return super().get_context_data(
+            heading=_("Продвижение"), rows=rows, sub_only=sub_only, days=days, day_choices=self.DAYS,
+            products=Product.objects.filter(is_published=True).order_by("title"),
+            site_url=f"{self.request.scheme}://{self.request.get_host()}", **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Настройки продвижения сохранены."))
+        return super().form_valid(form)
+
+
+# --- Письма подписчикам ---
+
+def _campaign_model():
+    from news.models import Campaign
+
+    return Campaign
+
+
+def _base_url(request):
+    return request.build_absolute_uri("/").rstrip("/")
+
+
+class CampaignListView(StaffRequiredMixin, ListView):
+    template_name = "dashboard/campaigns.html"
+    paginate_by = 30
+
+    def get_queryset(self):
+        return _campaign_model().objects.annotate(delivered=Count("deliveries"))
+
+    def get_context_data(self, **kwargs):
+        from news.models import Subscriber
+
+        return super().get_context_data(subscribers=Subscriber.objects.filter(confirmed=True).count(), **kwargs)
+
+
+class CampaignCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+    template_name = "dashboard/form.html"
+    success_message = gettext_lazy("Письмо «%(obj)s» сохранено. Проверьте его и отправьте.")
+    extra_context = {"heading": gettext_lazy("Новое письмо подписчикам"), "back_url": reverse_lazy("dashboard:campaigns")}
+
+    def get_form_class(self):
+        from .forms import CampaignForm
+
+        return CampaignForm
+
+    def get_initial(self):
+        """?news=<id> — письмо о новости: заголовок, краткий текст и кнопка «Читать полностью»."""
+        from django.utils import translation
+
+        from news.models import News
+
+        news = News.objects.filter(pk=self.request.GET.get("news") or 0).first()
+        if news is None:
+            return {}
+        initial = {"news": news, "slug": news.slug[:60], "button_url": reverse("news:detail", args=[news.slug])[3:]}
+        for lang in ("ru", "en", "uk"):
+            title, excerpt = getattr(news, f"title_{lang}"), getattr(news, f"excerpt_{lang}")
+            if lang == "ru" or title:
+                with translation.override(lang):
+                    initial[f"subject_{lang}"] = title
+                    initial[f"body_{lang}"] = excerpt or title
+                    initial[f"button_text_{lang}"] = _("Читать полностью")
+        return initial
+
+    def get_success_url(self):
+        return reverse("dashboard:campaign", args=[self.object.pk])
+
+    def get_queryset(self):
+        return _campaign_model().objects.all()
+
+
+class CampaignUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    template_name = "dashboard/form.html"
+    success_message = gettext_lazy("Письмо «%(obj)s» сохранено.")
+    extra_context = {"back_url": reverse_lazy("dashboard:campaigns"), "delete_url_name": "dashboard:campaign_delete"}
+
+    def get_form_class(self):
+        from .forms import CampaignForm
+
+        return CampaignForm
+
+    def get_success_url(self):
+        return reverse("dashboard:campaign", args=[self.object.pk])
+
+    def get_queryset(self):
+        return _campaign_model().objects.all()
+
+
+class CampaignDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = "dashboard/confirm_delete.html"
+    success_url = reverse_lazy("dashboard:campaigns")
+
+    def get_queryset(self):
+        return _campaign_model().objects.all()
+
+
+class CampaignDetailView(StaffRequiredMixin, View):
+    """Предпросмотр на трёх языках, тестовое письмо себе и отправка подписчикам порциями."""
+
+    def _context(self, campaign):
+        from news import campaigns
+
+        lang = self.request.GET.get("lang", "ru")
+        lang = lang if lang in ("ru", "en", "uk") else "ru"
+        msg, html = campaigns.build(campaign, lang, _base_url(self.request))
+        return {"campaign": campaign, "lang": lang, "subject": msg.subject, "html": html,
+                "remaining": campaigns.recipients(campaign).count(),
+                "delivered": campaign.deliveries.count(), "failed": campaign.deliveries.exclude(error="").count(),
+                "batch": campaigns.BATCH}
+
+    def get(self, request, pk):
+        campaign = get_object_or_404(_campaign_model(), pk=pk)
+        return render(request, "dashboard/campaign.html", self._context(campaign))
+
+    def post(self, request, pk):
+        from news import campaigns
+
+        campaign = get_object_or_404(_campaign_model(), pk=pk)
+        if "test" in request.POST:
+            if not request.user.email:
+                messages.error(request, _("У вашей учётной записи нет e-mail — укажите его в профиле."))
+            else:
+                for lang in ("ru", "en", "uk"):
+                    if lang == "ru" or campaign.text("subject", lang) != campaign.subject_ru:
+                        msg, _html = campaigns.build(campaign, lang, _base_url(request), to=request.user.email)
+                        msg.subject = f"[TEST {lang.upper()}] {msg.subject}"
+                        try:
+                            msg.send()
+                        except Exception:
+                            log.exception("Тестовое письмо не ушло")
+                            messages.error(request, _("Не удалось отправить тестовое письмо. Проверьте настройки почты."))
+                            return redirect("dashboard:campaign", pk)
+                messages.success(request, _("Тестовое письмо отправлено на %(email)s.") % {"email": request.user.email})
+        elif "send" in request.POST:
+            if request.POST.get("confirm") != "yes":
+                messages.error(request, _("Отметьте подтверждение отправки."))
+            else:
+                sent, failed, remaining = campaigns.send_batch(campaign, _base_url(request))
+                text = _("Отправлено писем: %(sent)s.") % {"sent": sent}
+                if failed:
+                    text += " " + _("Не ушло: %(n)s.") % {"n": failed}
+                if remaining:
+                    text += " " + _("Осталось: %(n)s — нажмите «Продолжить отправку».") % {"n": remaining}
+                (messages.warning if failed else messages.success)(request, text)
+        return redirect("dashboard:campaign", pk)

@@ -570,3 +570,59 @@ class FestiveForm(forms.ModelForm):
         if data.get("festive_start") and data.get("festive_end") and data["festive_end"] < data["festive_start"]:
             self.add_error("festive_end", _("Дата окончания раньше даты начала."))
         return data
+
+
+class MarketingForm(forms.ModelForm):
+    class Meta:
+        from core.models import MarketingSettings
+
+        model = MarketingSettings
+        fields = ["analytics", "analytics_domain", "analytics_site_id", "analytics_script",
+                  "google_verification", "bing_verification"]
+
+    def clean(self):
+        import re
+
+        data = super().clean()
+        kind = data.get("analytics")
+        if kind == "plausible" and not data.get("analytics_domain"):
+            self.add_error("analytics_domain", _("Для Plausible укажите домен сайта."))
+        if kind == "umami" and not data.get("analytics_site_id"):
+            self.add_error("analytics_site_id", _("Для Umami укажите Website ID."))
+        script = data.get("analytics_script") or ""
+        if script and not script.startswith("https://"):
+            self.add_error("analytics_script", _("Адрес скрипта должен начинаться с https://"))
+        for name in ("analytics_domain", "analytics_site_id", "google_verification", "bing_verification"):
+            value = (data.get(name) or "").strip()
+            if value and not re.fullmatch(r"[A-Za-z0-9._:-]+", value):
+                self.add_error(name, _("Только латинские буквы, цифры, точки, дефисы и подчёркивания."))
+            data[name] = value
+        return data
+
+
+class CampaignForm(forms.ModelForm):
+    class Meta:
+        from news.models import Campaign
+
+        model = Campaign
+        fields = ([f"subject_{l}" for l in LANGS] + [f"body_{l}" for l in LANGS]
+                  + [f"button_text_{l}" for l in LANGS] + ["button_url", "slug", "news"])
+        widgets = {f"body_{l}": forms.Textarea(attrs={"rows": 7}) for l in LANGS}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for lang in ("en", "uk"):
+            for name in ("subject", "body", "button_text"):
+                self.fields[f"{name}_{lang}"].help_text = _("Пусто — подписчики с этим языком получат русский вариант.")
+
+    def clean_button_url(self):
+        url = self.cleaned_data["button_url"].strip()
+        if url and not url.startswith(("/", "https://", "http://")):
+            raise forms.ValidationError(_("Адрес на сайте (/catalog/…) или полная ссылка https://…"))
+        return url
+
+    def clean(self):
+        data = super().clean()
+        if data.get("button_text_ru") and not data.get("button_url"):
+            self.add_error("button_url", _("Укажите, куда ведёт кнопка."))
+        return data

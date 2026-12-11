@@ -1,0 +1,26 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Письма подписчикам" %}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:news' %}">← {% translate "Новости и рассылка" %}</a></nav>
+<div class="section-head">
+  <h1>{% translate "Письма подписчикам" %}</h1>
+  <a class="btn" href="{% url 'dashboard:campaign_create' %}">+ {% translate "Новое письмо" %}</a>
+</div>
+<p class="muted small">{% blocktranslate with n=subscribers %}Подтверждённых подписчиков: {{ n }}.{% endblocktranslate %} {% translate "Письмо о выпуске можно создать из новости — кнопка 📨 в списке новостей." %}</p>
+<div class="table dash-table cols-4">
+  <div class="row head"><span>{% translate "Письмо" %}</span><span>{% translate "Получателей" %}</span><span>{% translate "Статус" %}</span><span></span></div>
+  {% for c in page_obj %}
+    <div class="row">
+      <span><a class="row-title" href="{% url 'dashboard:campaign' c.pk %}">{{ c.subject_ru }}</a><small class="muted">{{ c.created_at|date:"SHORT_DATETIME_FORMAT" }} · utm_campaign={{ c.slug }}</small></span>
+      <span>{{ c.delivered }}</span>
+      <span>{% if c.sent_at %}<span class="status-paid">{% translate "отправлено" %} {{ c.sent_at|date:"SHORT_DATE_FORMAT" }}</span>{% elif c.delivered %}{% translate "отправляется" %}{% else %}<span class="muted">{% translate "черновик" %}</span>{% endif %}</span>
+      <span class="row-actions"><a href="{% url 'dashboard:campaign' c.pk %}">{% translate "Открыть" %}</a></span>
+    </div>
+  {% empty %}
+    <p class="muted">{% translate "Писем пока нет." %}</p>
+  {% endfor %}
+</div>
+{% with page=page_obj %}{% include "_pagination.html" %}{% endwith %}
+{% endblock %}

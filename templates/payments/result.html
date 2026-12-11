@@ -29,4 +29,15 @@
     </div>
   </div>
 </div>
+{% if order.status == "paid" and marketing.track %}
+<script>
+  // Покупка — цель в аналитике с выручкой; один раз на заказ (повторное открытие страницы не считается)
+  window.addEventListener("load", function () {
+    var key = "tv-purchase-{{ order.pk }}";
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch (e) {}
+    window.tvTrack && window.tvTrack("Purchase", {product: "{{ order.product.slug|escapejs }}"},
+      {currency: "{{ order.currency|escapejs }}", amount: {{ order.amount|stringformat:"s" }}});
+  });
+</script>
+{% endif %}
 {% endblock %}

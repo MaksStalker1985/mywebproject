@@ -27,15 +27,19 @@
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
   <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% elif LANGUAGE_CODE == 'uk' %}uk_UA{% else %}ru_RU{% endif %}">
   <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
   {% hreflang_links %}
+  {% if marketing.google_verification %}<meta name="google-site-verification" content="{{ marketing.google_verification }}">{% endif %}
+  {% if marketing.bing_verification %}<meta name="msvalidate.01" content="{{ marketing.bing_verification }}">{% endif %}
+  {% if marketing.track %}{% include "_analytics.html" %}{% endif %}
   {% block extra_head %}{% endblock %}
   <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <script src="{% static 'js/gallery.js' %}" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}{% if festive %} festive-{{ festive.name }}{% endif %}"{% if festive %} data-festive="{{ festive.name }}" data-festive-intensity="{{ festive.intensity }}"{% endif %}>
+<body class="{% block body_class %}{% endblock %}{% if festive %} festive-{{ festive.name }}{% endif %}"{% if festive %} data-festive="{{ festive.name }}" data-festive-intensity="{{ festive.intensity }}"{% endif %}{% block body_attrs %}{% endblock %}>
 {% if sale_banner %}{% with only=sale_banner.products.all %}
 <a class="sale-banner" href="{% if not sale_banner.all_products and only|length == 1 %}{{ only.0.get_absolute_url }}{% else %}{% url 'catalog:list' %}{% endif %}">
   🔥 <strong>{{ sale_banner.title }}</strong> — −{{ sale_banner.percent }}%{% if not sale_banner.all_products %} {% translate "на" %} {% for p in only %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}

@@ -1321,3 +1321,17 @@ body.has-buy-bar .festive-toggle { bottom: 84px; }
 @keyframes festive-lights { 50% { filter: drop-shadow(0 0 7px rgba(255, 240, 150, .9)) brightness(1.35) hue-rotate(90deg); } }
 .festive-paused .site-header::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .festive-christmas .site-header::after { animation: none; } }
+
+/* ---------- Панель: продвижение и рассылки ---------- */
+.tabs-inline { display: flex; gap: 6px; margin: 6px 0 12px; }
+.tabs-inline a { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); font-size: .9rem; }
+.tabs-inline a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dash-table.cols-5.marketing .row { grid-template-columns: 1fr 1fr 90px 140px 110px; }
+.utm-builder { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.utm-builder label { display: flex; flex-direction: column; gap: 4px; }
+.utm-result { grid-column: 1 / -1; display: flex; gap: 8px; }
+.utm-result input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: .9rem; }
+.mail-preview { border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; background: rgba(255, 255, 255, .03); }
+.mail-preview .mail-subject { font-weight: 700; margin: 0 0 10px; }
+.mail-preview p { margin: 0 0 10px; white-space: pre-line; }
+.mail-langs { display: flex; gap: 8px; margin-bottom: 10px; }

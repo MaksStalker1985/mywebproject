@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
-{% url 'dashboard:index' as d_index %}{% url 'dashboard:products' as d_products %}{% url 'dashboard:categories' as d_categories %}{% url 'dashboard:topics' as d_topics %}{% url 'dashboard:messages' as d_messages %}{% url 'dashboard:orders' as d_orders %}{% url 'dashboard:users' as d_users %}{% url 'dashboard:roles' as d_roles %}{% url 'dashboard:pages' as d_pages %}{% url 'dashboard:home_settings' as d_home %}{% url 'dashboard:files' as d_files %}{% url 'dashboard:news' as d_news %}{% url 'dashboard:reviews' as d_reviews %}{% url 'dashboard:promotions' as d_promo %}{% url 'dashboard:festive' as d_festive %}
+{% url 'dashboard:index' as d_index %}{% url 'dashboard:products' as d_products %}{% url 'dashboard:categories' as d_categories %}{% url 'dashboard:topics' as d_topics %}{% url 'dashboard:messages' as d_messages %}{% url 'dashboard:orders' as d_orders %}{% url 'dashboard:users' as d_users %}{% url 'dashboard:roles' as d_roles %}{% url 'dashboard:pages' as d_pages %}{% url 'dashboard:home_settings' as d_home %}{% url 'dashboard:files' as d_files %}{% url 'dashboard:news' as d_news %}{% url 'dashboard:reviews' as d_reviews %}{% url 'dashboard:promotions' as d_promo %}{% url 'dashboard:festive' as d_festive %}{% url 'dashboard:marketing' as d_marketing %}
 <div class="dash">
   <aside class="dash-nav">
     <h3>{% translate "Панель управления" %}</h3>
@@ -13,6 +13,7 @@
     <a href="{{ d_messages }}" {% if d_messages in request.path %}class="active"{% endif %}>✉ {% translate "Обращения" %}</a>
     <a href="{{ d_orders }}" {% if d_orders in request.path %}class="active"{% endif %}>💳 {% translate "Заказы" %}</a>
     <a href="{{ d_users }}" {% if d_users in request.path %}class="active"{% endif %}>👥 {% translate "Пользователи" %}</a>
+    <a href="{{ d_marketing }}" {% if d_marketing in request.path %}class="active"{% endif %}>📈 {% translate "Продвижение" %}</a>
     <a href="{{ d_festive }}" {% if d_festive in request.path %}class="active"{% endif %}>🎄 {% translate "Праздничное оформление" %}</a>
     <a href="{{ d_promo }}" {% if d_promo in request.path %}class="active"{% endif %}>🔥 {% translate "Акции и промокоды" %}</a>
     <a href="{{ d_reviews }}" {% if d_reviews in request.path %}class="active"{% endif %}>⭐ {% translate "Отзывы" %}</a>

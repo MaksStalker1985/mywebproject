@@ -6,6 +6,7 @@
 {% block og_description %}{{ product.loc_short_description }}{% endblock %}
 {% block og_image %}{% if cover_url %}{{ cover_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block body_class %}page-product{% endblock %}
+{% block body_attrs %} data-product="{{ product.slug }}"{% endblock %}
 {% block extra_head %}<script type="application/ld+json">{{ structured_data }}</script>{% endblock %}
 
 {% block content %}

@@ -1,0 +1,40 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{{ campaign.subject_ru }}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:campaigns' %}">← {% translate "Письма подписчикам" %}</a></nav>
+<div class="section-head">
+  <h1>{{ campaign.subject_ru }}</h1>
+  <a class="btn btn-ghost" href="{% url 'dashboard:campaign_edit' campaign.pk %}">{% translate "Изменить" %}</a>
+</div>
+
+<section class="card">
+  <h2>{% translate "Предпросмотр" %}</h2>
+  <nav class="tabs-inline">{% for code, name in LANGUAGES %}<a href="?lang={{ code }}"{% if code == lang %} class="active"{% endif %}>{{ code|upper }}</a>{% endfor %}</nav>
+  <div class="mail-preview">
+    <p class="mail-subject">{% translate "Тема" %}: {{ subject }}</p>
+    <iframe title="{% translate 'Предпросмотр' %}" sandbox="" srcdoc="{{ html }}" style="width:100%;height:420px;border:0;border-radius:8px;background:#fff"></iframe>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{% translate "Отправка" %}</h2>
+  <p>{% blocktranslate %}Уже получили: {{ delivered }}. Осталось отправить: {{ remaining }}.{% endblocktranslate %}{% if failed %} <span class="msg-error">{% blocktranslate %}Не ушло: {{ failed }} — эти адреса повторно не отправляются.{% endblocktranslate %}</span>{% endif %}</p>
+  <form method="post" class="inline">{% csrf_token %}
+    <button class="btn btn-ghost" name="test" value="1">🧪 {% translate "Тестовое письмо себе" %}</button>
+  </form>
+  {% if remaining %}
+  <form method="post" class="form">{% csrf_token %}
+    <label class="checkbox"><input type="checkbox" name="confirm" value="yes" required>
+      {% blocktranslate %}Отправить письмо {{ remaining }} подписчикам — отменить отправку будет нельзя{% endblocktranslate %}</label>
+    <p class="muted small">{% blocktranslate %}За одно нажатие уходит до {{ batch }} писем, чтобы почтовый сервер не счёл рассылку спамом. Если подписчиков больше — нажмите ещё раз, письмо никому не придёт дважды.{% endblocktranslate %}</p>
+    <button class="btn" name="send" value="1">📨 {% if delivered %}{% translate "Продолжить отправку" %}{% else %}{% translate "Отправить подписчикам" %}{% endif %}</button>
+  </form>
+  {% elif delivered %}
+    <p class="status-paid">✓ {% translate "Письмо получили все подтверждённые подписчики." %}</p>
+  {% else %}
+    <p class="muted">{% translate "Подтверждённых подписчиков пока нет — отправлять некому." %}</p>
+  {% endif %}
+</section>
+{% endblock %}
