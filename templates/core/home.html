@@ -9,9 +9,11 @@
 <p class="home-announcement">📣 {% if home.announcement_url %}<a href="{{ home.announcement_url }}">{{ home.announcement }}</a>{% else %}{{ home.announcement }}{% endif %}</p>
 {% endif %}
 
-<section class="home-hero{% if home.hero_image %} has-image{% endif %}">
+<section class="home-hero{% if home.hero_image %} has-image{% elif hero_shots %} has-shots{% endif %}">
   <div class="home-hero-media" aria-hidden="true">
     {% if home.hero_image %}<img src="{{ home.hero_image.url }}" alt="">
+    {% elif hero_shots %}
+    {% for shot in hero_shots %}<img class="hero-shot hero-shot-{{ forloop.counter }}" src="{{ shot.url }}" alt="">{% endfor %}
     {% else %}
     <img class="logo-for-light hero-emblem-img" src="{% static 'img/emblem-light.webp' %}" alt="" width="231" height="256">
     <img class="logo-for-dark hero-emblem-img" src="{% static 'img/emblem-dark.webp' %}" alt="" width="286" height="256">
@@ -42,7 +44,7 @@
   <div class="showcase">
     {% for p in products %}
     <article class="showcase-card">
-      <a class="showcase-cover cover-{{ p.kind }}" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+      <a class="showcase-cover cover-{{ p.kind }}" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true"{% if p.cover %} style="--cover: url('{{ p.cover.url }}')"{% endif %}>
         {% if p.cover %}<img src="{{ p.cover.url }}" alt="" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}
         <span class="os-chips">{% for os in p.platform_oses %}<span class="os-chip">{% os_icon os 14 %} {% if os == "windows" %}Windows{% elif os == "linux" %}Linux{% else %}macOS{% endif %}</span>{% endfor %}</span>
       </a>
@@ -58,6 +60,7 @@
           <strong class="price">{% translate "Бесплатно" %}</strong>
           <small class="muted">{% if p.release_stage != "release" %}{{ p.get_release_stage_display }}{% else %}{% translate "Скачивание без оплаты" %}{% endif %}</small>
           {% if p.has_downloads %}<a class="btn btn-free" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% if p.release_stage == "alpha" %}{% translate "Скачать альфу" %}{% elif p.release_stage == "beta" %}{% translate "Скачать бету" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
+          {% if p.release_stage != "release" and nav_pages.roadmap %}<a class="btn btn-ghost" href="{{ nav_pages.roadmap.get_absolute_url }}">{% icon "roadmap" 18 %} {% translate "План развития" %}</a>{% endif %}
         {% else %}
           <strong class="price">{{ p.price|floatformat:"2" }} {{ p.currency }}</strong>
           <small class="muted">{% if p.license_term == "year" %}{% translate "Лицензия на год" %}{% else %}{% translate "Разовая покупка" %}{% endif %}</small>
@@ -88,8 +91,19 @@
   <div>
     <div class="section-head"><h2>{% translate "Последние новости" %}</h2><a class="more-link" href="{% url 'news:list' %}">{% translate "Все новости" %} {% icon "arrow-right" 16 %}</a></div>
     <div class="news-cards">
-      {% for n in news_items %}{% include "news/_card.html" %}
-      {% empty %}<p class="muted">{% translate "Новостей пока нет." %}</p>{% endfor %}
+      {% for n in news_items %}{% include "news/_card.html" %}{% endfor %}
+      {% for p in product_updates %}
+      <a class="news-card" href="{{ p.get_absolute_url }}">
+        <span class="news-thumb">{% if p.cover %}<img src="{{ p.cover.url }}" alt="" loading="lazy">{% endif %}</span>
+        <span class="news-text">
+          <span class="news-tag tag-update">{% translate "Обновление" %}</span>
+          <strong>{{ p.title }} {{ p.version }}</strong>
+          <small class="muted">{{ p.updated_at|date:"DATE_FORMAT" }}</small>
+          <span class="news-excerpt">{{ p.loc_short_description }}</span>
+        </span>
+      </a>
+      {% endfor %}
+      {% if not news_items and not product_updates %}<p class="muted">{% translate "Новостей пока нет." %}</p>{% endif %}
     </div>
   </div>
   {% include "news/_subscribe.html" %}

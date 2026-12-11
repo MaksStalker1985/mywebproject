@@ -317,12 +317,15 @@ class Product(models.Model):
 
     @property
     def platform_oses(self):
-        """ОС для значков в карточке: по загруженным сборкам или по полю «платформа»."""
-        oses = [b.os for b in self.os_builds]
+        """ОС для значков в карточке: по загруженным сборкам (полным и демо),
+        а если их нет — по полю «платформа»."""
+        order = [o for o in ProductBuild.OS.values if o != ProductBuild.OS.ANY]
+        found = {b.os for b in self._builds(ProductBuild.Edition.FULL) + self._builds(ProductBuild.Edition.DEMO)}
+        oses = [o for o in order if o in found]
         if oses:
             return oses
         return {"windows": ["windows"], "linux": ["linux"], "macos": ["macos"],
-                "cross": ["windows", "linux", "macos"]}.get(self.platform, [])
+                "cross": ["windows", "linux"]}.get(self.platform, [])
 
     @property
     def loc_description(self):

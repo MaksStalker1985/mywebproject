@@ -112,3 +112,39 @@ class ShowcaseTests(TestCase):
         self.assertContains(page, "showcase-card")
         self.assertContains(page, "Клонирование дисков")
         self.assertContains(self.client.get("/en/"), "Professional Software")
+
+
+class LiveProductsTests(TestCase):
+    """Главная с продуктами, которые есть на techvault.tech: DiskForge и MarineWorld."""
+
+    def setUp(self):
+        self.addCleanup(translation.activate, "ru")
+
+    def test_migration_fills_only_empty_fields(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        fill = import_module("catalog.migrations.0015_fill_showcase_texts").fill
+        disk = Product.objects.create(title="DiskForge", slug="diskforge", kind="software", price=65, is_published=True)
+        game = Product.objects.create(title="MarineWorld", slug="marineworld", kind="game", is_published=True,
+                                      badge="Моя метка")
+        fill(apps, None)
+        disk.refresh_from_db()
+        game.refresh_from_db()
+        self.assertIn("Disk to Disk", disk.features)
+        self.assertEqual(disk.badge_en, "Professional Software")
+        self.assertEqual(game.badge, "Моя метка")  # заполненное в Панели не трогаем
+        self.assertIn("in-game constructor", game.features_en)
+
+    def test_home_without_news_shows_product_releases_software_first(self):
+        Product.objects.create(title="MarineWorld", slug="marineworld", kind="game", is_published=True,
+                               version="0.0.11a")
+        Product.objects.create(title="DiskForge", slug="diskforge", kind="software", price=65, is_published=True,
+                               version="2.2.1", platform="cross")
+        html = self.client.get("/ru/").content.decode()
+        self.assertIn("DiskForge 2.2.1", html)
+        self.assertIn("MarineWorld 0.0.11a", html)
+        self.assertLess(html.index('href="/ru/catalog/diskforge/"'), html.index('href="/ru/catalog/marineworld/"'))
+        self.assertIn("Linux", html)
+        self.assertNotIn("macOS", html)

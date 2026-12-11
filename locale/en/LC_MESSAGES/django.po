@@ -3098,13 +3098,6 @@ msgstr ""
 "Engineered Software.\n"
 "Immersive Worlds."
 
-msgid ""
-"Профессиональные инструменты для защиты данных и восстановления системы.\n"
-"Реалистичный морской симулятор и судостроение."
-msgstr ""
-"Professional tools for data protection and system recovery.\n"
-"Realistic maritime simulation and shipbuilding."
-
 msgid "Смотреть продукты"
 msgstr "Explore Products"
 
@@ -3380,3 +3373,10 @@ msgstr "Your email address"
 
 msgid "Поиск по e-mail"
 msgstr "Search by e-mail"
+
+msgid ""
+"Инструменты для резервного копирования, восстановления и клонирования дисков.\n"
+"Открытый морской мир с конструктором собственных кораблей."
+msgstr ""
+"Tools for disk backup, recovery and cloning.\n"
+"An open maritime world where you build your own vessels."

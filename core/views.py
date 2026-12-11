@@ -26,8 +26,8 @@ def _home_content():
         "announcement_url": s.announcement_url,
         "eyebrow": s.text("eyebrow", _("Профессиональные программы и симуляторы")),
         "title": s.text("title", _("Надёжные программы.\nЖивые миры.")),
-        "lead": s.text("lead", _("Профессиональные инструменты для защиты данных и восстановления системы.\n"
-                                 "Реалистичный морской симулятор и судостроение.")),
+        "lead": s.text("lead", _("Инструменты для резервного копирования, восстановления и клонирования дисков.\n"
+                                 "Открытый морской мир с конструктором собственных кораблей.")),
         "button1": s.text("button1", _("Смотреть продукты")),
         "button1_url": s.button1_url or reverse("catalog:list"),
         # Вторая кнопка (например, видеообзор) — только если задана ссылка
@@ -49,10 +49,17 @@ def home(request):
     published = Product.objects.filter(is_published=True).prefetch_related("builds")
     # Блок продуктов: отмеченные «рекомендуемые», а если таких нет — последние опубликованные
     products = list(published.filter(is_featured=True)[:4]) or list(published[:4])
+    # Сначала программы, потом игры (как в макете: окно программы крупно, игра — рядом)
+    products.sort(key=lambda p: p.kind != Product.Kind.SOFTWARE)
+    news_items = list(News.objects.published().select_related("product")[:2])
     context = {
         "home": _home_content(),
         "products": products,
-        "news_items": News.objects.published().select_related("product")[:2],
+        # Картинка главного блока, пока своя не загружена: обложки продуктов (окно программы + игра)
+        "hero_shots": [p.cover for p in products if p.cover][:2],
+        "news_items": news_items,
+        # Пока новостей нет — последние выпуски продуктов
+        "product_updates": [] if news_items else list(published.order_by("-updated_at")[:2]),
         "paddle": settings.PAYMENTS_PROVIDER == "paddle" and not card_provider_problems(),
     }
     return render(request, "core/home.html", context)
