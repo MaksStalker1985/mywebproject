@@ -6067,3 +6067,36 @@ msgid ""
 msgstr ""
 "A Personal license needs the hardware code: DiskForge → License. Enter it in"
 " your account or reply to this email with it."
+
+msgid "цена за единицу"
+msgstr "price per unit"
+
+msgid ""
+"Покупатель указывает количество (рабочих мест, лицензий) — до 100; сумма = "
+"цена × количество."
+msgstr ""
+"The buyer enters a quantity (seats, licenses) — up to 100; total = price × "
+"quantity."
+
+msgid "количество"
+msgstr "quantity"
+
+msgid "за место"
+msgstr "per seat"
+
+msgid "Количество рабочих мест"
+msgstr "Number of seats"
+
+msgid "Цена указана за одно место; итог — ниже."
+msgstr "The price is per seat; the total is below."
+
+#, python-format
+msgid "%(price)s %(currency)s за место"
+msgstr "%(price)s %(currency)s per seat"
+
+msgid "Итого"
+msgstr "Total"
+
+#, python-format
+msgid "Место %(n)s"
+msgstr "Seat %(n)s"

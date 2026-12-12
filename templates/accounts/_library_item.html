@@ -21,9 +21,15 @@
     {% for k in p.keys %}{% if k.df %}{% with df=k.df %}
     <div class="license-key df-license small">
       <span class="muted">🔏 {% blocktranslate with edition=df.get_edition_display %}Лицензия DiskForge {{ edition }}{% endblocktranslate %}:</span>
-      {% if df.issued_license %}
-        <a class="btn btn-sm" href="{% url 'payments:diskforge_file' k.pk 'license' %}">⬇ {% translate "Файл .license" %}</a>
-        <a class="link-btn neutral" href="{% url 'payments:diskforge_file' k.pk 'activation' %}">{% translate "Код активации" %}</a>
+      {% if k.dfs|length > 1 %}
+        <ul class="key-devices">{% for seat in k.dfs %}<li>{% blocktranslate with n=forloop.counter %}Место {{ n }}{% endblocktranslate %}:
+          {% if seat.issued_license %}<a href="{% url 'payments:diskforge_file' seat.pk 'license' %}">⬇ {% translate "Файл .license" %}</a> ·
+            <a href="{% url 'payments:diskforge_file' seat.pk 'activation' %}">{% translate "Код активации" %}</a>
+          {% elif seat.payment_status == "refunded" %}<span class="status-failed">{% translate "возврат оплаты" %}</span>
+          {% else %}<span class="muted">{% translate "готовится — пришлём на e-mail после проверки оплаты" %}</span>{% endif %}</li>{% endfor %}</ul>
+      {% elif df.issued_license %}
+        <a class="btn btn-sm" href="{% url 'payments:diskforge_file' df.pk 'license' %}">⬇ {% translate "Файл .license" %}</a>
+        <a class="link-btn neutral" href="{% url 'payments:diskforge_file' df.pk 'activation' %}">{% translate "Код активации" %}</a>
       {% elif df.payment_status == "refunded" %}<span class="status-failed">{% translate "возврат оплаты" %}</span>
       {% else %}
         <span>{% translate "готовится — пришлём на e-mail после проверки оплаты" %}</span>

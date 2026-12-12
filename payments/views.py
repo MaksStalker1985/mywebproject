@@ -74,7 +74,9 @@ def pick_edition(request, product):
 
 def owns(user, product, edition):
     """Есть ли уже лицензия. Купившему одно издание можно докупить другое; срочную лицензию —
-    продлить за 30 дней до окончания."""
+    продлить за 30 дней до окончания. Издание «цена за единицу» можно докупать сколько угодно."""
+    if edition is not None and edition.per_unit:
+        return False
     if edition is None or not product.is_purchased_by(user):
         owned = product.is_owned_by(user)
     else:
@@ -188,7 +190,7 @@ def checkout(request, slug):
         hardware_code=diskforge.hardware_code_for_order(request, product),
         currency=product.currency,
         provider=provider.name,
-        **pricing.order_fields(pricing.quote(product, request, edition=edition)),
+        **pricing.order_fields(pricing.quote(product, request, edition=edition), pricing.quantity_for(request, edition)),
         **licensing.order_terms(provider.name, product, edition),
         **attribution.order_fields(request),
     )
@@ -274,7 +276,8 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
     buyer = request.buyer
     existing = (Order.objects.filter(user=buyer, product=product, bundle=bundle, edition=edition,
                                      provider="invoice", status=Order.Status.PENDING, invoice__isnull=False).first())
-    if existing and guest.can_see_order(request, existing):
+    quantity = pricing.quantity_for(request, edition)
+    if existing and guest.can_see_order(request, existing) and not (edition and edition.per_unit):
         messages.info(request, _("По этому продукту у вас уже есть неоплаченный счёт."))
         return redirect("payments:invoice", existing.pk)
 
@@ -293,7 +296,7 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
         with transaction.atomic():
             order = Order.objects.create(user=buyer, product=product, bundle=bundle, currency=item.currency,
                                          hardware_code=diskforge.hardware_code_for_order(request, product),
-                                         provider="invoice", **pricing.order_fields(quote),
+                                         provider="invoice", **pricing.order_fields(quote, quantity),
                                          **licensing.order_terms("invoice", product, edition, bundle),
                                          **attribution.order_fields(request))
             invoice = form.save(commit=False)
@@ -310,6 +313,8 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
     return render(request, "payments/invoice_request.html", {
         "form": form, "item": item, "item_title": title, "seller": seller, "quote": quote,
         "ask_hardware_code": product is not None and diskforge.product_wants_code(product),
+        "per_unit": bool(edition and edition.per_unit), "quantity": quantity, "max_quantity": pricing.MAX_QUANTITY,
+        "total": quote.price * quantity if quote else None,
         "hardware_code": diskforge.hardware_code_for_order(request, product)})
 
 

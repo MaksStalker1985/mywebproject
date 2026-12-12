@@ -581,7 +581,7 @@ class ProductEditionForm(forms.ModelForm):
         model = ProductEdition
         fields = ["subscription_type", "price", "name", "name_en", "name_uk", "description", "description_en",
                   "description_uk", "features", "features_en", "features_uk", "is_default", "is_active", "order",
-                  "diskforge_edition", "diskforge_lifetime", "diskforge_features"]
+                  "per_unit", "diskforge_edition", "diskforge_lifetime", "diskforge_features"]
         widgets = {f"features{sfx}": forms.Textarea(attrs={"rows": 5}) for sfx in ("", "_en", "_uk")}
 
     def __init__(self, *args, product=None, **kwargs):

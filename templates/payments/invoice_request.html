@@ -10,6 +10,18 @@
   <form method="post" class="card form">
     {% csrf_token %}
     {% include "_form_fields.html" %}
+    {% if per_unit %}<label class="qty-field">{% translate "Количество рабочих мест" %}
+      <input type="number" name="quantity" value="{{ quantity }}" min="1" max="{{ max_quantity }}" required
+             data-unit-price="{{ quote.price|stringformat:'s' }}">
+      <small class="muted">{% blocktranslate with price=quote.price|floatformat:"-2" currency=item.currency %}{{ price }} {{ currency }} за место{% endblocktranslate %} · {% translate "Итого" %}: <strong data-qty-total>{{ total|floatformat:"-2" }}</strong> {{ item.currency }}</small></label>
+    <script>
+      document.querySelectorAll(".qty-field input").forEach(function (i) {
+        i.addEventListener("input", function () {
+          var n = Math.max(1, Math.min(+i.max, parseInt(i.value, 10) || 1));
+          i.closest("label").querySelector("[data-qty-total]").textContent = (+i.dataset.unitPrice * n).toFixed(2).replace(/\.00$/, "");
+        });
+      });
+    </script>{% endif %}
     {% if ask_hardware_code %}<label class="hw-code-field">{% translate "Код оборудования для Personal (необязательно)" %}
       <input name="hardware_code" value="{{ hardware_code }}" maxlength="80" spellcheck="false" autocomplete="off"
              placeholder="{% translate 'DiskForge → Лицензия: 64 символа' %}">

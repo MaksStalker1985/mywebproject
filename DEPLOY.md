@@ -223,8 +223,15 @@ sudo bash /var/www/django-site/deploy/update.sh            # git pull + зави
    `/etc/techvault/techvault.env`, затирает временную копию и перезапускает сайт. Не создавайте новый ключ —
    DiskForge проверяет существующий. Для Windows-машины есть `deploy/install-diskforge-key.ps1` (запуск от
    имени администратора).
-4. Панель → Игры и ПО → DiskForge → 💶 Издания и цены: у изданий Personal и Technician выберите
-   «Лицензия DiskForge», при необходимости Lifetime Upgrades и функции.
+4. Издания DiskForge — одной командой (повторный запуск безопасен, цены и тексты из Панели не меняет):
+   ```bash
+   sudo techvault-manage setup_diskforge_editions
+   ```
+   Создаются бессрочные Personal (один компьютер, код оборудования), Technician, Company (места Technician,
+   цена за место — покупатель указывает количество, каждое место — отдельная подписанная лицензия) и
+   Corporate (без цены — «Запросить предложение»). Затем Панель → Игры и ПО → DiskForge → 💶 Издания и цены:
+   укажите цены Personal, Technician и Company (за одно место), при необходимости Lifetime Upgrades и функции.
+   Пока цены нет, издание показывается «Цена по запросу».
 5. Сотрудникам, которые выдают лицензии, назначьте в Django admin права `view/add/change_licenseorder`,
    `verify_payment`, `issue_license`, `view_issuedlicense` (суперпользователю уже доступно всё).
 

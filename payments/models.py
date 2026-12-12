@@ -118,6 +118,8 @@ class Order(models.Model):
     paid_at = models.DateTimeField(_("оплачен"), null=True, blank=True)
     refund_id = models.CharField(_("ID возврата"), max_length=255, blank=True)
     refunded_at = models.DateTimeField(_("возврат оформлен"), null=True, blank=True)
+    # Количество единиц у издания «цена за единицу» (amount — уже за все единицы)
+    quantity = models.PositiveSmallIntegerField(_("количество"), default=1)
     # Код оборудования DiskForge Personal (64 hex), если покупатель указал его при покупке
     hardware_code = models.CharField(_("код оборудования"), max_length=64, blank=True)
     # Язык сайта при заказе — на нём придёт письмо о покупке
@@ -145,11 +147,20 @@ class Order(models.Model):
         return self.bundle if self.bundle_id else self.product
 
     @property
-    def item_title(self):
-        """«DiskForge Technician» — продукт и издание (или набор) для заказа, счёта и писем."""
+    def item_name(self):
+        """«DiskForge Technician» — продукт и издание (или набор), без количества."""
         if self.bundle_id:
             return self.bundle.title
         return f"{self.product.title} {self.edition_name}".strip()
+
+    @property
+    def item_title(self):
+        """Название для заказа и писем; при нескольких единицах — «… × 5»."""
+        return f"{self.item_name} × {self.quantity}" if self.quantity > 1 else self.item_name
+
+    @property
+    def unit_amount(self):
+        return (self.amount / self.quantity).quantize(self.amount) if self.quantity > 1 else self.amount
 
     @property
     def item_version(self):

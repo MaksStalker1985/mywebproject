@@ -99,9 +99,24 @@ def quote(product, request=None, code=None, edition=None):
     return result
 
 
-def order_fields(q):
-    """Поля заказа по расчёту цены."""
-    return {"amount": q.price, "list_price": q.list_price, "discount_percent": q.percent, "promo_code": q.promo,
+MAX_QUANTITY = 100
+
+
+def quantity_for(request, edition):
+    """Количество единиц из формы (POST или ссылки) — только у издания «цена за единицу», 1…100."""
+    if edition is None or not edition.per_unit:
+        return 1
+    raw = request.POST.get("quantity") or request.GET.get("quantity") or "1"
+    try:
+        return max(1, min(MAX_QUANTITY, int(raw)))
+    except (TypeError, ValueError):
+        return 1
+
+
+def order_fields(q, quantity=1):
+    """Поля заказа по расчёту цены; у нескольких единиц сумма и цена без скидки — за все."""
+    return {"amount": q.price * quantity, "list_price": q.list_price * quantity, "quantity": quantity,
+            "discount_percent": q.percent, "promo_code": q.promo,
             "edition": q.edition, "edition_name": q.edition.display_name if q.edition else ""}
 
 

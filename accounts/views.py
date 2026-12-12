@@ -71,7 +71,8 @@ def cabinet(request):
         p.license = p.license_for(user)
         p.keys = keys.get(p.pk, [])
         for k in p.keys:
-            k.df = diskforge.license_order_for(k) if k.edition_id else None
+            k.dfs = diskforge.license_orders_for(k) if k.edition_id else []
+            k.df = k.dfs[0] if k.dfs else None
     expired = [lic for lic in License.objects.filter(user=user, revoked=False, expires_at__lte=timezone.now())
                .exclude(product__in=[p.pk for p in library]).select_related("product").order_by("-expires_at")]
     seen, expired_unique = set(), []

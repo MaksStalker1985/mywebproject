@@ -192,5 +192,8 @@ def _guest(request, item, options, owned, card, invoice_url):
                          % {"email": email})
 
     if method == "invoice" or not options["card"]:
+        qty = request.POST.get("quantity", "")
+        if qty.isdigit() and int(qty) > 1:
+            invoice_url += ("&" if "?" in invoice_url else "?") + f"quantity={int(qty)}"
         return redirect(invoice_url)
     return card()

@@ -178,7 +178,7 @@
       {% if e.is_default %}<span class="edition-badge">{% translate "Популярный выбор" %}</span>{% endif %}
       <h3>{{ e.loc_name }}</h3>
       {% if e.loc_description %}<p class="muted">{{ e.loc_description }}</p>{% endif %}
-      <p class="edition-price">{% if q %}{% if q.discounted %}<s class="old-price">{{ q.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ q.price|floatformat:"-2" }}</strong> {{ product.currency }}{% else %}<strong>{% translate "Цена по запросу" %}</strong>{% endif %}</p>
+      <p class="edition-price">{% if q %}{% if q.discounted %}<s class="old-price">{{ q.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ q.price|floatformat:"-2" }}</strong> {{ product.currency }}{% if e.per_unit %} <span class="muted">{% translate "за место" %}</span>{% endif %}{% else %}<strong>{% translate "Цена по запросу" %}</strong>{% endif %}</p>
       {% with t=e.term %}{% if t %}<p class="edition-term small">{% if t.auto_renew %}🔁 {% endif %}{{ t.loc_name }}{% if t.auto_renew %} · {% translate "автопродление, отмена в любой момент" %}{% endif %}</p>{% endif %}{% endwith %}
       {% if e.feature_list %}<ul class="price-points">{% for f in e.feature_list %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
       <div class="edition-action">
@@ -343,12 +343,17 @@
     {% for x in editions_for_sale %}
     <label class="edition-option">
       <input type="radio" name="edition-choice" value="{{ x.edition.pk }}"{% if x.edition == selected_edition %} checked{% endif %}
-             data-name="{{ x.edition.loc_name }}" data-price="{{ x.quote.price|floatformat:'-2' }}" data-list-price="{{ x.quote.list_price|floatformat:'-2' }}" data-discounted="{{ x.quote.discounted|yesno:'1,' }}">
+             data-per-unit="{{ x.edition.per_unit|yesno:'1,' }}" data-name="{{ x.edition.loc_name }}" data-price="{{ x.quote.price|floatformat:'-2' }}" data-list-price="{{ x.quote.list_price|floatformat:'-2' }}" data-discounted="{{ x.quote.discounted|yesno:'1,' }}">
       <span><strong>{{ x.edition.loc_name }}</strong>{% if x.edition.loc_description %}<small class="muted">{{ x.edition.loc_description }}</small>{% endif %}{% with t=x.edition.term %}{% if t %}<small class="muted">{% if t.auto_renew %}🔁 {% endif %}{{ t.loc_name }}</small>{% endif %}{% endwith %}</span>
-      <span class="edition-option-price" data-edition-price="{{ x.edition.pk }}">{{ x.quote.price|floatformat:"-2" }} {{ product.currency }}</span>
+      <span class="edition-option-price"><span data-edition-price="{{ x.edition.pk }}">{{ x.quote.price|floatformat:"-2" }} {{ product.currency }}</span>{% if x.edition.per_unit %} <small class="muted">{% translate "за место" %}</small>{% endif %}</span>
     </label>
     {% endfor %}
   </fieldset>
+  {% endif %}
+  {% if has_per_unit %}
+  <label class="qty-field" id="pay-qty"{% if not selected_edition.per_unit %} hidden{% endif %}>{% translate "Количество рабочих мест" %}
+    <input type="number" id="pay-qty-input" value="1" min="1" max="100" inputmode="numeric">
+    <small class="muted">{% translate "Цена указана за одно место; итог — ниже." %}</small></label>
   {% endif %}
   <p class="muted pay-total">{{ product.title }}{% if selected_edition %} <span data-edition-name>{{ selected_edition.loc_name }}</span>{% endif %} · {% if quote.discounted %}<s class="old-price" data-old-price>{{ quote.list_price|floatformat:"-2" }}</s> {% else %}<s class="old-price" data-old-price hidden></s> {% endif %}<strong data-price>{{ quote.price|floatformat:"-2" }}</strong> <strong>{{ product.currency }}</strong></p>
   {% if card_enabled or invoices_enabled %}
@@ -367,6 +372,7 @@
   <form method="post" action="{% url 'payments:guest_checkout' product.slug %}" class="form guest-buy">
     {% csrf_token %}<input type="hidden" name="promo" value="{{ quote.promo_code }}" data-promo-copy>
     {% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
+    <input type="hidden" name="quantity" value="1" data-qty-copy>
     <label>{% translate "E-mail для лицензии и доступа к скачиванию" %}
       <input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
     {% if ask_hardware_code %}{% include "catalog/_hw_code_field.html" %}{% endif %}
@@ -407,6 +413,7 @@
     <form method="post" action="{% url 'payments:checkout' product.slug %}" id="card-checkout">
       {% csrf_token %}<input type="hidden" name="promo" value="{{ quote.promo_code }}" data-promo-copy>
       {% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
+      <input type="hidden" name="quantity" value="1" data-qty-copy>
       <button class="pay-method">
         <span class="pay-method-icon">💳</span>
         <span><strong>{% translate "Банковская карта" %}</strong>
@@ -453,18 +460,36 @@
     dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
   });
   // Издание: цена в окне, скрытые поля форм оплаты и ссылки на счёт и корпоративный заказ
+  // Количество мест (издание «цена за единицу»): итог = цена × количество
+  function payQty(r) {
+    var box = document.getElementById("pay-qty"), input = document.getElementById("pay-qty-input");
+    var perUnit = r && r.getAttribute("data-per-unit") === "1";
+    if (box) box.hidden = !perUnit;
+    return perUnit && input ? Math.max(1, Math.min(100, parseInt(input.value, 10) || 1)) : 1;
+  }
+  function money(v, n) { return (parseFloat(v) * n).toFixed(2).replace(/\.00$/, ""); }
   function pickEdition(r) {
     var setText = function (sel, v) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = v; }); };
-    setText("[data-edition-name]", r.getAttribute("data-name"));
-    setText("[data-price]", r.getAttribute("data-price"));
+    var n = payQty(r);
+    setText("[data-edition-name]", r.getAttribute("data-name") + (n > 1 ? " × " + n : ""));
+    setText("[data-price]", money(r.getAttribute("data-price"), n));
     document.querySelectorAll("[data-old-price]").forEach(function (el) {
-      el.textContent = r.getAttribute("data-list-price"); el.hidden = !r.getAttribute("data-discounted");
+      el.textContent = money(r.getAttribute("data-list-price"), n); el.hidden = !r.getAttribute("data-discounted");
     });
     document.querySelectorAll("[data-edition-copy]").forEach(function (el) { el.value = r.value; });
+    document.querySelectorAll("[data-qty-copy]").forEach(function (el) { el.value = n; });
     document.querySelectorAll("[data-edition-link]").forEach(function (a) {
-      a.href = a.href.replace(/([?&]edition=)\d+/, "$1" + r.value);
+      var href = a.href.replace(/([?&]edition=)\d+/, "$1" + r.value).replace(/[?&]quantity=\d+/, "");
+      a.href = n > 1 ? href + (href.indexOf("?") < 0 ? "?" : "&") + "quantity=" + n : href;
     });
   }
+  (function () {
+    var input = document.getElementById("pay-qty-input");
+    if (input) input.addEventListener("input", function () {
+      var r = document.querySelector('input[name="edition-choice"]:checked');
+      if (r) pickEdition(r);
+    });
+  })();
   document.querySelectorAll('input[name="edition-choice"]').forEach(function (r) {
     r.addEventListener("change", function () { pickEdition(r); });
   });

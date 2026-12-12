@@ -832,6 +832,10 @@ class ProductEdition(models.Model):
     is_default = models.BooleanField(_("выбрано по умолчанию"), default=False)
     is_active = models.BooleanField(_("продаётся"), default=True)
     order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+    # Цена за единицу (рабочее место): покупатель выбирает количество, сумма = цена × количество
+    per_unit = models.BooleanField(_("цена за единицу"), default=False,
+                                   help_text=_("Покупатель указывает количество (рабочих мест, лицензий) — до "
+                                               "100; сумма = цена × количество."))
     # Подписанная офлайн-лицензия DiskForge (diskforge_licensing): выдаёт администратор после проверки оплаты
     diskforge_edition = models.CharField(
         _("лицензия DiskForge"), max_length=16, blank=True,

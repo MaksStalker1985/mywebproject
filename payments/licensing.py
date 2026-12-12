@@ -35,6 +35,17 @@ def order_terms(provider, product=None, edition=None, bundle=None):
     return {"term": term, "recurring": recurring}
 
 
+def _seats(order, product):
+    """Лимит устройств: из типа подписки или продукта; у нескольких мест — на все места (без лимита — без лимита)."""
+    from .models import License
+
+    edition = _bundle_edition(order, product) if order.bundle_id else order.edition
+    limit = License.devices_limit_for(product, edition)
+    if order.quantity > 1 and limit:
+        return limit * order.quantity
+    return limit
+
+
 def _end(term, start, recurring):
     end = term.end_from(start) if term else None
     if end and recurring:
@@ -71,6 +82,7 @@ def grant(order):
                 "term_name": term.name if term else "",
                 "starts_at": start,
                 "expires_at": _end(term, start, order.recurring),
+                "max_devices": _seats(order, product),
                 "auto_renew": order.recurring,
                 "provider": order.provider,
                 "subscription_id": order.subscription_id,

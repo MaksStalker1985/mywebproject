@@ -231,6 +231,7 @@ def product_detail(request, slug):
             "purchased": purchased,
             "editions": editions,
             "ask_hardware_code": _wants_hardware_code(product),
+            "has_per_unit": any(x["edition"].per_unit for x in editions),
             "edition_groups": _group_editions(editions),
             "license": license_,
             "renewable": renewable,

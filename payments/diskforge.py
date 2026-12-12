@@ -30,14 +30,24 @@ def clean_hardware_code(value):
     return code if HW_RE.fullmatch(code) else ""
 
 
-def external_id(license_):
-    return f"tv-license-{license_.pk}"
+def external_id(license_, seat=1):
+    """Номер заказа DiskForge: tv-license-<id>, у нескольких мест — tv-license-<id>-2, -3…"""
+    return f"tv-license-{license_.pk}" if seat == 1 else f"tv-license-{license_.pk}-{seat}"
+
+
+def license_orders_for(license_):
+    from django.db.models import Q
+
+    from diskforge_licensing.models import LicenseOrder
+
+    base = external_id(license_)
+    return list(LicenseOrder.objects.filter(Q(external_order_id=base) | Q(external_order_id__startswith=base + "-"))
+                .select_related("issued_license").order_by("pk"))
 
 
 def license_order_for(license_):
-    from diskforge_licensing.models import LicenseOrder
-
-    return LicenseOrder.objects.filter(external_order_id=external_id(license_)).select_related("issued_license").first()
+    found = license_orders_for(license_)
+    return found[0] if found else None
 
 
 def product_wants_code(product):
@@ -96,13 +106,14 @@ def on_order_paid(order):
         if edition is None or not edition.diskforge_edition:
             continue
         features = [f.strip() for f in edition.diskforge_features.split(",") if f.strip()]
+        seats = order.quantity if not order.bundle_id else 1
         fields = {
             **_customer(order),
             "edition": edition.diskforge_edition,
             "machine_id": order.hardware_code if edition.diskforge_edition == "personal" else "",
             "lifetime_upgrades": edition.diskforge_lifetime,
             "features": features,
-            "amount": order.amount if not order.bundle_id else None,
+            "amount": order.unit_amount if not order.bundle_id else None,
             "currency": order.currency,
             "payment_reference": _payment_reference(order),
         }
@@ -110,8 +121,11 @@ def on_order_paid(order):
             fields["updates_until"] = None
         elif lic.expires_at:
             fields["updates_until"] = lic.expires_at.date()
-        _record, was_created = LicenseOrder.objects.get_or_create(external_order_id=external_id(lic), defaults=fields)
-        created += was_created
+        # Каждое место — отдельная подписанная лицензия (Company: место техника)
+        for seat in range(1, seats + 1):
+            _record, was_created = LicenseOrder.objects.get_or_create(external_order_id=external_id(lic, seat),
+                                                                      defaults=fields)
+            created += was_created
     if created:
         log.info("Заказ сайта %s: создано заказов DiskForge на проверку: %s", order.pk, created)
     return created
@@ -120,7 +134,7 @@ def on_order_paid(order):
 def site_license_for(license_order):
     from .models import License
 
-    m = re.fullmatch(r"tv-license-(\d+)", license_order.external_order_id)
+    m = re.fullmatch(r"tv-license-(\d+)(?:-\d+)?", license_order.external_order_id)
     return License.objects.select_related("order", "user").filter(pk=m.group(1)).first() if m else None
 
 
@@ -203,7 +217,8 @@ def hardware_code_view(request, pk):
 
 
 def license_file_view(request, pk, kind):
-    """Скачивание выданной лицензии DiskForge владельцем: файл .license или код активации."""
+    """Скачивание выданной лицензии DiskForge владельцем: файл .license или код активации.
+    pk — заказ DiskForge (у покупки нескольких мест их несколько)."""
     from django.contrib.auth.views import redirect_to_login
     from django.http import Http404, HttpResponse
 
@@ -214,8 +229,13 @@ def license_file_view(request, pk, kind):
         return redirect_to_login(request.get_full_path())
     if kind not in ("license", "activation"):
         raise Http404
-    record = license_order_for(_own_license(request, pk))
-    issued = getattr(record, "issued_license", None) if record else None
+    from django.shortcuts import get_object_or_404
+
+    record = get_object_or_404(LicenseOrder.objects.select_related("issued_license"), pk=pk)
+    owner = site_license_for(record)
+    if owner is None or owner.user_id != request.user.pk:
+        raise Http404
+    issued = getattr(record, "issued_license", None)
     if issued is None or record.payment_status != LicenseOrder.PaymentStatus.PAID:
         raise Http404
     body = issued.license_text if kind == "license" else activation_code(issued.license_text) + "\n"
