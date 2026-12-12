@@ -184,6 +184,46 @@ class HomeSettings(models.Model):
         return (getattr(self, f"{name}_{lang}", "") or getattr(self, f"{name}_ru", "")).strip() or str(default)
 
 
+class CatalogTexts(models.Model):
+    """Тексты разделов каталога (Панель → Тексты каталога): «Все продукты», «Программы», «Игры».
+    Показываются под списком продуктов. Пусто — стандартный короткий текст."""
+
+    all = models.TextField(_("все продукты (RU)"), blank=True)
+    all_en = models.TextField(_("все продукты (EN)"), blank=True)
+    all_uk = models.TextField(_("все продукты (UK)"), blank=True)
+    software = models.TextField(_("программы (RU)"), blank=True)
+    software_en = models.TextField(_("программы (EN)"), blank=True)
+    software_uk = models.TextField(_("программы (UK)"), blank=True)
+    games = models.TextField(_("игры (RU)"), blank=True)
+    games_en = models.TextField(_("игры (EN)"), blank=True)
+    games_uk = models.TextField(_("игры (UK)"), blank=True)
+
+    class Meta:
+        verbose_name = _("тексты каталога")
+        verbose_name_plural = _("тексты каталога")
+
+    def __str__(self):
+        return str(_("Тексты каталога"))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    def text(self, name):
+        from django.utils import translation
+
+        lang = (translation.get_language() or "ru").split("-")[0]
+        if lang in ("en", "uk"):
+            value = getattr(self, f"{name}_{lang}", "")
+            if value and value.strip():
+                return value
+        return getattr(self, name)
+
+
 class PressKitSettings(models.Model):
     """Пресс-кит для журналистов и блогеров (Панель → Для прессы). Одна запись."""
 

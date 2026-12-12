@@ -1,7 +1,8 @@
 """Простая безопасная разметка для информационных страниц.
 
 Пустая строка — новый абзац, «## » — подзаголовок, «### » — подзаголовок второго уровня, «- » — пункт списка. Весь текст экранируется,
-ссылки и e-mail становятся кликабельными. HTML из текста не выполняется.
+ссылки и e-mail становятся кликабельными, «[текст](/ru/catalog/…)» — ссылка с понятным текстом (адрес на сайте
+или https://). HTML из текста не выполняется.
 """
 import re
 
@@ -12,8 +13,21 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 
+LINK = re.compile(r"\[([^\]\n]{1,200})\]\(((?:/|https?://)[^\s()<>\"']{0,500})\)")
+
+
 def _inline(text):
-    return urlize(text.strip(), nofollow=True, autoescape=True)
+    """Строка с экранированием: [текст](адрес) — ссылка, остальные адреса — через urlize."""
+    parts, pos = [], 0
+    text = text.strip()
+    for m in LINK.finditer(text):
+        parts.append(urlize(text[pos:m.start()], nofollow=True, autoescape=True))
+        url = m.group(2)
+        rel = "" if url.startswith("/") else ' rel="nofollow"'
+        parts.append(format_html('<a href="{}"' + rel + ">{}</a>", url, m.group(1)))
+        pos = m.end()
+    parts.append(urlize(text[pos:], nofollow=True, autoescape=True))
+    return mark_safe("".join(parts))
 
 
 @register.filter

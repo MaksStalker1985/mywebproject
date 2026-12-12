@@ -110,8 +110,11 @@ class ProductFormMixin:
         screenshots = obj.images.all() if obj else []
         testers_url = reverse("dashboard:product_testers", args=[obj.pk]) if obj and obj.pk else ""
         promo_url = reverse("dashboard:promo_shots", args=[obj.pk]) if obj and obj.pk else ""
+        guides_url = reverse("dashboard:product_topics", args=[obj.pk]) if obj and obj.pk else ""
+        release_url = f"{reverse('dashboard:news_create')}?release={obj.pk}" if obj and obj.pk else ""
         return super().get_context_data(chunked_upload=True, upload_i18n=upload_i18n, screenshots=screenshots,
-                                        testers_url=testers_url, promo_url=promo_url, **kwargs)
+                                        testers_url=testers_url, promo_url=promo_url, guides_url=guides_url,
+                                        release_url=release_url, **kwargs)
 
     def form_valid(self, form):
         old_file = ""
@@ -740,6 +743,38 @@ class NewsCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
     def get_queryset(self):
         return _news_model().objects.all()
 
+    def get_initial(self):
+        """?release=<продукт>: черновик новости о выпуске — версия, что нового, совместимость,
+        как обновиться и ссылка на продукт, на трёх языках. Публикуется после проверки."""
+        initial = super().get_initial()
+        product = Product.objects.filter(pk=self.request.GET.get("release") or 0).first()
+        if product is None:
+            return initial
+        from django.utils import translation
+        from django.utils.text import slugify
+
+        initial.update({"tag": "update", "product": product.pk, "is_published": False,
+                        "slug": slugify(f"{product.slug}-{product.version}")[:160]})
+        for lang in ("ru", "en", "uk"):
+            with translation.override(lang):
+                sfx = "" if lang == "ru" else f"_{lang}"
+                changelog = (getattr(product, f"changelog{sfx}") or product.changelog).strip()
+                requirements = (getattr(product, f"system_requirements{sfx}") or product.system_requirements).strip()
+                url = product.get_absolute_url()
+                parts = [_("## Что нового"), changelog or _("- (опишите главные изменения)")]
+                if requirements:
+                    parts += [_("## Совместимость"), requirements]
+                parts += [_("## Как обновиться"),
+                          _("Если программа уже установлена, она предложит обновление сама. Или скачайте новую версию "
+                            "на [странице %(title)s](%(url)s) и установите её.")
+                          % {"title": product.title, "url": url}]
+                initial[f"title_{lang}"] = _("%(title)s %(version)s: что нового") % {
+                    "title": product.title, "version": product.version}
+                initial[f"excerpt_{lang}"] = _("Вышла версия %(version)s %(title)s.") % {
+                    "title": product.title, "version": product.version}
+                initial[f"body_{lang}"] = "\n\n".join(parts)
+        return initial
+
 
 class NewsUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
     from .forms import NewsForm as form_class
@@ -958,6 +993,95 @@ class FestiveSettingsView(StaffRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, _("Праздничное оформление сохранено."))
+        return super().form_valid(form)
+
+
+# --- Разделы продукта под поисковые запросы ---
+
+class ProductTopicListView(StaffRequiredMixin, View):
+    def get(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+        return render(request, "dashboard/product_topics.html", {"product": product, "topics": product.topics.all()})
+
+
+class _TopicFormMixin(StaffRequiredMixin):
+    template_name = "dashboard/form.html"
+
+    def get_form_class(self):
+        from .forms import ProductTopicForm
+
+        return ProductTopicForm
+
+    def get_success_url(self):
+        return reverse("dashboard:product_topics", args=[self.object.product_id])
+
+    def get_context_data(self, **kwargs):
+        product = getattr(self, "product", None) or self.object.product
+        return super().get_context_data(back_url=reverse("dashboard:product_topics", args=[product.pk]), **kwargs)
+
+
+class ProductTopicCreateView(_TopicFormMixin, SuccessMessageMixin, CreateView):
+    success_message = gettext_lazy("Раздел «%(obj)s» сохранён.")
+
+    def dispatch(self, request, *args, **kwargs):
+        self.product = get_object_or_404(Product, pk=kwargs["pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "product": self.product}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Новый раздел: %(product)s") % {"product": self.product.title},
+                                        **kwargs)
+
+    def form_valid(self, form):
+        form.instance.product = self.product
+        return super().form_valid(form)
+
+
+class ProductTopicUpdateView(_TopicFormMixin, SuccessMessageMixin, UpdateView):
+    success_message = gettext_lazy("Раздел «%(obj)s» сохранён.")
+    extra_context = {"delete_url_name": "dashboard:product_topic_delete"}
+
+    def get_queryset(self):
+        from catalog.models import ProductTopic
+
+        return ProductTopic.objects.select_related("product")
+
+
+class ProductTopicDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = "dashboard/confirm_delete.html"
+
+    def get_queryset(self):
+        from catalog.models import ProductTopic
+
+        return ProductTopic.objects.all()
+
+    def get_success_url(self):
+        return reverse("dashboard:product_topics", args=[self.object.product_id])
+
+
+class CatalogTextsView(StaffRequiredMixin, UpdateView):
+    """Тексты разделов каталога: «Все продукты», «Программы», «Игры»."""
+
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:catalog_texts")
+
+    def get_form_class(self):
+        from .forms import CatalogTextsForm
+
+        return CatalogTextsForm
+
+    def get_object(self, queryset=None):
+        from core.models import CatalogTexts
+
+        return CatalogTexts.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Тексты каталога"), back_url=reverse("dashboard:index"), **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Тексты каталога сохранены."))
         return super().form_valid(form)
 
 

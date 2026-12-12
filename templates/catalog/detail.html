@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load i18n markup icons avatars %}
-{% block title %}{{ product.title }}{% endblock %}
-{% block description %}{{ product.loc_short_description }}{% endblock %}
-{% block og_title %}{{ product.title }} — TechVault{% endblock %}
-{% block og_description %}{{ product.loc_short_description }}{% endblock %}
+{% block title %}{{ product.page_title }}{% endblock %}
+{% block description %}{{ product.meta_description }}{% endblock %}
+{% block og_title %}{{ product.page_title }}{% endblock %}
+{% block og_description %}{{ product.meta_description }}{% endblock %}
 {% block og_image %}{% if cover_url %}{{ cover_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block body_class %}page-product{% endblock %}
 {% block body_attrs %} data-product="{{ product.slug }}"{% endblock %}
@@ -120,6 +120,7 @@
   {% if product.loc_changelog %}<a href="#changelog">{% translate "Что нового" %}</a>{% endif %}
   {% if product.loc_system_requirements %}<a href="#requirements">{% translate "Системные требования" %}</a>{% endif %}
   <a href="#reviews">{% translate "Отзывы" %}{% with r=product.rating_summary %}{% if r %} · ★ {{ r.avg }}{% endif %}{% endwith %}</a>
+  {% if topics %}<a href="#guides">{% translate "Подробнее о возможностях" %}</a>{% endif %}
   {% if product.faq_items %}<a href="#faq">{% translate "Вопросы" %}</a>{% endif %}
 </nav>
 
@@ -207,6 +208,17 @@
 </div>
 
 {% include "catalog/_reviews.html" %}
+
+{% if topics %}
+<section class="landing-section" id="guides">
+  <h2>{% blocktranslate with title=product.title %}{{ title }}: подробнее о возможностях{% endblocktranslate %}</h2>
+  <div class="topic-cards">
+    {% for t in topics %}
+    <a class="card topic-card" href="{{ t.get_absolute_url }}"><strong>{{ t.loc_title }}</strong>{% if t.loc_summary %}<span class="muted small">{{ t.loc_summary }}</span>{% endif %}<span class="more">{% translate "Читать" %} →</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 {% if product.faq_items %}
 <section class="landing-section" id="faq">

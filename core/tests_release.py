@@ -78,7 +78,7 @@ class SeoAndErrorsTests(TestCase):
     def test_meta_tags(self):
         Product.objects.create(slug="star", title="Star", short_description="Space sim", description="d")
         resp = self.client.get(reverse("catalog:detail", args=["star"]))
-        self.assertContains(resp, '<meta name="description" content="Space sim">')
+        self.assertContains(resp, '<meta name="description" content="Space sim. d">')
         self.assertContains(resp, 'rel="canonical"')
 
     @override_settings(DEBUG=False)

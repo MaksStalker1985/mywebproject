@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% if kind == kinds.GAME %}{% translate "Игры" %}{% elif kind == kinds.SOFTWARE %}{% translate "Программы" %}{% else %}{% translate "Игры / ПО" %}{% endif %}{% endblock %}
+{% load i18n markup %}
+{% block title %}{% if query %}{% translate "Поиск" %}: {{ query }}{% elif kind == kinds.GAME %}{% translate "Игры от независимого разработчика: симуляторы и открытые миры" %}{% elif kind == kinds.SOFTWARE %}{% translate "Программы для Windows и Linux: резервное копирование и обслуживание ПК" %}{% else %}{% translate "Программы и игры от независимого разработчика" %}{% endif %}{% if page.number > 1 %} — {% blocktranslate with n=page.number %}страница {{ n }}{% endblocktranslate %}{% endif %}{% endblock %}
+{% block description %}{% if kind == kinds.GAME %}{% translate "Игры TechVault: симуляторы и открытые миры. Описание, скриншоты, системные требования, ранний доступ и покупка напрямую у разработчика." %}{% elif kind == kinds.SOFTWARE %}{% translate "Программы TechVault для Windows и Linux: резервное копирование, клонирование и восстановление дисков, обслуживание компьютера. Бесплатные демо-версии." %}{% else %}{% translate "Каталог TechVault: программы для Windows и Linux и игры от независимого разработчика. Демо-версии, цены, лицензии и обновления." %}{% endif %}{% endblock %}
 
 {% block content %}
 <h1>{% if kind == kinds.GAME %}{% translate "Игры" %}{% elif kind == kinds.SOFTWARE %}{% translate "Программы" %}{% else %}{% translate "Игры и программы" %}{% endif %}</h1>
@@ -33,4 +34,28 @@
 </div>
 
 {% include "_pagination.html" %}
+
+{% if intro %}
+<section class="landing-section category-intro">
+  <div class="card prose">
+    {% if intro.text %}{{ intro.text|simple_markup }}{% else %}
+      {% if intro.name == "software" %}
+      <h2>{% translate "Программы TechVault" %}</h2>
+      <p>{% translate "Здесь собраны программы для Windows и Linux, которые мы разрабатываем сами: резервное копирование и восстановление дисков, клонирование, обслуживание компьютера. У большинства есть бесплатная демо-версия — скачайте её и проверьте на своём компьютере перед покупкой." %}</p>
+      {% elif intro.name == "games" %}
+      <h2>{% translate "Игры TechVault" %}</h2>
+      <p>{% translate "Игры от независимого разработчика: симуляторы и открытые миры. Часть проектов в раннем доступе — на странице каждой игры указаны стадия разработки, платформы и системные требования." %}</p>
+      {% else %}
+      <h2>{% translate "Программы и игры TechVault" %}</h2>
+      <p>{% translate "Каталог программ и игр от независимого разработчика. Покупка — напрямую, без посредников; обновления и поддержка — от автора." %}</p>
+      {% endif %}
+    {% endif %}
+    {% if intro.products %}
+    <p><strong>{% translate "Популярное в разделе" %}:</strong>
+      {% for p in intro.products %}<a href="{{ p.get_absolute_url }}">{{ p.title }}</a>{% if p.loc_short_description %} — {{ p.loc_short_description|truncatechars:90 }}{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
+    {% endif %}
+    <p><a href="{% url 'core:pricing' %}">{% translate "Цены и условия лицензий" %}</a>{% if intro.name != "games" %} · <a href="{% url 'catalog:software' %}">{% translate "Все программы" %}</a>{% endif %}{% if intro.name != "software" %} · <a href="{% url 'catalog:games' %}">{% translate "Все игры" %}</a>{% endif %}</p>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -4895,3 +4895,304 @@ msgstr "Choose a screenshot"
 
 msgid "Сделать рекламные кадры из скриншотов"
 msgstr "Make promo images from screenshots"
+
+msgid "## Что нового"
+msgstr "## What’s new"
+
+msgid "- (опишите главные изменения)"
+msgstr "- (describe the main changes)"
+
+msgid "## Совместимость"
+msgstr "## Compatibility"
+
+msgid "## Как обновиться"
+msgstr "## How to update"
+
+#, python-format
+msgid ""
+"Если программа уже установлена, она предложит обновление сама. Или скачайте "
+"новую версию на [странице %(title)s](%(url)s) и установите её."
+msgstr ""
+"If the program is already installed, it will offer the update itself. Or "
+"download the new version from the [%(title)s page](%(url)s) and install it."
+
+#, python-format
+msgid "%(title)s %(version)s: что нового"
+msgstr "%(title)s %(version)s: what’s new"
+
+#, python-format
+msgid "Вышла версия %(version)s %(title)s."
+msgstr "%(title)s %(version)s is out."
+
+#, python-format
+msgid "Новый раздел: %(product)s"
+msgstr "New section: %(product)s"
+
+msgid "Тексты каталога"
+msgstr "Catalog texts"
+
+msgid "Тексты каталога сохранены."
+msgstr "Catalog texts saved."
+
+msgid "Подробнее о возможностях"
+msgstr "Features in detail"
+
+msgid "Читать"
+msgstr "Read"
+
+#, python-format
+msgid "%(title)s: подробнее о возможностях"
+msgstr "%(title)s: features in detail"
+
+msgid "заголовок для поисковиков (RU)"
+msgstr "search title (RU)"
+
+msgid ""
+"До 60 символов: что это и для чего, например «DiskForge — клонирование и "
+"резервное копирование дисков». Пусто — название и краткое описание."
+msgstr ""
+"Up to 60 characters: what it is and what it is for, e.g. “DiskForge — disk "
+"cloning and backup”. Empty — the name and short description."
+
+msgid "заголовок для поисковиков (EN)"
+msgstr "search title (EN)"
+
+msgid "заголовок для поисковиков (UK)"
+msgstr "search title (UK)"
+
+msgid "описание для поисковиков (RU)"
+msgstr "search description (RU)"
+
+msgid ""
+"140–160 символов — текст под ссылкой в выдаче. Пусто — краткое описание и "
+"начало описания."
+msgstr ""
+"140–160 characters — the text under the link in search results. Empty — the "
+"short description and the start of the description."
+
+msgid "описание для поисковиков (EN)"
+msgstr "search description (EN)"
+
+msgid "описание для поисковиков (UK)"
+msgstr "search description (UK)"
+
+msgid "Латиницей через дефис, например bootable-usb-recovery."
+msgstr "Latin letters with hyphens, e.g. bootable-usb-recovery."
+
+msgid ""
+"Одна-две фразы: описание в поисковой выдаче и в списке разделов на странице "
+"продукта."
+msgstr ""
+"One or two sentences: the description in search results and in the section "
+"list on the product page."
+
+msgid ""
+"Пустая строка — новый абзац, «## » — подзаголовок, «- » — пункт списка, "
+"[текст ссылки](/ru/catalog/…) — ссылка."
+msgstr ""
+"Empty line — new paragraph, “## ” — subheading, “- ” — list item, [link "
+"text](/en/catalog/…) — link."
+
+msgid "текст ссылки на продукт (RU)"
+msgstr "product link text (RU)"
+
+msgid ""
+"Понятный текст кнопки-ссылки на продукт, например «программа для "
+"клонирования и резервного копирования дисков». Пусто — название продукта."
+msgstr ""
+"Descriptive text for the product link button, e.g. “disk cloning and backup "
+"software”. Empty — the product name."
+
+msgid "текст ссылки на продукт (EN)"
+msgstr "product link text (EN)"
+
+msgid "текст ссылки на продукт (UK)"
+msgstr "product link text (UK)"
+
+msgid "раздел продукта"
+msgstr "product section"
+
+msgid "разделы продукта"
+msgstr "product sections"
+
+msgid "У этого продукта уже есть раздел с таким адресом."
+msgstr "This product already has a section with this address."
+
+msgid ""
+"150–300 слов: что есть в каталоге, для кого, как выбрать, что посмотреть в "
+"первую очередь. «## » — подзаголовок, [текст](/ru/catalog/diskforge/) — "
+"ссылка. Пусто — стандартный короткий текст. Под текстом сайт сам добавит "
+"ссылки на популярные продукты и цены."
+msgstr ""
+"150–300 words: what the catalog offers, who it is for, how to choose, what "
+"to look at first. “## ” — subheading, [text](/en/catalog/diskforge/) — link."
+" Empty — the standard short text. Below the text the site adds links to "
+"popular products and pricing itself."
+
+msgid "все продукты (RU)"
+msgstr "all products (RU)"
+
+msgid "все продукты (EN)"
+msgstr "all products (EN)"
+
+msgid "все продукты (UK)"
+msgstr "all products (UK)"
+
+msgid "программы (RU)"
+msgstr "software (RU)"
+
+msgid "программы (EN)"
+msgstr "software (EN)"
+
+msgid "программы (UK)"
+msgstr "software (UK)"
+
+msgid "игры (RU)"
+msgstr "games (RU)"
+
+msgid "игры (EN)"
+msgstr "games (EN)"
+
+msgid "игры (UK)"
+msgstr "games (UK)"
+
+msgid "тексты каталога"
+msgstr "catalog texts"
+
+msgid "Разделы для поиска"
+msgstr "Search sections"
+
+msgid "Новость о выпуске"
+msgstr "Release news"
+
+msgid "Поиск"
+msgstr "Search"
+
+msgid "Игры от независимого разработчика: симуляторы и открытые миры"
+msgstr "Games by an independent developer: simulators and open worlds"
+
+msgid "Программы для Windows и Linux: резервное копирование и обслуживание ПК"
+msgstr "Windows and Linux software: disk backup and PC maintenance"
+
+msgid "Программы и игры от независимого разработчика"
+msgstr "Software and games by an independent developer"
+
+msgid ""
+"Игры TechVault: симуляторы и открытые миры. Описание, скриншоты, системные "
+"требования, ранний доступ и покупка напрямую у разработчика."
+msgstr ""
+"TechVault games: simulators and open worlds. Descriptions, screenshots, "
+"system requirements, early access and purchase directly from the developer."
+
+msgid ""
+"Программы TechVault для Windows и Linux: резервное копирование, клонирование"
+" и восстановление дисков, обслуживание компьютера. Бесплатные демо-версии."
+msgstr ""
+"TechVault software for Windows and Linux: disk backup, cloning and recovery,"
+" PC maintenance. Free demo versions."
+
+msgid ""
+"Каталог TechVault: программы для Windows и Linux и игры от независимого "
+"разработчика. Демо-версии, цены, лицензии и обновления."
+msgstr ""
+"TechVault catalog: Windows and Linux software and games by an independent "
+"developer. Demos, prices, licenses and updates."
+
+msgid "Программы TechVault"
+msgstr "TechVault software"
+
+msgid ""
+"Здесь собраны программы для Windows и Linux, которые мы разрабатываем сами: "
+"резервное копирование и восстановление дисков, клонирование, обслуживание "
+"компьютера. У большинства есть бесплатная демо-версия — скачайте её и "
+"проверьте на своём компьютере перед покупкой."
+msgstr ""
+"Here you will find Windows and Linux software we develop ourselves: disk "
+"backup and recovery, cloning, PC maintenance. Most programs have a free demo"
+" — download it and try it on your computer before you buy."
+
+msgid "Игры TechVault"
+msgstr "TechVault games"
+
+msgid ""
+"Игры от независимого разработчика: симуляторы и открытые миры. Часть "
+"проектов в раннем доступе — на странице каждой игры указаны стадия "
+"разработки, платформы и системные требования."
+msgstr ""
+"Games by an independent developer: simulators and open worlds. Some projects"
+" are in early access — each game page shows the development stage, platforms"
+" and system requirements."
+
+msgid "Программы и игры TechVault"
+msgstr "TechVault software and games"
+
+msgid ""
+"Каталог программ и игр от независимого разработчика. Покупка — напрямую, без"
+" посредников; обновления и поддержка — от автора."
+msgstr ""
+"A catalog of software and games by an independent developer. Buy directly, "
+"with no middlemen; updates and support come from the author."
+
+msgid "Популярное в разделе"
+msgstr "Popular in this section"
+
+msgid "Цены и условия лицензий"
+msgstr "Prices and license terms"
+
+msgid "Все программы"
+msgstr "All software"
+
+msgid "Все игры"
+msgstr "All games"
+
+#, python-format
+msgid "страница %(n)s"
+msgstr "page %(n)s"
+
+msgid "Черновик: раздел видят только администраторы."
+msgstr "Draft: only administrators can see this section."
+
+msgid "Другие разделы"
+msgstr "Other sections"
+
+#, python-format
+msgid "Ещё о %(title)s"
+msgstr "More about %(title)s"
+
+msgid "Новый раздел"
+msgstr "New section"
+
+msgid "Адрес"
+msgstr "Address"
+
+msgid "опубликован"
+msgstr "published"
+
+msgid "Разделов пока нет."
+msgstr "No sections yet."
+
+msgid ""
+"Отдельная страница под конкретный запрос — «загрузочная флешка для "
+"восстановления», «клонирование диска на SSD». У каждой свой адрес, заголовок"
+" и описание в выдаче; страница ссылается на продукт понятным текстом, а "
+"продукт — на неё. Пишите только то, что продукт действительно умеет. "
+"Черновики видят только администраторы."
+msgstr ""
+"A separate page for a specific search — “bootable USB recovery drive”, "
+"“clone a disk to SSD”. Each has its own address, title and search "
+"description; the page links to the product with descriptive text, and the "
+"product links back. Write only what the product really does. Only "
+"administrators see drafts."
+
+msgid "Отправка на сервер…"
+msgstr "Uploading to the server…"
+
+msgid "Передано. Сервер обрабатывает картинки…"
+msgstr "Uploaded. The server is processing the images…"
+
+#, python-format
+msgid "Файлов: %(n)s"
+msgstr "Files: %(n)s"
+
+msgid "Нет связи с сервером — попробуйте ещё раз."
+msgstr "No connection to the server — please try again."

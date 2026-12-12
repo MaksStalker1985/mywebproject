@@ -229,6 +229,18 @@ class Product(models.Model):
         _("тестовая сборка"), default=False,
         help_text=_("Неопубликованный продукт будет доступен группам с правом «тестовые сборки»."),
     )
+    # Поисковики: заголовок вкладки и описание в выдаче (пусто — из названия и описания продукта)
+    seo_title = models.CharField(
+        _("заголовок для поисковиков (RU)"), max_length=70, blank=True,
+        help_text=_("До 60 символов: что это и для чего, например «DiskForge — клонирование и резервное копирование "
+                    "дисков». Пусто — название и краткое описание."))
+    seo_title_en = models.CharField(_("заголовок для поисковиков (EN)"), max_length=70, blank=True)
+    seo_title_uk = models.CharField(_("заголовок для поисковиков (UK)"), max_length=70, blank=True)
+    seo_description = models.CharField(
+        _("описание для поисковиков (RU)"), max_length=170, blank=True,
+        help_text=_("140–160 символов — текст под ссылкой в выдаче. Пусто — краткое описание и начало описания."))
+    seo_description_en = models.CharField(_("описание для поисковиков (EN)"), max_length=170, blank=True)
+    seo_description_uk = models.CharField(_("описание для поисковиков (UK)"), max_length=170, blank=True)
     # Альфа- и бета-версии скачивают только назначенные тестировщики (Панель → Продукты → Тестировщики)
     alpha_testers = models.ManyToManyField(
         settings.AUTH_USER_MODEL, verbose_name=_("альфа-тестировщики"), blank=True, related_name="alpha_test_products",
@@ -370,6 +382,37 @@ class Product(models.Model):
     @property
     def loc_short_description(self):
         return self._localized("short_description")
+
+    @property
+    def page_title(self):
+        """<title> страницы продукта: свой из Панели или «Название — краткое описание»."""
+        own = self._localized("seo_title").strip()
+        if own:
+            return own
+        short = self.loc_short_description.strip().rstrip(".")
+        if not short:
+            return self.title
+        # Краткое описание часто уже начинается с названия: «DiskForge — …»
+        if short.lower().startswith(self.title.lower()):
+            return short
+        return f"{self.title} — {short}"
+
+    @property
+    def meta_description(self):
+        """Описание для выдачи: своё из Панели или краткое описание + начало описания (до ~160 символов)."""
+        own = self._localized("seo_description").strip()
+        if own:
+            return own
+        import re
+
+        text = self.loc_short_description.strip()
+        if text and not text.endswith((".", "!", "?")):
+            text += "."
+        for sentence in re.split(r"(?<=[.!?])\s+", " ".join(self.loc_description.split())):
+            if not sentence or len(text) + len(sentence) + 1 > 160:
+                break
+            text = f"{text} {sentence}".strip()
+        return text[:170]
 
     @property
     def loc_badge(self):
@@ -711,6 +754,69 @@ class Upload(models.Model):
 def _screenshot_path(instance, filename):
     # Внутри covers/ — эту папку nginx уже отдаёт публично (как обложки)
     return f"covers/screenshots/{instance.product_id}/{uuid.uuid4().hex}.webp"
+
+
+class ProductTopic(models.Model):
+    """Страница-раздел продукта под конкретный поисковый запрос: «Загрузочная флешка для восстановления»,
+    «Клонирование диска на SSD»… Адрес: /catalog/<продукт>/guides/<раздел>/. Ссылается на продукт
+    понятным текстом и показывается списком на странице продукта."""
+
+    product = models.ForeignKey(Product, verbose_name=_("продукт"), on_delete=models.CASCADE, related_name="topics")
+    slug = models.SlugField(_("адрес"), max_length=80,
+                            help_text=_("Латиницей через дефис, например bootable-usb-recovery."))
+    title = models.CharField(_("заголовок (RU)"), max_length=120)
+    title_en = models.CharField(_("заголовок (EN)"), max_length=120, blank=True)
+    title_uk = models.CharField(_("заголовок (UK)"), max_length=120, blank=True)
+    summary = models.CharField(
+        _("кратко (RU)"), max_length=170, blank=True,
+        help_text=_("Одна-две фразы: описание в поисковой выдаче и в списке разделов на странице продукта."))
+    summary_en = models.CharField(_("кратко (EN)"), max_length=170, blank=True)
+    summary_uk = models.CharField(_("кратко (UK)"), max_length=170, blank=True)
+    body = models.TextField(
+        _("текст (RU)"), blank=True,
+        help_text=_("Пустая строка — новый абзац, «## » — подзаголовок, «- » — пункт списка, "
+                    "[текст ссылки](/ru/catalog/…) — ссылка."))
+    body_en = models.TextField(_("текст (EN)"), blank=True)
+    body_uk = models.TextField(_("текст (UK)"), blank=True)
+    link_text = models.CharField(
+        _("текст ссылки на продукт (RU)"), max_length=80, blank=True,
+        help_text=_("Понятный текст кнопки-ссылки на продукт, например «программа для клонирования и резервного "
+                    "копирования дисков». Пусто — название продукта."))
+    link_text_en = models.CharField(_("текст ссылки на продукт (EN)"), max_length=80, blank=True)
+    link_text_uk = models.CharField(_("текст ссылки на продукт (UK)"), max_length=80, blank=True)
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+    is_published = models.BooleanField(_("опубликовано"), default=False)
+    updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        unique_together = [("product", "slug")]
+        verbose_name = _("раздел продукта")
+        verbose_name_plural = _("разделы продукта")
+
+    def __str__(self):
+        return f"{self.product.title}: {self.title}"
+
+    def get_absolute_url(self):
+        return reverse("catalog:topic", args=[self.product.slug, self.slug])
+
+    _localized = Product._localized
+
+    @property
+    def loc_title(self):
+        return self._localized("title")
+
+    @property
+    def loc_summary(self):
+        return self._localized("summary")
+
+    @property
+    def loc_body(self):
+        return self._localized("body")
+
+    @property
+    def loc_link_text(self):
+        return self._localized("link_text").strip() or self.product.title
 
 
 class ProductImage(models.Model):

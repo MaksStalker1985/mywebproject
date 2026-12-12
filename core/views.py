@@ -220,6 +220,56 @@ def legal_shortcut(request, shortcut):
 
 
 @cache_page(60 * 60)
+def llms_txt(request):
+    """/llms.txt — краткое описание сайта для ИИ-ассистентов (формат llmstxt.org), на английском,
+    собирается из опубликованных продуктов, их разделов и основных страниц."""
+    from django.urls import reverse
+    from django.utils import translation
+
+    def url(path):
+        return request.build_absolute_uri(path)
+
+    with translation.override("en"):
+        lines = [
+            "# TechVault",
+            "",
+            "> TechVault (techvault.tech) is the store of an independent developer of software and games. "
+            "Products are sold, updated and supported directly by the developer. "
+            "Pages are available in English (/en/), Russian (/ru/) and Ukrainian (/uk/).",
+            "",
+            "## Products",
+        ]
+        for p in _published_products():
+            facts = [f"version {p.version} ({p.get_release_stage_display()})", p.get_platform_display()]
+            if p.is_free:
+                facts.append("free")
+            else:
+                facts.append(f"{p.price:g} {p.currency}")
+                if p.is_shareware or p.has_demo:
+                    facts.append("free trial/demo")
+            lines.append(f"- [{p.title}]({url(p.get_absolute_url())}): {p.loc_short_description} "
+                         f"({p.get_kind_display()}; {', '.join(str(f) for f in facts)})")
+            for t in p.topics.filter(is_published=True):
+                summary = f": {t.loc_summary}" if t.loc_summary else ""
+                lines.append(f"  - [{t.loc_title}]({url(t.get_absolute_url())}){summary}")
+        lines += ["", "## Main pages",
+                  f"- [Catalog]({url(reverse('catalog:list'))}): all software and games",
+                  f"- [Software]({url(reverse('catalog:software'))})",
+                  f"- [Games]({url(reverse('catalog:games'))})",
+                  f"- [Pricing]({url(reverse('core:pricing'))}): prices, license terms and payment methods",
+                  f"- [News and devlogs]({url(reverse('news:list'))}): releases and development updates",
+                  f"- [Support]({url(reverse('core:contact'))}): contact the developer"]
+        if PressKitSettings.load().enabled:
+            lines.append(f"- [Press kit]({url(reverse('core:press'))}): logos, screenshots and product facts")
+        pages = list(Page.objects.filter(is_published=True).order_by("pk"))
+        if pages:
+            lines += ["", "## Policies and documentation"]
+            lines += [f"- [{pg.title}]({url(pg.get_absolute_url())})" for pg in pages]
+        lines += ["", "## Optional", f"- [Sitemap]({url('/sitemap.xml')})"]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
+
+
+@cache_page(60 * 60)
 def robots_txt(request):
     lines = [
         "User-agent: *",

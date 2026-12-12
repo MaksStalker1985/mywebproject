@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n markup icons %}
+{% block title %}{{ topic.loc_title }} — {{ product.title }}{% endblock %}
+{% block description %}{% if topic.loc_summary %}{{ topic.loc_summary }}{% else %}{{ product.meta_description }}{% endif %}{% endblock %}
+{% block og_title %}{{ topic.loc_title }} — {{ product.title }}{% endblock %}
+{% block og_description %}{% if topic.loc_summary %}{{ topic.loc_summary }}{% else %}{{ product.meta_description }}{% endif %}{% endblock %}
+{% block og_image %}{% if cover_url %}{{ cover_url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block body_attrs %} data-product="{{ product.slug }}"{% endblock %}
+{% block extra_head %}<script type="application/ld+json">{{ structured_data }}</script>{% endblock %}
+
+{% block content %}
+<nav class="crumbs">
+  <a href="{% url 'catalog:list' %}">{% translate "Каталог" %}</a> /
+  <a href="{% if product.kind == 'game' %}{% url 'catalog:games' %}{% else %}{% url 'catalog:software' %}{% endif %}">{{ product.get_kind_display }}</a> /
+  <a href="{{ product.get_absolute_url }}">{{ product.title }}</a>
+</nav>
+
+<div class="topic-layout">
+  <article class="card prose topic-article">
+    {% if not topic.is_published %}<p class="msg msg-info">{% translate "Черновик: раздел видят только администраторы." %}</p>{% endif %}
+    <h1>{{ topic.loc_title }}</h1>
+    {% if topic.loc_summary %}<p class="lead">{{ topic.loc_summary }}</p>{% endif %}
+    {{ topic.loc_body|simple_markup }}
+    <p class="topic-cta"><a class="btn" href="{{ product.get_absolute_url }}">{{ topic.loc_link_text|capfirst }} — {{ product.title }} →</a></p>
+  </article>
+
+  <aside class="topic-aside">
+    <a class="card topic-product" href="{{ product.get_absolute_url }}">
+      <span class="cover cover-{{ product.kind }}">{% if product.cover %}<img src="{{ product.cover.url }}" alt="{{ product.title }}" loading="lazy">{% else %}<span class="cover-letter">{{ product.title|first }}</span>{% endif %}</span>
+      <strong>{{ product.title }}</strong>
+      <span class="muted small">{{ product.loc_short_description }}</span>
+      <span class="small">v{{ product.version }} · {{ product.get_platform_display }} · {% if product.is_free %}{% translate "Бесплатно" %}{% else %}{{ product.sale_price|floatformat:"-2" }} {{ product.currency }}{% endif %}</span>
+    </a>
+    {% if others %}
+    <nav class="card topic-others" aria-label="{% translate 'Другие разделы' %}">
+      <strong>{% blocktranslate with title=product.title %}Ещё о {{ title }}{% endblocktranslate %}</strong>
+      {% for t in others %}<a href="{{ t.get_absolute_url }}">{{ t.loc_title }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

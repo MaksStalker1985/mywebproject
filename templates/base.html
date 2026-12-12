@@ -28,6 +28,7 @@
   <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% elif LANGUAGE_CODE == 'uk' %}uk_UA{% else %}ru_RU{% endif %}">
+  {% block robots %}{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
   <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
   {% hreflang_links %}
   {% if marketing.google_verification %}<meta name="google-site-verification" content="{{ marketing.google_verification }}">{% endif %}

@@ -27,6 +27,11 @@
   {% if item.image %}<img class="news-hero" src="{{ item.image.url }}" alt="">{% endif %}
   {% if item.excerpt %}<p class="lead">{{ item.excerpt }}</p>{% endif %}
   {{ item.body|simple_markup }}
+  {% if shots %}
+  <div class="news-shots">
+    {% for s in shots %}<a href="{{ s.image.url }}" data-gallery="news"><img src="{{ s.thumb.url }}" alt="{% if s.caption %}{{ s.caption }}{% else %}{{ item.product.title }} {{ item.product.version }} — {% translate 'скриншот' %} {{ forloop.counter }}{% endif %}" loading="lazy"></a>{% endfor %}
+  </div>
+  {% endif %}
   {% if item.product %}<p><a class="btn" href="{{ item.product.get_absolute_url }}">{% blocktranslate with title=item.product.title %}Открыть {{ title }}{% endblocktranslate %}</a></p>{% endif %}
 </article>
 {% if more %}

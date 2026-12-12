@@ -87,7 +87,7 @@ class ProductPageSalesTests(TestCase):
         self.product.save()
         page = self.client.get(self.url).content.decode()
         raw = page.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
-        data = json.loads(raw)
+        data = json.loads(raw)[0]  # затем FAQPage (если есть) и BreadcrumbList
         self.assertEqual((data["@type"], data["name"], data["offers"]["price"], data["offers"]["priceCurrency"]),
                          ("SoftwareApplication", "DiskForge", "25.00", "EUR"))
         self.assertIn("Windows", data["operatingSystem"])

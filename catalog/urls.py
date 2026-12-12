@@ -10,6 +10,7 @@ urlpatterns = [
     path("games/", views.product_list, {"kind": Product.Kind.GAME}, name="games"),
     path("software/", views.product_list, {"kind": Product.Kind.SOFTWARE}, name="software"),
     path("<slug:slug>/", views.product_detail, name="detail"),
+    path("<slug:slug>/guides/<slug:topic>/", views.topic_detail, name="topic"),
     path("<slug:slug>/review/", reviews.review_submit, name="review"),
     path("<slug:slug>/review/delete/", reviews.review_delete, name="review_delete"),
     path("<slug:slug>/download/", views.product_download, name="download"),

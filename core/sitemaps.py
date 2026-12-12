@@ -45,6 +45,24 @@ class NewsSitemap(Sitemap):
         return obj.published_at
 
 
+class TopicSitemap(Sitemap):
+    """Разделы продуктов под поисковые запросы (/catalog/<продукт>/guides/<раздел>/)."""
+
+    i18n = True
+    alternates = True
+    changefreq = "monthly"
+    priority = 0.6
+
+    def items(self):
+        from catalog.models import ProductTopic
+
+        return (ProductTopic.objects.filter(is_published=True, product__is_published=True)
+                .select_related("product").order_by("pk"))
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+
 class PageSitemap(Sitemap):
     i18n = True
     alternates = True
@@ -58,4 +76,4 @@ class PageSitemap(Sitemap):
         return obj.updated_at
 
 
-SITEMAPS = {"static": StaticSitemap, "products": ProductSitemap, "news": NewsSitemap, "pages": PageSitemap}
+SITEMAPS = {"static": StaticSitemap, "products": ProductSitemap, "topics": TopicSitemap, "news": NewsSitemap, "pages": PageSitemap}

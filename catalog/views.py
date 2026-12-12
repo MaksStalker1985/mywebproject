@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from core.utils import client_ip
 
 
-from .models import Product
+from .models import Product, ProductTopic
 
 
 def product_list(request, kind=None):
@@ -41,10 +41,14 @@ def product_list(request, kind=None):
     products = products.order_by("-download_count" if sort == "popular" else "-created_at")
 
     page = Paginator(products, 9).get_page(request.GET.get("page"))
+    # Поиск, фильтры, сортировка и страницы 2+ — те же продукты: в индекс не пускаем, канонический адрес — без параметров
+    filtered = bool(query or platform or stage or sort != "new" or page.number > 1)
     return render(
         request,
         "catalog/list.html",
         {
+            "noindex": filtered,
+            "intro": None if filtered else _category_intro(kind),
             "page": page,
             "kind": kind,
             "query": query,
@@ -56,6 +60,70 @@ def product_list(request, kind=None):
             "kinds": Product.Kind,
         },
     )
+
+
+def _category_intro(kind):
+    """Текст раздела под списком: из Панели (Тексты каталога) или стандартный, плюс ссылки на продукты раздела."""
+    from core.models import CatalogTexts
+
+    name = {Product.Kind.SOFTWARE: "software", Product.Kind.GAME: "games"}.get(kind, "all")
+    published = Product.objects.filter(is_published=True)
+    if kind:
+        published = published.filter(kind=kind)
+    featured = list(published.order_by("-is_featured", "-download_count")[:4])
+    return {"text": CatalogTexts.load().text(name), "name": name, "products": featured}
+
+
+def _breadcrumbs(request, items):
+    """JSON-LD BreadcrumbList: [(название, адрес)]."""
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i, "name": str(name), "item": request.build_absolute_uri(url)}
+        for i, (name, url) in enumerate(items, 1)]}
+
+
+def _json_ld(data):
+    import json
+
+    from django.utils.safestring import mark_safe
+
+    text = json.dumps(data, ensure_ascii=False)
+    return mark_safe(text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
+def topic_detail(request, slug, topic):
+    """Раздел продукта под поисковый запрос: /catalog/<продукт>/guides/<раздел>/."""
+    from django.urls import reverse
+
+    product = get_object_or_404(Product, slug=slug)
+    if not product.is_visible_to(request.user):
+        raise Http404
+    from accounts.roles import is_admin
+
+    topics = product.topics.all() if is_admin(request.user) else product.topics.filter(is_published=True)
+    item = get_object_or_404(topics, slug=topic)
+    section = (reverse("catalog:games") if product.kind == Product.Kind.GAME else reverse("catalog:software"))
+    crumbs = _breadcrumbs(request, [
+        (_("Каталог"), reverse("catalog:list")),
+        (product.get_kind_display(), section),
+        (product.title, product.get_absolute_url()),
+        (item.loc_title, item.get_absolute_url()),
+    ])
+    article = {
+        "@context": "https://schema.org", "@type": "TechArticle" if product.kind == Product.Kind.SOFTWARE else "Article",
+        "headline": item.loc_title, "description": item.loc_summary, "inLanguage": request.LANGUAGE_CODE,
+        "dateModified": item.updated_at.isoformat(), "url": request.build_absolute_uri(item.get_absolute_url()),
+        "about": {"@type": "VideoGame" if product.kind == Product.Kind.GAME else "SoftwareApplication",
+                  "name": product.title, "url": request.build_absolute_uri(product.get_absolute_url())},
+        "publisher": {"@type": "Organization", "name": "TechVault", "url": request.build_absolute_uri("/")},
+    }
+    return render(request, "catalog/topic.html", {
+        "product": product,
+        "topic": item,
+        "others": [t for t in topics if t.pk != item.pk],
+        "noindex": not item.is_published,
+        "structured_data": _json_ld([article, crumbs]),
+        "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
+    })
 
 
 def product_detail(request, slug):
@@ -110,6 +178,7 @@ def product_detail(request, slug):
             "can_buy": product.has_downloads and not owned and any(pay.values()) and not blocked,
             "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
             "structured_data": _structured_data(request, product),
+            "topics": product.topics.filter(is_published=True),
             "quote": quote,
             "reviews": product.reviews.filter(is_published=True).select_related("user__profile")[:30],
             "my_review": my_review,
@@ -162,11 +231,7 @@ def _download_options(product, has_access, owned, os_name):
 
 
 def _structured_data(request, product):
-    """Разметка schema.org для поисковиков: название, цена, ОС, версия (JSON-LD)."""
-    import json
-
-    from django.utils.safestring import mark_safe
-
+    """Разметка schema.org для поисковиков: продукт с ценой, вопросы и ответы, «хлебные крошки» (JSON-LD)."""
     oses = [b.get_os_display() for b in product.os_builds] or (
         [product.get_platform_display()] if product.platform != "cross" else ["Windows", "Linux", "macOS"])
     data = {
@@ -205,13 +270,17 @@ def _structured_data(request, product):
             for r in product.reviews.filter(is_published=True).select_related("user")[:5]]
     faq = [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
            for q, a in product.faq_items if a]
+    from django.urls import reverse
+
+    data = [data]
     if faq:
         # Вопросы и ответы — отдельной сущностью: поисковики показывают их прямо в выдаче
-        data = [data, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}]
-    text = json.dumps(data, ensure_ascii=False)
+        data.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq})
+    section = reverse("catalog:games") if product.kind == Product.Kind.GAME else reverse("catalog:software")
+    data.append(_breadcrumbs(request, [(_("Каталог"), reverse("catalog:list")), (product.get_kind_display(), section),
+                                       (product.title, product.get_absolute_url())]))
     # Внутри <script> нельзя допустить «</script>» из текста продукта
-    text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return mark_safe(text)
+    return _json_ld(data)
 
 
 DOWNLOAD_COUNT_WINDOW = 24 * 60 * 60

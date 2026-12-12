@@ -31,13 +31,17 @@ def news_list(request):
     if tag in News.Tag.values:
         items = items.filter(tag=tag)
     page = Paginator(items, 12).get_page(request.GET.get("page"))
-    return render(request, "news/list.html", {"page_obj": page, "tag": tag, "tags": News.Tag.choices})
+    return render(request, "news/list.html", {"page_obj": page, "tag": tag, "tags": News.Tag.choices,
+                                              # Фильтр по типу и страницы 2+ — не в индекс
+                                              "noindex": bool(tag) or page.number > 1})
 
 
 def news_detail(request, slug):
     item = get_object_or_404(News.objects.published().select_related("product"), slug=slug)
     more = News.objects.published().exclude(pk=item.pk)[:3]
-    return render(request, "news/detail.html", {"item": item, "more": more})
+    # Выпуск обновления: снимки экрана продукта прямо в новости
+    shots = list(item.product.images.all()[:4]) if item.product and item.tag == News.Tag.UPDATE else []
+    return render(request, "news/detail.html", {"item": item, "more": more, "shots": shots})
 
 
 class SubscribeForm(forms.Form):

@@ -31,6 +31,7 @@ class ProductForm(forms.ModelForm):
             "cover", "file", "changelog", "changelog_en", "changelog_uk",
             "system_requirements", "system_requirements_en", "system_requirements_uk", "update_slug",
             "is_featured", "is_published", "for_testers",
+            "seo_title", "seo_title_en", "seo_title_uk", "seo_description", "seo_description_en", "seo_description_uk",
         ]
         widgets = {
             **{f"description{sfx}": forms.Textarea(attrs={"rows": 10}) for sfx in ("", "_en", "_uk")},
@@ -571,6 +572,45 @@ class FestiveForm(forms.ModelForm):
         if data.get("festive_start") and data.get("festive_end") and data["festive_end"] < data["festive_start"]:
             self.add_error("festive_end", _("Дата окончания раньше даты начала."))
         return data
+
+
+class ProductTopicForm(forms.ModelForm):
+    class Meta:
+        from catalog.models import ProductTopic
+
+        model = ProductTopic
+        fields = ["title", "title_en", "title_uk", "slug", "summary", "summary_en", "summary_uk",
+                  "body", "body_en", "body_uk", "link_text", "link_text_en", "link_text_uk", "order", "is_published"]
+        widgets = {
+            **{f"body{sfx}": forms.Textarea(attrs={"rows": 14}) for sfx in ("", "_en", "_uk")},
+            **{f"summary{sfx}": forms.Textarea(attrs={"rows": 2}) for sfx in ("", "_en", "_uk")},
+        }
+
+    def __init__(self, *args, product=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.product = product or self.instance.product
+
+    def clean_slug(self):
+        from catalog.models import ProductTopic
+
+        slug = self.cleaned_data["slug"]
+        if ProductTopic.objects.filter(product=self.product, slug=slug).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("У этого продукта уже есть раздел с таким адресом."))
+        return slug
+
+
+class CatalogTextsForm(forms.ModelForm):
+    class Meta:
+        from core.models import CatalogTexts
+
+        model = CatalogTexts
+        fields = ["all", "all_en", "all_uk", "software", "software_en", "software_uk", "games", "games_en", "games_uk"]
+        widgets = {name: forms.Textarea(attrs={"rows": 8}) for name in fields}
+        help_texts = {
+            "all": _("150–300 слов: что есть в каталоге, для кого, как выбрать, что посмотреть в первую очередь. "
+                     "«## » — подзаголовок, [текст](/ru/catalog/diskforge/) — ссылка. Пусто — стандартный короткий текст. "
+                     "Под текстом сайт сам добавит ссылки на популярные продукты и цены."),
+        }
 
 
 class PressKitForm(forms.ModelForm):
