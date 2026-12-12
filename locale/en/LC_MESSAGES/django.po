@@ -4601,3 +4601,27 @@ msgstr "Terms of use"
 
 msgid "Скачать в полном размере"
 msgstr "Download full size"
+
+msgid ""
+"Альфа- и бета-версии могут скачивать только зарегистрированные пользователи."
+" Войдите или зарегистрируйтесь, чтобы скачать."
+msgstr ""
+"Alpha and beta versions can only be downloaded by registered users. Sign in "
+"or sign up to download."
+
+msgid "Войти и скачать"
+msgstr "Sign in and download"
+
+msgid ""
+"Это альфа-версия: скачивать её могут только зарегистрированные пользователи."
+" Регистрация бесплатна и займёт минуту."
+msgstr ""
+"This is an alpha version: only registered users can download it. Signing up "
+"is free and takes a minute."
+
+msgid ""
+"Это бета-версия: скачивать её могут только зарегистрированные пользователи. "
+"Регистрация бесплатна и займёт минуту."
+msgstr ""
+"This is a beta version: only registered users can download it. Signing up is"
+" free and takes a minute."

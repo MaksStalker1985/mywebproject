@@ -8,8 +8,9 @@
   <form method="post" class="card form">
     {% csrf_token %}
     {% include "_form_fields.html" %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button class="btn btn-block">{% translate "Создать учётную запись" %}</button>
   </form>
-  <p class="muted">{% translate "Уже зарегистрированы?" %} <a href="{% url 'accounts:login' %}">{% translate "Войти" %}</a></p>
+  <p class="muted">{% translate "Уже зарегистрированы?" %} <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% translate "Войти" %}</a></p>
 </div>
 {% endblock %}

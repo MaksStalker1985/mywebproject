@@ -67,6 +67,10 @@ def product_detail(request, slug):
     owned = product.is_owned_by(request.user)
     os_name = visitor_os(request)
     download_buttons, other_downloads = _download_options(product, has_access, owned, os_name)
+    # Альфа/бета без входа: вместо кнопок скачивания — «Войти» и «Регистрация»
+    login_to_download = product.download_blocked_for(request.user) and bool(download_buttons)
+    if login_to_download:
+        download_buttons, other_downloads = [], []
     pay = product.payment_options()
     card_enabled, invoices_enabled = pay["card"], pay["invoice"]
     from payments import pricing
@@ -96,6 +100,7 @@ def product_detail(request, slug):
             "visitor_os": os_name,
             "download_buttons": download_buttons,
             "other_downloads": other_downloads,
+            "login_to_download": login_to_download,
             "invoices_enabled": invoices_enabled,
             "card_enabled": card_enabled,
             "contact_enabled": pay["contact"],
@@ -237,12 +242,25 @@ def visitor_os(request):
     return None
 
 
+def _login_gate(request, product):
+    """Альфа и бета без входа: на страницу входа, после входа — обратно к кнопкам скачивания."""
+    from django.contrib.auth.views import redirect_to_login
+
+    if not product.download_blocked_for(request.user):
+        return None
+    messages.info(request, _("Альфа- и бета-версии могут скачивать только зарегистрированные пользователи. "
+                             "Войдите или зарегистрируйтесь, чтобы скачать."))
+    return redirect_to_login(product.get_absolute_url() + "#downloads")
+
+
 def product_download(request, slug, os_name=None):
     """Скачивание основного файла или сборки для конкретной ОС (/download/windows/ и т.п.).
     Без указания ОС у продукта только со сборками под ОС отдаётся сборка под систему посетителя."""
     product = get_object_or_404(Product, slug=slug)
     if not product.is_visible_to(request.user):
         raise Http404
+    if gate := _login_gate(request, product):
+        return gate
     if os_name is not None:
         build = product.build_for(os_name)
         if build is None:
@@ -273,6 +291,8 @@ def demo_download(request, slug, os_name=None):
     product = get_object_or_404(Product, slug=slug)
     if not product.is_visible_to(request.user):
         raise Http404
+    if gate := _login_gate(request, product):
+        return gate
     if os_name is not None:
         build = product.demo_for(os_name)
     else:
@@ -314,9 +334,10 @@ def update_manifest(request, slug):
 
 def release_file(request, slug, filename):
     """Файл релиза по имени: /downloads/<slug>/<имя>. Так на файлы ссылается манифест обновлений.
-    Демо — всем. Файлы, на которые ссылается опубликованный манифест, — тоже всем: программа
+    Файлы, на которые ссылается опубликованный манифест, — всем (и для альфы/беты): программа
     скачивает обновление без входа, cookie и перенаправлений, а платные функции ограничивает
-    её собственная лицензия. Остальные платные файлы — только после покупки."""
+    её собственная лицензия. Остальное: альфа и бета — только после входа, демо — всем,
+    платные файлы — после покупки."""
     product = Product.by_update_key(slug)
     if product is None or not product.is_visible_to(request.user):
         raise Http404
@@ -327,10 +348,12 @@ def release_file(request, slug, filename):
     if match is None:
         raise Http404
     fieldfile, is_demo = match
+    if filename in product.manifest_file_names():
+        return _serve_file(request, product, fieldfile, counter="demo_download_count" if is_demo else "download_count")
+    if gate := _login_gate(request, product):
+        return gate
     if is_demo:
         return _serve_file(request, product, fieldfile, counter="demo_download_count")
-    if filename in product.manifest_file_names():
-        return _serve_file(request, product, fieldfile)
     if not product.is_available_to(request.user):
         messages.info(request, _("Этот продукт платный. Купите его, чтобы скачать."))
         return redirect(product)

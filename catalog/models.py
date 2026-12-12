@@ -286,6 +286,14 @@ class Product(models.Model):
         return user.is_authenticated and self.orders.filter(user=user, status="paid").exists()
 
     @property
+    def login_required_to_download(self):
+        """Альфа- и бета-версии скачивают только зарегистрированные пользователи."""
+        return self.release_stage in (self.Stage.ALPHA, self.Stage.BETA)
+
+    def download_blocked_for(self, user):
+        return self.login_required_to_download and not user.is_authenticated
+
+    @property
     def is_test_build(self):
         return not self.is_published and self.for_testers
 

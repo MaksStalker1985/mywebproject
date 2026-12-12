@@ -62,6 +62,11 @@
       {% if not product.has_downloads and not product.has_demo %}
         <span class="btn btn-lg disabled">{% translate "Скоро будет доступно" %}</span>
       {% endif %}
+      {% if login_to_download %}
+        {% url 'accounts:login' as login_url %}{% url 'accounts:signup' as signup_url %}
+        <a class="btn btn-lg" href="{{ login_url }}?next={{ request.path|add:'#downloads'|urlencode }}">{% icon "user" 20 %} {% translate "Войти и скачать" %}</a>
+        <a class="btn btn-lg btn-ghost" href="{{ signup_url }}?next={{ request.path|add:'#downloads'|urlencode }}">{% translate "Регистрация" %}</a>
+      {% endif %}
       {% for d in download_buttons %}
         <a class="btn btn-lg{% if d.demo and can_buy %} btn-ghost{% endif %}" href="{{ d.url }}">{% if d.demo %}▶{% else %}⬇{% endif %} {{ d.text }}{% if d.size %} <small class="btn-size">{{ d.size|filesizeformat }}</small>{% endif %}</a>
       {% endfor %}
@@ -73,6 +78,7 @@
       {% endif %}
       <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
     </div>
+    {% if login_to_download %}<p class="msg msg-info login-to-download">{% if product.release_stage == "alpha" %}{% translate "Это альфа-версия: скачивать её могут только зарегистрированные пользователи. Регистрация бесплатна и займёт минуту." %}{% else %}{% translate "Это бета-версия: скачивать её могут только зарегистрированные пользователи. Регистрация бесплатна и займёт минуту." %}{% endif %}</p>{% endif %}
     <ul class="trust-badges">{% for ic, text in product.trust_points %}<li>{% icon ic 16 %} {{ text }}</li>{% endfor %}</ul>
     {% if can_buy and card_enabled or can_buy and invoices_enabled %}{% include "catalog/_pay_chips.html" %}{% endif %}
     {% if other_downloads %}

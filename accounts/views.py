@@ -15,16 +15,28 @@ from .avatars import AvatarForm, delete_avatar, save_avatar
 from .forms import SignUpForm
 
 
+def _safe_next(request):
+    """Адрес возврата после входа или регистрации (?next=…), только на этот же сайт."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    nxt = request.POST.get("next") or request.GET.get("next") or ""
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()},
+                                               require_https=request.is_secure()):
+        return nxt
+    return ""
+
+
 def signup(request):
+    nxt = _safe_next(request)
     if request.user.is_authenticated:
-        return redirect("accounts:cabinet")
+        return redirect(nxt or "accounts:cabinet")
     form = SignUpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
         messages.success(request, _("Добро пожаловать, %(name)s! Регистрация прошла успешно.") % {"name": user.username})
-        return redirect("accounts:cabinet")
-    return render(request, "accounts/signup.html", {"form": form})
+        return redirect(nxt or "accounts:cabinet")
+    return render(request, "accounts/signup.html", {"form": form, "next": nxt})
 
 
 def _cabinet_stats(user):
