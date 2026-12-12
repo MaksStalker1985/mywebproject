@@ -176,9 +176,14 @@
     }
     if (parts.features && o.features.length) {
       ctx.font = font(600, 31 * u);
+      var d = 30 * u;
+      // По центру — одним блоком: галочки в один столбик, текст выровнен по левому краю
+      var blockW = Math.min(maxW, Math.max.apply(null, o.features.map(function (f) {
+        return ctx.measureText(f).width;
+      })) + d + 14 * u);
+      var fx = align === "center" ? x + (maxW - blockW) / 2 : x;
       o.features.forEach(function (f) {
-        var text = f, d = 30 * u, w = ctx.measureText(text).width + d + 14 * u;
-        var fx = align === "center" ? x + (maxW - w) / 2 : x;
+        var text = f;
         if (draw) {
           ctx.fillStyle = hexA(th.accent, 0.18); ctx.beginPath(); ctx.arc(fx + d / 2, cy + 31 * u * 0.55, d / 2, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = th.accent; ctx.lineWidth = 3 * u; ctx.lineCap = "round"; ctx.lineJoin = "round";

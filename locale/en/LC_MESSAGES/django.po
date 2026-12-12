@@ -4776,3 +4776,122 @@ msgid ""
 msgstr ""
 "You’re assigned as a tester of these versions. Report bugs and impressions "
 "on the forum or through support."
+
+#, python-format
+msgid "Скриншот %(n)s"
+msgstr "Screenshot %(n)s"
+
+msgid "Нет картинки."
+msgstr "No image."
+
+msgid "Не удалось прочитать картинку."
+msgstr "Could not read the image."
+
+#, python-format
+msgid "Добавлено в галерею продукта (скриншотов: %(n)s)."
+msgstr "Added to the product gallery (screenshots: %(n)s)."
+
+msgid "Рекламные кадры"
+msgstr "Promo images"
+
+msgid ""
+"Настоящий скриншот в рамке окна программы, заголовок и преимущества на фоне "
+"в цветах сайта — сразу в четырёх размерах. Картинки рисуются в браузере: "
+"меняйте текст, и превью обновится."
+msgstr ""
+"A real screenshot in an app window frame, with a headline and key features "
+"on a background in the site colours — in four sizes at once. Images are "
+"drawn in the browser: edit the text and the previews update."
+
+msgid "Скриншот"
+msgstr "Screenshot"
+
+msgid "Свой файл"
+msgstr "Your own file"
+
+msgid "У продукта ещё нет скриншотов — выберите файл с компьютера."
+msgstr ""
+"The product has no screenshots yet — choose a file from your computer."
+
+msgid "Над заголовком"
+msgstr "Above the headline"
+
+msgid "Подзаголовок"
+msgstr "Subheadline"
+
+msgid "Преимущества (до трёх, каждое с новой строки)"
+msgstr "Key features (up to three, one per line)"
+
+msgid "Наклейка"
+msgstr "Sticker"
+
+msgid "Цвета"
+msgstr "Colours"
+
+msgid "Океан"
+msgstr "Ocean"
+
+msgid "Изумруд"
+msgstr "Emerald"
+
+msgid "Закат"
+msgstr "Sunset"
+
+msgid "Графит"
+msgstr "Graphite"
+
+msgid "Светлый"
+msgstr "Light"
+
+msgid "Рамка"
+msgstr "Frame"
+
+msgid "Окно программы"
+msgstr "App window"
+
+msgid "Без рамки, со скруглением"
+msgstr "No frame, rounded corners"
+
+msgid "Окно с наклоном"
+msgstr "Tilted window"
+
+msgid "Логотип сайта"
+msgstr "Site logo"
+
+msgid ""
+"«В галерею» добавляет кадр к скриншотам продукта (WebP до 1920 px по длинной"
+" стороне). Для соцсетей и магазинов скачивайте PNG в нужном размере."
+msgstr ""
+"“To gallery” adds the image to the product screenshots (WebP, up to 1920 px "
+"on the long side). For social networks and stores, download the PNG in the "
+"size you need."
+
+msgid "Широкий 16:9 — сайт, YouTube, презентации"
+msgstr "Wide 16:9 — website, YouTube, presentations"
+
+msgid "Соцсети и превью ссылок"
+msgstr "Social networks and link previews"
+
+msgid "Квадрат — Instagram, Telegram"
+msgstr "Square — Instagram, Telegram"
+
+msgid "Вертикальный 4:5"
+msgstr "Vertical 4:5"
+
+msgid "Скачать PNG"
+msgstr "Download PNG"
+
+msgid "В галерею"
+msgstr "To gallery"
+
+msgid "Сохраняю…"
+msgstr "Saving…"
+
+msgid "Не удалось сохранить."
+msgstr "Could not save."
+
+msgid "Выберите скриншот"
+msgstr "Choose a screenshot"
+
+msgid "Сделать рекламные кадры из скриншотов"
+msgstr "Make promo images from screenshots"
