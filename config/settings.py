@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "forum",
     "accounts",
     "payments",
+    "diskforge_licensing.apps.DiskforgeLicensingConfig",
     "dashboard",
     "news",
 ]
@@ -213,6 +214,15 @@ PADDLE_API_KEY = os.environ.get("PADDLE_API_KEY", "")
 PADDLE_CLIENT_TOKEN = os.environ.get("PADDLE_CLIENT_TOKEN", "")
 PADDLE_WEBHOOK_SECRET = os.environ.get("PADDLE_WEBHOOK_SECRET", "")
 PADDLE_SANDBOX = os.environ.get("PADDLE_SANDBOX", "1" if DEBUG else "0") == "1"
+
+# --- Подписанные лицензии DiskForge (diskforge_licensing) ---
+# Закрытый ключ издателя лежит на сервере в папке, доступной только администраторам (например,
+# /etc/techvault/diskforge/signing-private.pem, режим 0640 root:<группа сервиса>). В репозиторий, static и
+# media он не попадает. Без ключа сайт работает, но выдать лицензию нельзя.
+DISKFORGE_LICENSE_PRIVATE_KEY = os.environ.get("DISKFORGE_LICENSE_PRIVATE_KEY", "")
+DISKFORGE_LICENSE_PRIVATE_KEY_PASSWORD = os.environ.get("DISKFORGE_LICENSE_PRIVATE_KEY_PASSWORD") or None
+DISKFORGE_LICENSE_PUBLIC_KEY_HEX = Path(os.environ.get(
+    "DISKFORGE_LICENSE_PUBLIC_KEY_FILE", BASE_DIR / "deploy" / "diskforge-publisher-public-key.hex")).read_text().strip()
 
 # --- Безопасность в продакшене (за nginx с HTTPS) ---
 if not DEBUG:

@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Подтвердите, что вы сверили оплату в платёжной системе. Это действие не проверяет банковский платёж автоматически.</p>
+<table>
+  <thead><tr><th>Заказ</th><th>Клиент</th><th>Сумма</th><th>Платёж</th><th>Лицензия</th><th>Обновления</th></tr></thead>
+  <tbody>{% for order in orders %}<tr>
+    <td>{{ order.external_order_id }}</td><td>{{ order.customer }}<br>{{ order.email }}</td>
+    <td>{{ order.amount|default_if_none:"—" }} {{ order.currency }}</td><td>{{ order.payment_reference|default:"Не указан" }}</td>
+    <td>{{ order.get_edition_display }}</td><td>{% if order.lifetime_upgrades %}Lifetime Upgrades{% else %}{{ order.updates_until }} (2.x){% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+<form method="post">{% csrf_token %}
+  {% for order in orders %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ order.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="verify_and_issue">
+  <input type="hidden" name="confirm_issue" value="yes">
+  <p><input type="submit" value="Оплата проверена — выдать лицензии"> <a href="." class="button">Отмена</a></p>
+</form>
+{% endblock %}

@@ -369,6 +369,7 @@
     {% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
     <label>{% translate "E-mail для лицензии и доступа к скачиванию" %}
       <input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+    {% if ask_hardware_code %}{% include "catalog/_hw_code_field.html" %}{% endif %}
     {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'privacy' as privacy_url %}
     <label class="checkbox"><input type="checkbox" name="accept_terms" required>
       <span>{% blocktranslate %}Я принимаю <a href="{{ terms_url }}" target="_blank">условия использования</a> и <a href="{{ privacy_url }}" target="_blank">политику конфиденциальности</a>{% endblocktranslate %}</span></label>
@@ -400,9 +401,10 @@
     </a>
   </div>{% endif %}
   {% else %}
+  {% if ask_hardware_code and card_enabled %}{% include "catalog/_hw_code_field.html" with form_id="card-checkout" %}{% endif %}
   <div class="pay-methods">
     {% if card_enabled %}
-    <form method="post" action="{% url 'payments:checkout' product.slug %}">
+    <form method="post" action="{% url 'payments:checkout' product.slug %}" id="card-checkout">
       {% csrf_token %}<input type="hidden" name="promo" value="{{ quote.promo_code }}" data-promo-copy>
       {% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
       <button class="pay-method">

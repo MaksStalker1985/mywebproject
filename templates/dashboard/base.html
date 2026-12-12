@@ -15,6 +15,7 @@
     <a href="{{ d_users }}" {% if d_users in request.path %}class="active"{% endif %}>👥 {% translate "Пользователи" %}</a>
     <a href="{{ d_marketing }}" {% if d_marketing in request.path %}class="active"{% endif %}>📈 {% translate "Продвижение" %}</a>
     <a href="{{ d_lic }}" {% if d_lic in request.path %}class="active"{% endif %}>🔑 {% translate "Лицензии и подписки" %}</a>
+    {% if perms.diskforge_licensing.view_licenseorder %}<a href="{% url 'admin:diskforge_licensing_licenseorder_changelist' %}">🔏 {% translate "Выдача лицензий DiskForge" %}</a>{% endif %}
     <a href="{{ d_ctexts }}" {% if d_ctexts in request.path %}class="active"{% endif %}>📝 {% translate "Тексты каталога" %}</a>
     <a href="{{ d_press }}" {% if d_press in request.path %}class="active"{% endif %}>🎤 {% translate "Для прессы" %}</a>
     <a href="{{ d_festive }}" {% if d_festive in request.path %}class="active"{% endif %}>🎄 {% translate "Праздничное оформление" %}</a>

@@ -204,6 +204,37 @@ sudo bash /var/www/django-site/deploy/update.sh            # git pull + зави
 Если код копируете архивом: распакуйте его поверх `/var/www/django-site` и запустите
 `sudo NO_PULL=1 bash /var/www/django-site/deploy/update.sh`.
 
+## 5а. Лицензии DiskForge (подписанные)
+
+Сайт подписывает лицензии DiskForge (`DFLICENSE1`, код `DF2-…`) закрытым ключом издателя. Ключ лежит
+**только** в папке, которую не могут читать обычные пользователи; в репозиторий, static и media он не попадает.
+
+1. Обновите сайт (`deploy/update.sh`) — применятся миграции и установится `cryptography`.
+2. Скопируйте `signing-private.pem` на сервер по защищённому каналу во временное место, например
+   `scp signing-private.pem user@techvault.tech:/tmp/`, и выполните:
+
+   ```bash
+   sudo bash /var/www/django-site/deploy/install_diskforge_key.sh /tmp/signing-private.pem --remove-source
+   ```
+
+   Скрипт проверяет, что ключ совпадает с открытым ключом DiskForge (`deploy/diskforge-publisher-public-key.hex`),
+   кладёт его в `/etc/techvault/diskforge` (папка 0700, файл 0400, владелец — пользователь сервиса `techvault`;
+   группе `www-data`, общей с nginx, доступа нет), прописывает `DISKFORGE_LICENSE_PRIVATE_KEY` в
+   `/etc/techvault/techvault.env`, затирает временную копию и перезапускает сайт. Не создавайте новый ключ —
+   DiskForge проверяет существующий. Для Windows-машины есть `deploy/install-diskforge-key.ps1` (запуск от
+   имени администратора).
+4. Панель → Игры и ПО → DiskForge → 💶 Издания и цены: у изданий Personal и Technician выберите
+   «Лицензия DiskForge», при необходимости Lifetime Upgrades и функции.
+5. Сотрудникам, которые выдают лицензии, назначьте в Django admin права `view/add/change_licenseorder`,
+   `verify_payment`, `issue_license`, `view_issuedlicense` (суперпользователю уже доступно всё).
+
+Как работает: оплаченный заказ (по счёту или картой) создаёт заказ DiskForge «ожидает проверки».
+Администратор сверяет оплату и в Django admin → «Заказы DiskForge» выполняет «Подтвердить проверенную оплату и
+выдать лицензию». Покупателю уходит письмо с файлом `.license` и кодом активации, они же — в кабинете.
+Код оборудования Personal покупатель указывает при покупке, в кабинете или присылает по e-mail — тогда
+впишите его в заказ DiskForge до выдачи. Заявку, пришедшую по почте, можно оформить сразу в «Заказы DiskForge»
+→ «Добавить». Возврат денег выданную офлайн-лицензию не отзывает.
+
 ## 6. Резервные копии
 
 ```bash

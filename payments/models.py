@@ -118,6 +118,8 @@ class Order(models.Model):
     paid_at = models.DateTimeField(_("оплачен"), null=True, blank=True)
     refund_id = models.CharField(_("ID возврата"), max_length=255, blank=True)
     refunded_at = models.DateTimeField(_("возврат оформлен"), null=True, blank=True)
+    # Код оборудования DiskForge Personal (64 hex), если покупатель указал его при покупке
+    hardware_code = models.CharField(_("код оборудования"), max_length=64, blank=True)
     # Язык сайта при заказе — на нём придёт письмо о покупке
     language = models.CharField(_("язык"), max_length=8, blank=True)
     receipt_sent_at = models.DateTimeField(_("письмо о покупке отправлено"), null=True, blank=True)
@@ -225,6 +227,9 @@ def _grant_licenses(sender, instance, created, raw=False, **kwargs):
             licensing.extend(instance.renews, instance)
         return
     licensing.grant(instance)
+    from . import diskforge
+
+    diskforge.on_order_paid(instance)
     if not instance.receipt_sent_at:
         # Письмо о покупке со ссылкой на скачивание — один раз, после фиксации транзакции
         from django.db import transaction

@@ -5913,3 +5913,157 @@ msgstr "License key"
 #, python-format
 msgid "устройств: до %(n)s"
 msgstr "up to %(n)s devices"
+
+msgid "код оборудования"
+msgstr "hardware code"
+
+msgid "Код оборудования для Personal (необязательно)"
+msgstr "Hardware code for Personal (optional)"
+
+msgid "Можно указать позже в личном кабинете или прислать по e-mail."
+msgstr "You can add it later in your account or send it by email."
+
+msgid "DiskForge → Лицензия: 64 символа"
+msgstr "DiskForge → License: 64 characters"
+
+msgid "лицензия DiskForge"
+msgstr "DiskForge license"
+
+msgid ""
+"Если выбрано — после оплаты создаётся заказ на подписанную лицензию "
+"DiskForge: администратор проверяет оплату и выдаёт лицензию, покупатель "
+"получает её по e-mail. Personal привязывается к коду оборудования."
+msgstr ""
+"If set, a paid order creates a signed DiskForge license order: an "
+"administrator checks the payment and issues the license, and the buyer gets "
+"it by email. Personal is tied to the hardware code."
+
+msgid "Lifetime Upgrades"
+msgstr "Lifetime Upgrades"
+
+msgid ""
+"Пожизненные обновления, включая будущие основные версии (DiskForge 2.2.4+)."
+msgstr "Lifetime updates, including future major versions (DiskForge 2.2.4+)."
+
+msgid "функции DiskForge"
+msgstr "DiskForge features"
+
+msgid "Через запятую: backup, restore, copy, export, flash."
+msgstr "Comma-separated: backup, restore, copy, export, flash."
+
+#, python-format
+msgid "Через запятую, без повторов: %(list)s."
+msgstr "Comma-separated, no repeats: %(list)s."
+
+msgid "Файл .license"
+msgstr ".license file"
+
+msgid "Код активации"
+msgstr "Activation code"
+
+msgid "возврат оплаты"
+msgstr "payment refunded"
+
+msgid "готовится — пришлём на e-mail после проверки оплаты"
+msgstr "being prepared — we'll email it once the payment is checked"
+
+msgid "Код оборудования (DiskForge → Лицензия)"
+msgstr "Hardware code (DiskForge → License)"
+
+msgid ""
+"Без кода оборудования лицензию Personal выпустить нельзя — укажите его здесь"
+" или пришлите ответом на письмо о покупке."
+msgstr ""
+"A Personal license can't be issued without the hardware code — enter it here"
+" or reply to the purchase email with it."
+
+msgid "64 символа 0–9, a–f"
+msgstr "64 characters 0–9, a–f"
+
+#, python-format
+msgid "Лицензия DiskForge %(edition)s"
+msgstr "DiskForge %(edition)s license"
+
+msgid "Выдача лицензий DiskForge"
+msgstr "DiskForge license issuing"
+
+msgid ""
+"Код оборудования должен состоять из 64 символов 0–9 и a–f. Его можно указать"
+" позже в личном кабинете."
+msgstr ""
+"The hardware code must be 64 characters 0–9 and a–f. You can add it later in"
+" your account."
+
+msgid ""
+"Лицензия уже выдана — для другого компьютера напишите нам, мы оформим "
+"перевыпуск."
+msgstr ""
+"The license has already been issued — for another computer, write to us and "
+"we'll reissue it."
+
+msgid "Код оборудования должен состоять из 64 символов 0–9 и a–f."
+msgstr "The hardware code must be 64 characters 0–9 and a–f."
+
+msgid ""
+"Код оборудования сохранён. Лицензию пришлём на e-mail после проверки оплаты."
+msgstr ""
+"Hardware code saved. We'll email the license once the payment is checked."
+
+#, python-format
+msgid "Ваша лицензия DiskForge %(edition)s"
+msgstr "Your DiskForge %(edition)s license"
+
+msgid "Как активировать"
+msgstr "How to activate"
+
+msgid "Откройте DiskForge → Лицензия."
+msgstr "Open DiskForge → License."
+
+msgid "Выберите файл .license из вложения или вставьте код активации ниже."
+msgstr "Choose the attached .license file or paste the activation code below."
+
+msgid "Номер лицензии"
+msgstr "License number"
+
+msgid "Привязана к компьютеру с кодом оборудования"
+msgstr "Tied to the computer with hardware code"
+
+msgid ""
+"Обновления: пожизненно, включая будущие основные версии (DiskForge 2.2.4+)."
+msgstr ""
+"Updates: lifetime, including future major versions (DiskForge 2.2.4+)."
+
+#, python-format
+msgid ""
+"Оплата проверена — ваша лицензия DiskForge %(edition)s готова. Файл лицензии"
+" во вложении к этому письму."
+msgstr ""
+"Payment confirmed — your DiskForge %(edition)s license is ready. The license"
+" file is attached to this email."
+
+#, python-format
+msgid "Обновления версий 2.x: до %(date)s."
+msgstr "Updates for 2.x versions: until %(date)s."
+
+#, python-format
+msgid "Лицензия и код активации также есть в личном кабинете: %(cabinet_url)s"
+msgstr ""
+"The license and activation code are also in your account: %(cabinet_url)s"
+
+#, python-format
+msgid "Вопросы — ответьте на это письмо или напишите на %(support_email)s."
+msgstr "Questions? Reply to this email or write to %(support_email)s."
+
+msgid ""
+"Файл лицензии и код активации пришлём отдельным письмом после проверки "
+"оплаты."
+msgstr ""
+"We'll send the license file and activation code in a separate email once the"
+" payment is checked."
+
+msgid ""
+"Для лицензии Personal нужен код оборудования: DiskForge → Лицензия. Укажите "
+"его в личном кабинете или пришлите ответом на это письмо."
+msgstr ""
+"A Personal license needs the hardware code: DiskForge → License. Enter it in"
+" your account or reply to this email with it."

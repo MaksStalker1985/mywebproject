@@ -24,7 +24,7 @@ from core import attribution
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from . import guest, invoices, licensing, pricing
+from . import diskforge, guest, invoices, licensing, pricing
 from .guest import buyer_required
 from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
@@ -181,9 +181,11 @@ def checkout(request, slug):
     provider = get_provider()
     if "promo" in request.POST:
         pricing.remember_promo(request, request.POST["promo"])
+    diskforge.remember_hardware_code(request, product)
     order = Order.objects.create(
         user=request.buyer,
         product=product,
+        hardware_code=diskforge.hardware_code_for_order(request, product),
         currency=product.currency,
         provider=provider.name,
         **pricing.order_fields(pricing.quote(product, request, edition=edition)),
@@ -285,9 +287,12 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
         initial.update(company_name=last.company_name, tax_id=last.tax_id, country=last.country,
                        address=last.address, email=last.email)
     form = InvoiceRequestForm(request.POST or None, initial=initial)
+    if request.method == "POST" and product is not None:
+        diskforge.remember_hardware_code(request, product)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             order = Order.objects.create(user=buyer, product=product, bundle=bundle, currency=item.currency,
+                                         hardware_code=diskforge.hardware_code_for_order(request, product),
                                          provider="invoice", **pricing.order_fields(quote),
                                          **licensing.order_terms("invoice", product, edition, bundle),
                                          **attribution.order_fields(request))
@@ -303,7 +308,9 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
         return redirect(invoice)
     title = bundle.loc_title if bundle else f"{product.title} {edition.loc_name}" if edition else product.title
     return render(request, "payments/invoice_request.html", {
-        "form": form, "item": item, "item_title": title, "seller": seller, "quote": quote})
+        "form": form, "item": item, "item_title": title, "seller": seller, "quote": quote,
+        "ask_hardware_code": product is not None and diskforge.product_wants_code(product),
+        "hardware_code": diskforge.hardware_code_for_order(request, product)})
 
 
 def _invoice_order(request, pk):

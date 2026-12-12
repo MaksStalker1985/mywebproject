@@ -86,6 +86,12 @@ def bundle_detail(request, slug):
     })
 
 
+def _wants_hardware_code(product):
+    from payments.diskforge import product_wants_code
+
+    return product_wants_code(product)
+
+
 def _group_editions(editions):
     """Издания по группам подписок («Для дома», «Для бизнеса»…) в порядке групп; без группы — в конце."""
     groups = {}
@@ -224,6 +230,7 @@ def product_detail(request, slug):
             "owned": owned,
             "purchased": purchased,
             "editions": editions,
+            "ask_hardware_code": _wants_hardware_code(product),
             "edition_groups": _group_editions(editions),
             "license": license_,
             "renewable": renewable,

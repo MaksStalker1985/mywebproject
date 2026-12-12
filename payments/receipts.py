@@ -54,7 +54,7 @@ def send_purchase_email(order_pk):
         return False
     user = order.user
     lang = order.language if order.language in dict(settings.LANGUAGES) else settings.LANGUAGE_CODE
-    licenses = list(License.objects.filter(order=order).select_related("product"))
+    licenses = list(License.objects.filter(order=order).select_related("product", "edition"))
     with translation.override(lang):
         set_password_url = ""
         if not user.has_usable_password():
@@ -64,7 +64,11 @@ def send_purchase_email(order_pk):
         context = {
             "order": order,
             "user": user,
-            "items": [{"license": lic, "links": download_links(lic)} for lic in licenses],
+            "items": [{"license": lic, "links": download_links(lic),
+                       "diskforge": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition),
+                       "needs_code": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition == "personal"
+                                          and not order.hardware_code)}
+                      for lic in licenses],
             "days": SIGNED_DOWNLOAD_DAYS,
             "cabinet_url": _absolute(reverse("accounts:cabinet")),
             "set_password_url": set_password_url,

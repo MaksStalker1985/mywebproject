@@ -580,11 +580,13 @@ class ProductEditionForm(forms.ModelForm):
 
         model = ProductEdition
         fields = ["subscription_type", "price", "name", "name_en", "name_uk", "description", "description_en",
-                  "description_uk", "features", "features_en", "features_uk", "is_default", "is_active", "order"]
+                  "description_uk", "features", "features_en", "features_uk", "is_default", "is_active", "order",
+                  "diskforge_edition", "diskforge_lifetime", "diskforge_features"]
         widgets = {f"features{sfx}": forms.Textarea(attrs={"rows": 5}) for sfx in ("", "_en", "_uk")}
 
     def __init__(self, *args, product=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["diskforge_features"].required = False  # пусто — все функции
         self.product = product or self.instance.product
         self.fields["price"].help_text = _("В %(currency)s. Пусто — «цена по запросу»: вместо оплаты — корпоративный "
                                            "заказ.") % {"currency": self.product.currency}
@@ -602,6 +604,13 @@ class ProductEditionForm(forms.ModelForm):
             self.add_error("subscription_type", _("У этого продукта уже есть издание этого типа."))
         if name and others.filter(name__iexact=name).exists():
             self.add_error("name", _("У этого продукта уже есть издание с таким названием."))
+        from diskforge_licensing.models import FEATURES
+
+        features = [f.strip() for f in (data.get("diskforge_features") or "").split(",") if f.strip()]
+        if data.get("diskforge_edition") and (not features or any(f not in FEATURES for f in features)
+                                              or len(set(features)) != len(features)):
+            self.add_error("diskforge_features", _("Через запятую, без повторов: %(list)s.") % {"list": ", ".join(FEATURES)})
+        data["diskforge_features"] = ",".join(features) or "backup,restore,copy,export,flash"
         data["name"] = name
         return data
 

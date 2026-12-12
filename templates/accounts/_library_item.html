@@ -18,7 +18,27 @@
       {% else %}{% blocktranslate with date=lic.visible_expires_at|date:"DATE_FORMAT" %}Действует до {{ date }}{% endblocktranslate %}{% endif %}
     </p>
     {% endif %}{% endwith %}
-    {% for k in p.keys %}
+    {% for k in p.keys %}{% if k.df %}{% with df=k.df %}
+    <div class="license-key df-license small">
+      <span class="muted">🔏 {% blocktranslate with edition=df.get_edition_display %}Лицензия DiskForge {{ edition }}{% endblocktranslate %}:</span>
+      {% if df.issued_license %}
+        <a class="btn btn-sm" href="{% url 'payments:diskforge_file' k.pk 'license' %}">⬇ {% translate "Файл .license" %}</a>
+        <a class="link-btn neutral" href="{% url 'payments:diskforge_file' k.pk 'activation' %}">{% translate "Код активации" %}</a>
+      {% elif df.payment_status == "refunded" %}<span class="status-failed">{% translate "возврат оплаты" %}</span>
+      {% else %}
+        <span>{% translate "готовится — пришлём на e-mail после проверки оплаты" %}</span>
+        {% if df.edition == "personal" %}
+        <form method="post" action="{% url 'payments:diskforge_hardware' k.pk %}" class="df-hw-form">{% csrf_token %}
+          <label>{% translate "Код оборудования (DiskForge → Лицензия)" %}
+            <input name="hardware_code" value="{{ df.machine_id }}" maxlength="80" spellcheck="false" autocomplete="off"
+                   pattern="\s*[0-9a-fA-F]{64}\s*" placeholder="{% translate '64 символа 0–9, a–f' %}" required></label>
+          <button class="btn btn-ghost btn-sm">{% if df.machine_id %}{% translate "Изменить" %}{% else %}{% translate "Сохранить" %}{% endif %}</button>
+        </form>
+        {% if not df.machine_id %}<span class="msg msg-warn">{% translate "Без кода оборудования лицензию Personal выпустить нельзя — укажите его здесь или пришлите ответом на письмо о покупке." %}</span>{% endif %}
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endwith %}{% else %}
     <div class="license-key small">
       <span class="muted">🔑 {% translate "Ключ" %}{% if p.keys|length > 1 and k.edition_name %} ({{ k.edition_name }}){% endif %}:</span>
       <code class="key-value">{{ k.key }}</code>
@@ -33,7 +53,7 @@
       </ul>
       {% endif %}
     </div>
-    {% endfor %}
+    {% endif %}{% endfor %}
   </div>
   <div class="library-actions">
     {% if p.has_downloads %}<a class="btn" href="{% url 'catalog:download' p.slug %}">⬇ {% translate "Скачать" %}</a>

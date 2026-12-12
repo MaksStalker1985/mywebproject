@@ -167,9 +167,11 @@ def _guest(request, item, options, owned, card, invoice_url):
     if not options[method] and not (method == "card" and options["invoice"]):
         messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))
         return redirect(back)
-    from . import pricing
+    from . import diskforge, pricing
 
     pricing.remember_promo(request, request.POST.get("promo", ""))
+    if hasattr(item, "active_editions"):
+        diskforge.remember_hardware_code(request, item)
     email = form.cleaned_data["email"].strip().lower()
     existing = User.objects.filter(email__iexact=email, is_active=True).order_by("pk").first()
     if existing is not None:

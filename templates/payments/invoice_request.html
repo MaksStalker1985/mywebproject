@@ -10,6 +10,10 @@
   <form method="post" class="card form">
     {% csrf_token %}
     {% include "_form_fields.html" %}
+    {% if ask_hardware_code %}<label class="hw-code-field">{% translate "Код оборудования для Personal (необязательно)" %}
+      <input name="hardware_code" value="{{ hardware_code }}" maxlength="80" spellcheck="false" autocomplete="off"
+             placeholder="{% translate 'DiskForge → Лицензия: 64 символа' %}">
+      <small class="muted">{% translate "Можно указать позже в личном кабинете или прислать по e-mail." %}</small></label>{% endif %}
     {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'refunds' as refunds_url %}
     <p class="muted small">{% blocktranslate with days=seller.due_days %}Счёт нужно оплатить в течение {{ days }} дней. Запрашивая счёт, вы соглашаетесь с <a href="{{ terms_url }}">условиями использования</a> и <a href="{{ refunds_url }}">правилами возврата</a>.{% endblocktranslate %}</p>
     <div class="form-actions">

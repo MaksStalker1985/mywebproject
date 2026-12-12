@@ -8,6 +8,7 @@ class PaymentsConfig(AppConfig):
 
     def ready(self):
         checks.register(check_paddle_settings, "payments")
+        from . import diskforge  # noqa: F401 — письмо с лицензией DiskForge после выдачи
 
 
 def check_paddle_settings(app_configs, **kwargs):

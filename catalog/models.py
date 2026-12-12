@@ -832,6 +832,19 @@ class ProductEdition(models.Model):
     is_default = models.BooleanField(_("выбрано по умолчанию"), default=False)
     is_active = models.BooleanField(_("продаётся"), default=True)
     order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+    # Подписанная офлайн-лицензия DiskForge (diskforge_licensing): выдаёт администратор после проверки оплаты
+    diskforge_edition = models.CharField(
+        _("лицензия DiskForge"), max_length=16, blank=True,
+        choices=[("personal", "Personal"), ("technician", "Technician")],
+        help_text=_("Если выбрано — после оплаты создаётся заказ на подписанную лицензию DiskForge: администратор "
+                    "проверяет оплату и выдаёт лицензию, покупатель получает её по e-mail. Personal привязывается "
+                    "к коду оборудования."))
+    diskforge_lifetime = models.BooleanField(_("Lifetime Upgrades"), default=False,
+                                             help_text=_("Пожизненные обновления, включая будущие основные версии "
+                                                         "(DiskForge 2.2.4+)."))
+    diskforge_features = models.CharField(_("функции DiskForge"), max_length=80,
+                                          default="backup,restore,copy,export,flash",
+                                          help_text=_("Через запятую: backup, restore, copy, export, flash."))
 
     class Meta:
         ordering = ["order", "id"]

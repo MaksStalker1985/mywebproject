@@ -65,9 +65,13 @@ def cabinet(request):
     keys = {}
     for lic in active.select_related("bundle").prefetch_related("activations").order_by("starts_at"):
         keys.setdefault(lic.product_id, []).append(lic)
+    from payments import diskforge
+
     for p in library:
         p.license = p.license_for(user)
         p.keys = keys.get(p.pk, [])
+        for k in p.keys:
+            k.df = diskforge.license_order_for(k) if k.edition_id else None
     expired = [lic for lic in License.objects.filter(user=user, revoked=False, expires_at__lte=timezone.now())
                .exclude(product__in=[p.pk for p in library]).select_related("product").order_by("-expires_at")]
     seen, expired_unique = set(), []

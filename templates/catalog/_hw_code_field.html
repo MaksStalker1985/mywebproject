@@ -1,0 +1,4 @@
+{% load i18n %}<label class="hw-code-field">{% translate "Код оборудования для Personal (необязательно)" %}
+      <input name="hardware_code" maxlength="80" spellcheck="false" autocomplete="off"{% if form_id %} form="{{ form_id }}"{% endif %}
+             placeholder="{% translate 'DiskForge → Лицензия: 64 символа' %}">
+      <small class="muted">{% translate "Можно указать позже в личном кабинете или прислать по e-mail." %}</small></label>

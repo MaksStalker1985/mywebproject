@@ -1,0 +1,20 @@
+{% load i18n %}{% autoescape off %}{% translate "Здравствуйте!" %}
+
+{% blocktranslate with edition=order.get_edition_display %}Оплата проверена — ваша лицензия DiskForge {{ edition }} готова. Файл лицензии во вложении к этому письму.{% endblocktranslate %}
+
+{% translate "Как активировать" %}:
+1. {% translate "Откройте DiskForge → Лицензия." %}
+2. {% translate "Выберите файл .license из вложения или вставьте код активации ниже." %}
+
+{% translate "Код активации" %}:
+{{ code }}
+
+{% translate "Номер лицензии" %}: {{ issued.pk }}
+{% if order.machine_id %}{% translate "Привязана к компьютеру с кодом оборудования" %}: {{ order.machine_id }}
+{% endif %}{% if order.lifetime_upgrades %}{% translate "Обновления: пожизненно, включая будущие основные версии (DiskForge 2.2.4+)." %}{% elif order.updates_until %}{% blocktranslate with date=order.updates_until|date:"DATE_FORMAT" %}Обновления версий 2.x: до {{ date }}.{% endblocktranslate %}{% endif %}
+
+{% blocktranslate %}Лицензия и код активации также есть в личном кабинете: {{ cabinet_url }}{% endblocktranslate %}
+{% blocktranslate %}Вопросы — ответьте на это письмо или напишите на {{ support_email }}.{% endblocktranslate %}
+
+— TechVault
+{% endautoescape %}
