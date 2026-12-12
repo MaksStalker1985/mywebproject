@@ -5196,3 +5196,214 @@ msgstr "Files: %(n)s"
 
 msgid "Нет связи с сервером — попробуйте ещё раз."
 msgstr "No connection to the server — please try again."
+
+msgid "Это издание сейчас нельзя купить — выберите другое."
+msgstr ""
+"This edition can’t be purchased right now — please choose another one."
+
+#, python-format
+msgid "Издание %(name)s у вас уже есть."
+msgstr "You already have the %(name)s edition."
+
+#, python-format
+msgid ""
+"Цена продукта задаётся изданиями: сейчас %(price)s %(currency)s (самое "
+"дешёвое). Меняйте цены в «Издания и цены»."
+msgstr ""
+"The product price comes from its editions: now %(price)s %(currency)s (the "
+"cheapest). Change prices in “Editions and prices”."
+
+#, python-format
+msgid "Новое издание: %(product)s"
+msgstr "New edition: %(product)s"
+
+#, python-format
+msgid "Издание «%(obj)s» сохранено."
+msgstr "Edition “%(obj)s” saved."
+
+msgid "от"
+msgstr "from"
+
+msgid "Издания и цены"
+msgstr "Editions and prices"
+
+msgid "Популярный выбор"
+msgstr "Most popular"
+
+msgid "Цена по запросу"
+msgstr "Price on request"
+
+msgid "Уже у вас"
+msgstr "Already yours"
+
+msgid "Запросить предложение"
+msgstr "Request a quote"
+
+msgid "Для компаний"
+msgstr "For companies"
+
+msgid ""
+"Несколько лицензий, договор, счёт на компанию и оплата банковским переводом."
+" Напишите, сколько компьютеров и какое издание нужно, — производитель "
+"подготовит предложение."
+msgstr ""
+"Multiple licenses, a contract, an invoice to your company and payment by "
+"bank transfer. Tell us how many computers and which edition you need, and "
+"the developer will prepare a quote."
+
+msgid "Корпоративный заказ"
+msgstr "Corporate order"
+
+msgid "Нужно несколько лицензий для компании?"
+msgstr "Need several licenses for a company?"
+
+msgid "Издание"
+msgstr "Edition"
+
+msgid ""
+"Несколько лицензий, договор или счёт на компанию — напишите производителю, и"
+" он подготовит предложение."
+msgstr ""
+"Multiple licenses, a contract or an invoice to your company — write to the "
+"developer and get a quote."
+
+#, python-format
+msgid "Издания %(title)s"
+msgstr "%(title)s editions"
+
+#, python-format
+msgid "Купить %(name)s"
+msgstr "Buy %(name)s"
+
+msgid "корпоративные заказы"
+msgstr "corporate orders"
+
+msgid ""
+"Кнопка «Корпоративный заказ»: компания пишет, сколько нужно лицензий и какое"
+" издание, и получает предложение от производителя."
+msgstr ""
+"A “Corporate order” button: a company says how many licenses and which "
+"edition it needs and gets a quote from the developer."
+
+msgid "цена «от»"
+msgstr "“from” price"
+
+msgid "Например, Personal или Technician."
+msgstr "For example, Personal or Technician."
+
+msgid "для кого (RU)"
+msgstr "who it’s for (RU)"
+
+msgid "Одна фраза, например «Для домашнего компьютера»."
+msgstr "One phrase, e.g. “For a home computer”."
+
+msgid "для кого (EN)"
+msgstr "who it’s for (EN)"
+
+msgid "для кого (UK)"
+msgstr "who it’s for (UK)"
+
+msgid "что входит (RU)"
+msgstr "what’s included (RU)"
+
+msgid "Каждый пункт с новой строки."
+msgstr "One item per line."
+
+msgid "что входит (EN)"
+msgstr "what’s included (EN)"
+
+msgid "что входит (UK)"
+msgstr "what’s included (UK)"
+
+msgid ""
+"В валюте продукта. Пусто — «цена по запросу» (только корпоративный заказ)."
+msgstr ""
+"In the product currency. Empty — “price on request” (corporate order only)."
+
+msgid "выбрано по умолчанию"
+msgstr "selected by default"
+
+msgid "продаётся"
+msgstr "on sale"
+
+msgid "издания"
+msgstr "editions"
+
+#, python-format
+msgid ""
+"В %(currency)s. Пусто — «цена по запросу»: вместо оплаты — корпоративный "
+"заказ."
+msgstr ""
+"In %(currency)s. Empty — “price on request”: a corporate order instead of "
+"payment."
+
+msgid "У этого продукта уже есть издание с таким названием."
+msgstr "This product already has an edition with this name."
+
+msgid "Цена должна быть больше нуля или пустой («по запросу»)."
+msgstr "The price must be above zero or empty (“on request”)."
+
+#, python-format
+msgid ""
+"Здравствуйте! Нам нужны лицензии для компании.\n"
+"Компания: \n"
+"Страна: \n"
+"Издание: %(edition)s\n"
+"Количество лицензий (компьютеров): \n"
+"Нужен договор или счёт на компанию: \n"
+"Комментарий: "
+msgstr ""
+"Hello! We need licenses for our company.\n"
+"Company: \n"
+"Country: \n"
+"Edition: %(edition)s\n"
+"Number of licenses (computers): \n"
+"Contract or company invoice needed: \n"
+"Comment: "
+
+msgid "у вас"
+msgstr "yours"
+
+msgid "по запросу"
+msgstr "on request"
+
+msgid "Выбрать издание"
+msgstr "Choose an edition"
+
+msgid "Новое издание"
+msgstr "New edition"
+
+msgid ""
+"Корпоративные заказы у продукта выключены — изданиям «по запросу» не будет "
+"кнопки. Включите их в форме продукта."
+msgstr ""
+"Corporate orders are off for this product — “on request” editions will have "
+"no button. Turn them on in the product form."
+
+msgid "Продано"
+msgstr "Sold"
+
+msgid "по умолчанию"
+msgstr "default"
+
+msgid "скрыто"
+msgstr "hidden"
+
+msgid "Изданий нет — продукт продаётся по одной цене из формы продукта."
+msgstr ""
+"No editions — the product sells at the single price from the product form."
+
+msgid ""
+"Издания — варианты лицензии со своей ценой, например Personal для дома и "
+"Technician для специалистов. Покупатель выбирает издание в окне оплаты; "
+"распродажи и промокоды действуют на все издания. Цена продукта в каталоге — "
+"самое дешёвое издание («от …»). Издание без цены — «по запросу»: вместо "
+"оплаты покупатель отправляет корпоративный заказ. Купившему одно издание "
+"можно докупить другое."
+msgstr ""
+"Editions are license options with their own price, e.g. Personal for home "
+"and Technician for professionals. The buyer picks an edition in the payment "
+"window; sales and promo codes apply to all editions. The catalog price is "
+"the cheapest edition (“from …”). An edition without a price is “on request”:"
+" the buyer sends a corporate order instead of paying. Someone who bought one"
+" edition can buy another."

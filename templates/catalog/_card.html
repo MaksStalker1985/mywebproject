@@ -3,7 +3,7 @@
   <div class="cover cover-{{ p.kind }}">
     {% if p.cover %}<img src="{{ p.cover.url }}" alt="{{ p.title }}" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}
     <span class="badge badge-{{ p.kind }}">{{ p.get_kind_display }}</span>
-    <span class="price-tag{% if p.is_free %} free{% endif %}{% if p.sale %} on-sale{% endif %}">{% if p.is_free %}{% translate "Бесплатно" %}{% else %}{% if p.sale %}<s>{{ p.price|floatformat:"-2" }}</s> {% endif %}{{ p.sale_price|floatformat:"-2" }} {{ p.currency }}{% endif %}</span>
+    <span class="price-tag{% if p.is_free %} free{% endif %}{% if p.sale %} on-sale{% endif %}">{% if p.is_free %}{% translate "Бесплатно" %}{% else %}{% if p.price_from %}{% translate "от" %} {% endif %}{% if p.sale %}<s>{{ p.price|floatformat:"-2" }}</s> {% endif %}{{ p.sale_price|floatformat:"-2" }} {{ p.currency }}{% endif %}</span>
     {% if p.sale %}<span class="sale-corner">−{{ p.sale.percent }}%</span>{% endif %}
   </div>
   <div class="card-body">

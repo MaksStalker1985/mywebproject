@@ -24,6 +24,12 @@ from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
 from .providers import PaddleProvider, StripeProvider, card_checkout_available, get_provider
 
+
+def reverse_url(name, *args):
+    from django.urls import reverse
+
+    return reverse(name, args=args)
+
 log = logging.getLogger(__name__)
 
 
@@ -34,11 +40,53 @@ def _contact_url(product):
     return reverse("core:contact") + "?" + urlencode({"product": product.pk, "topic": "payment"})
 
 
+def corporate_url(product, edition=None):
+    from django.urls import reverse
+    from urllib.parse import urlencode
+
+    params = {"product": product.pk, "topic": "corporate"}
+    if edition is not None:
+        params["edition"] = edition.pk
+    return reverse("core:contact") + "?" + urlencode(params)
+
+
+def pick_edition(request, product):
+    """(издание, ответ-перенаправление). Без изданий у продукта — (None, None).
+    Издание приходит полем edition (форма) или ?edition= (ссылка); иначе — издание по умолчанию."""
+    if not product.active_editions:
+        return None, None
+    value = request.POST.get("edition") or request.GET.get("edition")
+    edition = product.edition_by_id(value) if value else product.default_edition
+    if edition is None:
+        if not product.default_edition:
+            # Все издания — «по запросу»: только корпоративный заказ
+            return None, redirect(corporate_url(product))
+        messages.error(request, _("Это издание сейчас нельзя купить — выберите другое."))
+        return None, redirect(product.get_absolute_url() + "?buy=1")
+    return edition, None
+
+
+def owns(user, product, edition):
+    """Есть ли уже лицензия. Купившему одно издание можно докупить другое."""
+    if edition is None or not product.is_purchased_by(user):
+        return product.is_owned_by(user)
+    return edition.pk in product.purchased_edition_ids(user)
+
+
+def _with_edition(url, edition):
+    return f"{url}?edition={edition.pk}" if edition is not None else url
+
+
 @login_required
 @require_POST
 def checkout(request, slug):
     product = get_object_or_404(Product, slug=slug, is_published=True)
-    if product.is_owned_by(request.user):
+    edition, response = pick_edition(request, product)
+    if response:
+        return response
+    if owns(request.user, product, edition):
+        if edition is not None:
+            messages.info(request, _("Издание %(name)s у вас уже есть.") % {"name": edition.loc_name})
         return redirect(product)
 
     options = product.payment_options()
@@ -48,7 +96,7 @@ def checkout(request, slug):
         if product.pay_card and not card_checkout_available():
             log.error("Оплата картой недоступна: PAYMENTS_PROVIDER=%s не настроен", settings.PAYMENTS_PROVIDER)
         if options["invoice"]:
-            return redirect("payments:invoice_request", product.slug)
+            return redirect(_with_edition(reverse_url("payments:invoice_request", product.slug), edition))
         if options["contact"]:
             return redirect(_contact_url(product))
         messages.error(request, _("Оплата временно недоступна. Напишите нам — мы поможем с покупкой."))
@@ -61,7 +109,7 @@ def checkout(request, slug):
         product=product,
         currency=product.currency,
         provider=provider.name,
-        **pricing.order_fields(pricing.quote(product, request)),
+        **pricing.order_fields(pricing.quote(product, request, edition=edition)),
         **attribution.order_fields(request),
     )
     try:
@@ -97,12 +145,15 @@ def result(request, pk):
 def invoice_request(request, slug):
     """Клиент запрашивает счёт на компанию: указывает реквизиты, получает счёт для оплаты через Payoneer."""
     product = get_object_or_404(Product, slug=slug, is_published=True)
-    if product.is_owned_by(request.user):
+    edition, response = pick_edition(request, product)
+    if response:
+        return response
+    if owns(request.user, product, edition):
         return redirect(product)
     seller = InvoiceSettings.load()
     if not (seller.enabled and seller.can_pay(product.currency)) or not product.pay_invoice:
         raise Http404
-    existing = (Order.objects.filter(user=request.user, product=product, provider="invoice",
+    existing = (Order.objects.filter(user=request.user, product=product, edition=edition, provider="invoice",
                                      status=Order.Status.PENDING, invoice__isnull=False).first())
     if existing:
         messages.info(request, _("По этому продукту у вас уже есть неоплаченный счёт."))
@@ -117,7 +168,8 @@ def invoice_request(request, slug):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             order = Order.objects.create(user=request.user, product=product, currency=product.currency,
-                                         provider="invoice", **pricing.order_fields(pricing.quote(product, request)),
+                                         provider="invoice",
+                                         **pricing.order_fields(pricing.quote(product, request, edition=edition)),
                                          **attribution.order_fields(request))
             invoice = form.save(commit=False)
             invoice.order = order
@@ -128,8 +180,10 @@ def invoice_request(request, slug):
         messages.success(request, _("Счёт %(number)s создан и отправлен на %(email)s.") % {
             "number": invoice.number, "email": invoice.email})
         return redirect(invoice)
-    return render(request, "payments/invoice_request.html", {"form": form, "product": product, "seller": seller,
-                                                             "quote": pricing.quote(product, request)})
+    return render(request, "payments/invoice_request.html", {
+        "form": form, "product": product, "seller": seller, "edition": edition,
+        "edition_suffix": f" {edition.loc_name}" if edition else "",
+        "quote": pricing.quote(product, request, edition=edition)})
 
 
 def _invoice_order(request, pk):
@@ -290,10 +344,12 @@ def apply_promo(request, slug):
         cache.set(key, 1, PROMO_WINDOW)
         tries = 1
     code = request.POST.get("promo", "")
+    edition = product.edition_by_id(request.POST.get("edition")) or product.default_edition
     if tries > PROMO_TRIES_PER_IP:
-        q, error = pricing.quote(product, code=""), _("Слишком много попыток. Попробуйте позже.")
+        code, error = "", _("Слишком много попыток. Попробуйте позже.")
+        q = pricing.quote(product, code=code, edition=edition)
     else:
-        q = pricing.quote(product, code=code)
+        q = pricing.quote(product, code=code, edition=edition)
         error = q.promo_error
         if code.strip() and not error and q.promo is None:
             error = _("Скидка распродажи больше — применена она.")
@@ -301,7 +357,10 @@ def apply_promo(request, slug):
             pricing.remember_promo(request, code if q.promo else "")
     data = {"ok": not error, "message": error or (_("Промокод применён: скидка %(p)s%%.") % {"p": q.percent} if q.promo else ""),
             "price": floatformat(q.price, -2), "list_price": floatformat(q.list_price, -2), "percent": q.percent,
-            "currency": product.currency}
+            "currency": product.currency,
+            # Цены всех изданий с той же скидкой — для выбора издания в окне оплаты
+            "editions": {str(e.pk): {"price": floatformat(eq.price, -2), "list_price": floatformat(eq.list_price, -2)}
+                         for e, eq in pricing.edition_quotes(product, code=code if not error else "") if eq}}
     if request.headers.get("Accept", "").startswith("application/json"):
         return JsonResponse(data)
     (messages.success if data["ok"] else messages.error)(request, data["message"] or _("Промокод убран."))

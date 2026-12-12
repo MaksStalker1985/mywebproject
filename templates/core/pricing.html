@@ -23,10 +23,19 @@
       <h2><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h2>
       <p class="muted">{{ p.loc_short_description }}</p>
 
+      {% if p.edition_list %}
+      <ul class="edition-prices">
+        {% for e, q, own in p.edition_list %}
+        <li><span><strong>{{ e.loc_name }}</strong>{% if e.loc_description %}<small class="muted">{{ e.loc_description }}</small>{% endif %}</span>
+          <span class="edition-prices-amount">{% if own %}✓ {% translate "у вас" %}{% elif q %}{% if q.discounted %}<s class="muted">{{ q.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ q.price|floatformat:"-2" }}</strong> {{ p.currency }}{% else %}{% translate "по запросу" %}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
       <div class="price-amount">
         {% if p.sale %}<s class="muted">{{ p.price|floatformat:"-2" }} {{ p.currency }}</s>{% endif %}
         <strong>{{ p.sale_price|floatformat:"-2" }}</strong> <span>{{ p.currency }}</span>
       </div>
+      {% endif %}
       {% if p.sale %}<p class="sale-note">🔥 {{ p.sale.title }}{% if p.sale.show_countdown %} · {% translate "до конца" %} <span class="countdown" data-ends="{{ p.sale.ends_at|date:'c' }}">{{ p.sale.ends_at|timeuntil }}</span>{% endif %}</p>{% endif %}
 
       {% with points=p.license_points %}
@@ -37,8 +46,10 @@
       {% endwith %}
 
       <div class="price-actions">
-        {% if p.owned %}
+        {% if p.owned and not p.buyable %}
         <a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% icon "check" 18 %} {% translate "Уже у вас — скачать" %}</a>
+        {% elif p.buyable and p.edition_list %}
+        <a class="btn" href="{{ p.get_absolute_url }}#editions">{% icon "cart" 18 %} {% translate "Выбрать издание" %}</a>
         {% elif p.buyable %}
         <a class="btn" href="{{ p.get_absolute_url }}?buy=1" data-buy="{{ p.slug }}">{% icon "cart" 18 %} {% if p.is_shareware %}{% translate "Купить лицензию" %}{% else %}{% translate "Купить" %}{% endif %}</a>
         {% if p.is_shareware or p.has_demo %}<a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% translate "Попробовать" %}</a>{% endif %}
@@ -46,6 +57,7 @@
         <a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% translate "Подробнее" %} →</a>
         {% endif %}
       </div>
+      {% if p.corporate_url %}<p class="small"><a href="{{ p.corporate_url }}">🏢 {% translate "Корпоративный заказ" %} →</a></p>{% endif %}
       {% if not p.owned %}
       <p class="price-methods muted small">
         {% if p.pay.card %}<span>{% icon "shield" 14 %} {% translate "Карта" %}</span>{% endif %}

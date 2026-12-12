@@ -7,6 +7,7 @@
 <div class="section-head">
   <h1>{% if heading %}{{ heading }}{% else %}{% translate "Редактирование" %}: {{ object }}{% endif %}</h1>
   {% if object.get_absolute_url %}<a class="btn btn-ghost" href="{{ object.get_absolute_url }}">↗ {% translate "Открыть на сайте" %}</a>{% endif %}
+  {% if editions_url %}<a class="btn btn-ghost" href="{{ editions_url }}">💶 {% translate "Издания и цены" %}</a>{% endif %}
   {% if guides_url %}<a class="btn btn-ghost" href="{{ guides_url }}">📚 {% translate "Разделы для поиска" %}</a>{% endif %}
   {% if release_url %}<a class="btn btn-ghost" href="{{ release_url }}">📰 {% translate "Новость о выпуске" %}</a>{% endif %}
   {% if promo_url %}<a class="btn btn-ghost" href="{{ promo_url }}">🎨 {% translate "Рекламные кадры" %}</a>{% endif %}

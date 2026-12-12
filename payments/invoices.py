@@ -50,7 +50,7 @@ def notify_created(request, invoice):
     ctx_admin = dict(ctx, url=_absolute(request, invoice, admin_lang))
     with translation.override(admin_lang):
         subject = translation.gettext("Запрошен счёт %(number)s: %(product)s, %(company)s") % {
-            "number": invoice.number, "product": invoice.order.product.title, "company": invoice.company_name}
+            "number": invoice.number, "product": invoice.order.item_title, "company": invoice.company_name}
     _send(subject, "payments/email/invoice_admin.txt", ctx_admin, [settings.CONTACT_EMAIL], admin_lang,
           reply_to=[invoice.email])
 

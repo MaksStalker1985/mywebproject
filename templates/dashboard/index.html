@@ -40,7 +40,7 @@
   <div class="section-head"><h2>{% translate "Последние заказы" %}</h2><a href="{% url 'dashboard:orders' %}">{% translate "Все заказы" %} →</a></div>
   <ul class="list">
     {% for o in recent_orders %}
-      <li>#{{ o.pk }} · {{ o.product.title }} · {{ o.user.username }} · {{ o.amount|floatformat:"-2" }} {{ o.currency }} · <span class="status-{{ o.status }}">{{ o.get_status_display }}</span></li>
+      <li>#{{ o.pk }} · {{ o.item_title }} · {{ o.user.username }} · {{ o.amount|floatformat:"-2" }} {{ o.currency }} · <span class="status-{{ o.status }}">{{ o.get_status_display }}</span></li>
     {% empty %}<li class="muted">{% translate "Заказов пока нет." %}</li>{% endfor %}
   </ul>
 </section>

@@ -1,6 +1,6 @@
 {% load i18n %}{% autoescape off %}{% translate "Новый запрос счёта" %} {{ invoice.number }}
 
-{% translate "Продукт" %}: {{ order.product.title }} {{ order.product.version }}
+{% translate "Продукт" %}: {{ order.item_title }} {{ order.product.version }}
 {% translate "Сумма" %}: {{ order.amount|floatformat:"-2" }} {{ order.currency }}
 {% translate "Покупатель" %}: {{ order.user.username }} <{{ order.user.email }}>
 {% translate "Плательщик" %}: {{ invoice.company_name }}{% if invoice.tax_id %}, {{ invoice.tax_id }}{% endif %}

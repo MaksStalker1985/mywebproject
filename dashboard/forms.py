@@ -27,7 +27,7 @@ class ProductForm(forms.ModelForm):
             "faq", "faq_en", "faq_uk", "developer",
             "version", "release_stage", "platform", "price", "distribution", "trial_days", "demo_note",
             "license_term", "license_devices", "license_updates", "license_note", "license_note_en", "license_note_uk",
-            "pay_card", "pay_invoice", "pay_contact",
+            "pay_card", "pay_invoice", "pay_contact", "corporate_orders",
             "cover", "file", "changelog", "changelog_en", "changelog_uk",
             "system_requirements", "system_requirements_en", "system_requirements_uk", "update_slug",
             "is_featured", "is_published", "for_testers",
@@ -572,6 +572,36 @@ class FestiveForm(forms.ModelForm):
         if data.get("festive_start") and data.get("festive_end") and data["festive_end"] < data["festive_start"]:
             self.add_error("festive_end", _("Дата окончания раньше даты начала."))
         return data
+
+
+class ProductEditionForm(forms.ModelForm):
+    class Meta:
+        from catalog.models import ProductEdition
+
+        model = ProductEdition
+        fields = ["name", "name_en", "name_uk", "price", "description", "description_en", "description_uk",
+                  "features", "features_en", "features_uk", "is_default", "is_active", "order"]
+        widgets = {f"features{sfx}": forms.Textarea(attrs={"rows": 5}) for sfx in ("", "_en", "_uk")}
+
+    def __init__(self, *args, product=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.product = product or self.instance.product
+        self.fields["price"].help_text = _("В %(currency)s. Пусто — «цена по запросу»: вместо оплаты — корпоративный "
+                                           "заказ.") % {"currency": self.product.currency}
+
+    def clean_name(self):
+        from catalog.models import ProductEdition
+
+        name = self.cleaned_data["name"].strip()
+        if ProductEdition.objects.filter(product=self.product, name__iexact=name).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("У этого продукта уже есть издание с таким названием."))
+        return name
+
+    def clean_price(self):
+        price = self.cleaned_data["price"]
+        if price is not None and price <= 0:
+            raise forms.ValidationError(_("Цена должна быть больше нуля или пустой («по запросу»)."))
+        return price
 
 
 class ProductTopicForm(forms.ModelForm):

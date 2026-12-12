@@ -192,6 +192,12 @@ class Product(models.Model):
         _("связь с производителем"), default=False,
         help_text=_("Кнопка «Связаться с производителем» в окне оплаты: покупатель пишет, как ему удобнее заплатить "
                     "(перевод, другая валюта, оплата от компании…)."))
+    corporate_orders = models.BooleanField(
+        _("корпоративные заказы"), default=True,
+        help_text=_("Кнопка «Корпоративный заказ»: компания пишет, сколько нужно лицензий и какое издание, "
+                    "и получает предложение от производителя."))
+    # Есть издания с разной ценой: в карточках и каталоге цена показывается как «от …» (обновляется сама)
+    price_from = models.BooleanField(_("цена «от»"), default=False, editable=False)
     platform = models.CharField(_("платформа"), max_length=10, choices=Platform.choices, default=Platform.WINDOWS)
     cover = models.ImageField(_("обложка"), upload_to="covers/", blank=True)
     file = models.FileField(_("файл"), upload_to="downloads/", blank=True)
@@ -309,6 +315,46 @@ class Product(models.Model):
 
     def is_purchased_by(self, user):
         return user.is_authenticated and self.orders.filter(user=user, status="paid").exists()
+
+    # --- Издания (Personal, Technician…) со своей ценой
+    @property
+    def active_editions(self):
+        if not hasattr(self, "_active_editions"):
+            self._active_editions = [] if self.is_free else list(self.editions.filter(is_active=True))
+        return self._active_editions
+
+    @property
+    def default_edition(self):
+        editions = [e for e in self.active_editions if e.price is not None]
+        return next((e for e in editions if e.is_default), editions[0] if editions else None)
+
+    def edition_by_id(self, value):
+        """Издание, которое можно купить сейчас (активное, с ценой), или None."""
+        return next((e for e in self.active_editions if str(e.pk) == str(value) and e.price is not None), None)
+
+    def purchased_edition_ids(self, user):
+        """Купленные издания. Заказы без издания (до появления изданий) считаются изданием по умолчанию."""
+        if not user.is_authenticated:
+            return set()
+        ids = set(self.orders.filter(user=user, status="paid").values_list("edition_id", flat=True))
+        if None in ids:
+            ids.discard(None)
+            default = self.default_edition
+            if default:
+                ids.add(default.pk)
+        return ids
+
+    def sync_edition_price(self):
+        """Цена продукта = самое дешёвое издание; «от», если цены изданий разные."""
+        prices = [e.price for e in self.editions.filter(is_active=True) if e.price is not None]
+        if not prices:
+            fields = {"price_from": False}
+        else:
+            fields = {"price": min(prices), "price_from": len(set(prices)) > 1}
+        type(self).objects.filter(pk=self.pk).update(**fields)
+        for key, value in fields.items():
+            setattr(self, key, value)
+        self.__dict__.pop("_active_editions", None)
 
     @property
     def in_testing(self):
@@ -754,6 +800,62 @@ class Upload(models.Model):
 def _screenshot_path(instance, filename):
     # Внутри covers/ — эту папку nginx уже отдаёт публично (как обложки)
     return f"covers/screenshots/{instance.product_id}/{uuid.uuid4().hex}.webp"
+
+
+class ProductEdition(models.Model):
+    """Издание продукта со своей ценой и условиями: Personal, Technician, Business…
+    Пустая цена — «по запросу»: вместо оплаты кнопка корпоративного заказа."""
+
+    product = models.ForeignKey(Product, verbose_name=_("продукт"), on_delete=models.CASCADE, related_name="editions")
+    name = models.CharField(_("название"), max_length=60, help_text=_("Например, Personal или Technician."))
+    name_en = models.CharField(_("название (EN)"), max_length=60, blank=True)
+    name_uk = models.CharField(_("название (UK)"), max_length=60, blank=True)
+    description = models.CharField(_("для кого (RU)"), max_length=160, blank=True,
+                                   help_text=_("Одна фраза, например «Для домашнего компьютера»."))
+    description_en = models.CharField(_("для кого (EN)"), max_length=160, blank=True)
+    description_uk = models.CharField(_("для кого (UK)"), max_length=160, blank=True)
+    features = models.TextField(_("что входит (RU)"), blank=True, help_text=_("Каждый пункт с новой строки."))
+    features_en = models.TextField(_("что входит (EN)"), blank=True)
+    features_uk = models.TextField(_("что входит (UK)"), blank=True)
+    price = models.DecimalField(_("цена"), max_digits=10, decimal_places=2, null=True, blank=True,
+                                help_text=_("В валюте продукта. Пусто — «цена по запросу» (только корпоративный заказ)."))
+    is_default = models.BooleanField(_("выбрано по умолчанию"), default=False)
+    is_active = models.BooleanField(_("продаётся"), default=True)
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = _("издание")
+        verbose_name_plural = _("издания")
+
+    def __str__(self):
+        return f"{self.product.title} {self.name}"
+
+    _localized = Product._localized
+
+    @property
+    def loc_name(self):
+        return self._localized("name")
+
+    @property
+    def loc_description(self):
+        return self._localized("description")
+
+    @property
+    def feature_list(self):
+        return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")]
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.is_default:
+            type(self).objects.filter(product_id=self.product_id).exclude(pk=self.pk).update(is_default=False)
+        self.product.sync_edition_price()
+
+    def delete(self, *args, **kwargs):
+        product = self.product
+        result = super().delete(*args, **kwargs)
+        product.sync_edition_price()
+        return result
 
 
 class ProductTopic(models.Model):

@@ -7,7 +7,7 @@
   <h1>{% translate "Оплата заказа" %} #{{ order.pk }}</h1>
   <div class="card">
     <dl class="specs">
-      <dt>{% translate "Продукт" %}</dt><dd>{{ order.product.title }} {{ order.product.version }}</dd>
+      <dt>{% translate "Продукт" %}</dt><dd>{{ order.item_title }} {{ order.product.version }}</dd>
       <dt>{% translate "К оплате" %}</dt><dd><strong>{{ order.amount|floatformat:"-2" }} {{ order.currency }}</strong></dd>
     </dl>
     <p class="muted small">{% translate "Платёж обрабатывает Paddle.com — официальный продавец (Merchant of Record). Итоговая сумма может включать налог вашей страны." %}</p>

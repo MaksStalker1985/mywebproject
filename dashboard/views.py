@@ -111,9 +111,11 @@ class ProductFormMixin:
         testers_url = reverse("dashboard:product_testers", args=[obj.pk]) if obj and obj.pk else ""
         promo_url = reverse("dashboard:promo_shots", args=[obj.pk]) if obj and obj.pk else ""
         guides_url = reverse("dashboard:product_topics", args=[obj.pk]) if obj and obj.pk else ""
+        editions_url = reverse("dashboard:product_editions", args=[obj.pk]) if obj and obj.pk else ""
         release_url = f"{reverse('dashboard:news_create')}?release={obj.pk}" if obj and obj.pk else ""
         return super().get_context_data(chunked_upload=True, upload_i18n=upload_i18n, screenshots=screenshots,
                                         testers_url=testers_url, promo_url=promo_url, guides_url=guides_url,
+                                        editions_url=editions_url,
                                         release_url=release_url, **kwargs)
 
     def form_valid(self, form):
@@ -121,6 +123,14 @@ class ProductFormMixin:
         if form.instance.pk:
             old_file = Product.objects.filter(pk=form.instance.pk).values_list("file", flat=True).first() or ""
         response = super().form_valid(form)
+        if self.object.editions.exists():
+            # Есть издания — цена продукта всегда равна самому дешёвому изданию
+            old_price = form.cleaned_data.get("price")
+            self.object.sync_edition_price()
+            if old_price is not None and old_price != self.object.price:
+                messages.info(self.request, _("Цена продукта задаётся изданиями: сейчас %(price)s %(currency)s "
+                                              "(самое дешёвое). Меняйте цены в «Издания и цены».")
+                              % {"price": self.object.price, "currency": self.object.currency})
         if form.upload is not None:
             from .uploads import attach_upload
             attach_upload(form.upload, self.object)
@@ -994,6 +1004,78 @@ class FestiveSettingsView(StaffRequiredMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, _("Праздничное оформление сохранено."))
         return super().form_valid(form)
+
+
+# --- Издания продукта (Personal, Technician…) со своей ценой ---
+
+class ProductEditionListView(StaffRequiredMixin, View):
+    def get(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+        return render(request, "dashboard/product_editions.html", {
+            "product": product, "editions": product.editions.annotate(paid=Count("orders", filter=Q(orders__status="paid")))})
+
+
+class _EditionFormMixin(StaffRequiredMixin):
+    template_name = "dashboard/form.html"
+
+    def get_form_class(self):
+        from .forms import ProductEditionForm
+
+        return ProductEditionForm
+
+    def get_success_url(self):
+        return reverse("dashboard:product_editions", args=[self.object.product_id])
+
+    def get_context_data(self, **kwargs):
+        product = getattr(self, "product", None) or self.object.product
+        return super().get_context_data(back_url=reverse("dashboard:product_editions", args=[product.pk]), **kwargs)
+
+
+class ProductEditionCreateView(_EditionFormMixin, SuccessMessageMixin, CreateView):
+    success_message = gettext_lazy("Издание «%(obj)s» сохранено.")
+
+    def dispatch(self, request, *args, **kwargs):
+        self.product = get_object_or_404(Product, pk=kwargs["pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "product": self.product}
+
+    def get_initial(self):
+        # Первое издание — сразу «по умолчанию» и с текущей ценой продукта
+        first = not self.product.editions.exists()
+        return {"is_default": first, "price": self.product.price if first else None,
+                "order": (self.product.editions.count() + 1) * 10}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Новое издание: %(product)s") % {"product": self.product.title},
+                                        **kwargs)
+
+    def form_valid(self, form):
+        form.instance.product = self.product
+        return super().form_valid(form)
+
+
+class ProductEditionUpdateView(_EditionFormMixin, SuccessMessageMixin, UpdateView):
+    success_message = gettext_lazy("Издание «%(obj)s» сохранено.")
+    extra_context = {"delete_url_name": "dashboard:product_edition_delete"}
+
+    def get_queryset(self):
+        from catalog.models import ProductEdition
+
+        return ProductEdition.objects.select_related("product")
+
+
+class ProductEditionDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = "dashboard/confirm_delete.html"
+
+    def get_queryset(self):
+        from catalog.models import ProductEdition
+
+        return ProductEdition.objects.select_related("product")
+
+    def get_success_url(self):
+        return reverse("dashboard:product_editions", args=[self.object.product_id])
 
 
 # --- Разделы продукта под поисковые запросы ---

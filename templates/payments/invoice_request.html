@@ -6,7 +6,7 @@
 <div class="auth-box invoice-request">
   <nav class="crumbs"><a href="{{ product.get_absolute_url }}">← {{ product.title }}</a></nav>
   <h1>🧾 {% translate "Счёт на оплату" %}</h1>
-  <p class="muted">{% blocktranslate with price=quote.price|floatformat:"-2" currency=product.currency title=product.title %}«{{ title }}» — {{ price }} {{ currency }}. Укажите плательщика: мы выставим счёт, который можно оплатить через Payoneer картой или банковским переводом. Доступ к скачиванию откроется после поступления оплаты.{% endblocktranslate %}</p>
+  <p class="muted">{% blocktranslate with price=quote.price|floatformat:"-2" currency=product.currency title=product.title|add:edition_suffix %}«{{ title }}» — {{ price }} {{ currency }}. Укажите плательщика: мы выставим счёт, который можно оплатить через Payoneer картой или банковским переводом. Доступ к скачиванию откроется после поступления оплаты.{% endblocktranslate %}</p>
   <form method="post" class="card form">
     {% csrf_token %}
     {% include "_form_fields.html" %}

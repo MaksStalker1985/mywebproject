@@ -1,4 +1,4 @@
-{% load i18n %}{% autoescape off %}{% blocktranslate with number=invoice.number product=order.product.title %}Здравствуйте!
+{% load i18n %}{% autoescape off %}{% blocktranslate with number=invoice.number product=order.item_title %}Здравствуйте!
 
 Оплата по счёту {{ number }} получена, спасибо! «{{ product }}» теперь доступен для скачивания:{% endblocktranslate %}
 {{ download_url }}

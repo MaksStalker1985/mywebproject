@@ -14,7 +14,7 @@
   {% endif %}
   <div class="card">
     <dl class="specs">
-      <dt>{% translate "Продукт" %}</dt><dd><a href="{{ order.product.get_absolute_url }}">{{ order.product.title }}</a></dd>
+      <dt>{% translate "Продукт" %}</dt><dd><a href="{{ order.product.get_absolute_url }}">{{ order.item_title }}</a></dd>
       <dt>{% translate "Сумма" %}</dt><dd>{{ order.amount|floatformat:"-2" }} {{ order.currency }}</dd>
       <dt>{% translate "Статус" %}</dt><dd>{{ order.get_status_display }}</dd>
       <dt>{% translate "Дата" %}</dt><dd>{{ order.created_at|date:"DATETIME_FORMAT" }}</dd>

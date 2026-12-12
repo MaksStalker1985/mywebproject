@@ -38,9 +38,10 @@
     <div class="buy-panel">
     <p class="price-line">
       {% if product.is_free %}<strong class="free">{% translate "Бесплатно" %}</strong>
+      {% elif price_from_quote %}<span class="muted">{% translate "от" %}</span> {% if price_from_quote.discounted %}<s class="old-price">{{ price_from_quote.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ price_from_quote.price|floatformat:"-2" }} {{ product.currency }}</strong>
       {% else %}{% if quote.discounted %}<s class="old-price">{{ quote.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ quote.price|floatformat:"-2" }} {{ product.currency }}</strong>
         {% if quote.discounted %}<span class="discount-tag">−{{ quote.percent }}%</span>{% endif %}
-        {% if purchased %}<span class="tag">✓ {% translate "Куплено" %}</span>
+        {% if purchased %}<span class="tag">✓ {% translate "Куплено" %}{% if owned_edition_names %}: {{ owned_edition_names|join:", " }}{% endif %}</span>
         {% elif owned %}<span class="tag">{% blocktranslate with role=user_role_label %}Бесплатно по роли «{{ role }}»{% endblocktranslate %}</span>
         {% elif product.is_shareware %}<span class="tag tag-try">{% translate "Условно-бесплатно" %}</span>{% endif %}
       {% endif %}
@@ -115,6 +116,7 @@
   {% if product.highlight_items %}<a href="#features">{% translate "Возможности" %}</a>{% endif %}
   {% if product.video_embed_url %}<a href="#video">{% translate "Видео" %}</a>{% endif %}
   {% if shots %}<a href="#screenshots">{% translate "Скриншоты" %}</a>{% endif %}
+  {% if editions %}<a href="#editions">{% translate "Издания и цены" %}</a>{% endif %}
   {% if product.comparison_table %}<a href="#compare">{% translate "Сравнение" %}</a>{% endif %}
   <a href="#description">{% translate "Описание" %}</a>
   {% if product.loc_changelog %}<a href="#changelog">{% translate "Что нового" %}</a>{% endif %}
@@ -155,6 +157,38 @@
     {% endfor %}
   </div>
 </section>
+{% endif %}
+
+{% if editions %}
+<section class="landing-section" id="editions">
+  <h2>{% blocktranslate with title=product.title %}Издания {{ title }}{% endblocktranslate %}</h2>
+  <div class="edition-cards">
+    {% for x in editions %}{% with e=x.edition q=x.quote %}
+    <article class="card edition-card{% if e.is_default %} is-default{% endif %}">
+      {% if e.is_default %}<span class="edition-badge">{% translate "Популярный выбор" %}</span>{% endif %}
+      <h3>{{ e.loc_name }}</h3>
+      {% if e.loc_description %}<p class="muted">{{ e.loc_description }}</p>{% endif %}
+      <p class="edition-price">{% if q %}{% if q.discounted %}<s class="old-price">{{ q.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ q.price|floatformat:"-2" }}</strong> {{ product.currency }}{% else %}<strong>{% translate "Цена по запросу" %}</strong>{% endif %}</p>
+      {% if e.feature_list %}<ul class="price-points">{% for f in e.feature_list %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+      <div class="edition-action">
+        {% if x.owned %}<span class="btn btn-ghost disabled">{% icon "check" 18 %} {% translate "Уже у вас" %}</span>
+        {% elif q and can_buy %}<button type="button" class="btn" data-open-dialog="pay-dialog" data-edition="{{ e.pk }}">{% icon "cart" 18 %} {% blocktranslate with name=e.loc_name %}Купить {{ name }}{% endblocktranslate %}</button>
+        {% elif not q and corporate_url %}<a class="btn" href="{{ corporate_url }}&amp;edition={{ e.pk }}">✉️ {% translate "Запросить предложение" %}</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endwith %}{% endfor %}
+    {% if corporate_url %}
+    <article class="card edition-card corporate-card">
+      <h3>🏢 {% translate "Для компаний" %}</h3>
+      <p class="muted">{% translate "Несколько лицензий, договор, счёт на компанию и оплата банковским переводом. Напишите, сколько компьютеров и какое издание нужно, — производитель подготовит предложение." %}</p>
+      <div class="edition-action"><a class="btn btn-ghost" href="{{ corporate_url }}">✉️ {% translate "Корпоративный заказ" %}</a></div>
+    </article>
+    {% endif %}
+  </div>
+</section>
+{% elif corporate_url %}
+<p class="corporate-line muted">🏢 {% translate "Нужно несколько лицензий для компании?" %} <a href="{{ corporate_url }}">{% translate "Корпоративный заказ" %} →</a></p>
 {% endif %}
 
 {% with table=product.comparison_table %}{% if table %}
@@ -276,10 +310,23 @@
 <dialog class="pay-dialog" id="pay-dialog" aria-labelledby="pay-dialog-title">
   <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
   <h2 id="pay-dialog-title">{% translate "Способ оплаты" %}</h2>
-  <p class="muted pay-total">{{ product.title }} · {% if quote.discounted %}<s class="old-price" data-old-price>{{ quote.list_price|floatformat:"-2" }}</s> {% else %}<s class="old-price" data-old-price hidden></s> {% endif %}<strong data-price>{{ quote.price|floatformat:"-2" }}</strong> <strong>{{ product.currency }}</strong></p>
+  {% if editions_for_sale|length > 1 %}
+  <fieldset class="edition-pick">
+    <legend class="small muted">{% translate "Издание" %}</legend>
+    {% for x in editions_for_sale %}
+    <label class="edition-option">
+      <input type="radio" name="edition-choice" value="{{ x.edition.pk }}"{% if x.edition == selected_edition %} checked{% endif %}
+             data-name="{{ x.edition.loc_name }}" data-price="{{ x.quote.price|floatformat:'-2' }}" data-list-price="{{ x.quote.list_price|floatformat:'-2' }}" data-discounted="{{ x.quote.discounted|yesno:'1,' }}">
+      <span><strong>{{ x.edition.loc_name }}</strong>{% if x.edition.loc_description %}<small class="muted">{{ x.edition.loc_description }}</small>{% endif %}</span>
+      <span class="edition-option-price" data-edition-price="{{ x.edition.pk }}">{{ x.quote.price|floatformat:"-2" }} {{ product.currency }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  <p class="muted pay-total">{{ product.title }}{% if selected_edition %} <span data-edition-name>{{ selected_edition.loc_name }}</span>{% endif %} · {% if quote.discounted %}<s class="old-price" data-old-price>{{ quote.list_price|floatformat:"-2" }}</s> {% else %}<s class="old-price" data-old-price hidden></s> {% endif %}<strong data-price>{{ quote.price|floatformat:"-2" }}</strong> <strong>{{ product.currency }}</strong></p>
   {% if card_enabled or invoices_enabled %}
   <form method="post" action="{% url 'payments:apply_promo' product.slug %}" class="promo-form" id="promo-form">
-    {% csrf_token %}
+    {% csrf_token %}{% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
     <input type="text" name="promo" id="promo-input" value="{{ quote.promo_code }}" maxlength="32" autocomplete="off" spellcheck="false"
            placeholder="{% translate 'Промокод' %}" aria-label="{% translate 'Промокод' %}">
     <button class="btn btn-ghost btn-sm">{% translate "Применить" %}</button>
@@ -292,6 +339,7 @@
   {% if card_enabled or invoices_enabled %}
   <form method="post" action="{% url 'payments:guest_checkout' product.slug %}" class="form guest-buy">
     {% csrf_token %}<input type="hidden" name="promo" value="{{ quote.promo_code }}" data-promo-copy>
+    {% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
     <label>{% translate "E-mail для лицензии и доступа к скачиванию" %}
       <input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
     {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'privacy' as privacy_url %}
@@ -329,6 +377,7 @@
     {% if card_enabled %}
     <form method="post" action="{% url 'payments:checkout' product.slug %}">
       {% csrf_token %}<input type="hidden" name="promo" value="{{ quote.promo_code }}" data-promo-copy>
+      {% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
       <button class="pay-method">
         <span class="pay-method-icon">💳</span>
         <span><strong>{% translate "Банковская карта" %}</strong>
@@ -337,7 +386,7 @@
     </form>
     {% endif %}
     {% if invoices_enabled %}
-    <a class="pay-method" href="{% url 'payments:invoice_request' product.slug %}">
+    <a class="pay-method" href="{% url 'payments:invoice_request' product.slug %}{% if selected_edition %}?edition={{ selected_edition.pk }}{% endif %}" data-edition-link>
       <span class="pay-method-icon">🧾</span>
       <span><strong>{% translate "Счёт (инвойс)" %}</strong>
         <small class="muted">{% translate "Для компаний и частных лиц: оплата банковским переводом или через Payoneer. Доступ — после поступления оплаты." %}</small></span>
@@ -352,14 +401,43 @@
   {% endif %}
   </div>
   {% endif %}
+  {% if corporate_url %}
+  <div class="pay-methods">
+    <a class="pay-method" href="{{ corporate_url }}{% if selected_edition %}&amp;edition={{ selected_edition.pk }}{% endif %}" data-edition-link>
+      <span class="pay-method-icon">🏢</span>
+      <span><strong>{% translate "Корпоративный заказ" %}</strong>
+        <small class="muted">{% translate "Несколько лицензий, договор или счёт на компанию — напишите производителю, и он подготовит предложение." %}</small></span>
+    </a>
+  </div>
+  {% endif %}
 </dialog>
 <script>
   document.querySelectorAll("[data-open-dialog]").forEach(function (btn) {
     var dlg = document.getElementById(btn.getAttribute("data-open-dialog"));
     if (!dlg || typeof dlg.showModal !== "function") return;
-    btn.addEventListener("click", function () { dlg.showModal(); });
+    btn.addEventListener("click", function () {
+      var ed = btn.getAttribute("data-edition");
+      if (ed) { var r = dlg.querySelector('input[name="edition-choice"][value="' + ed + '"]'); if (r) { r.checked = true; pickEdition(r); } }
+      dlg.showModal();
+    });
     // Клик по затемнённому фону закрывает окно
     dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  });
+  // Издание: цена в окне, скрытые поля форм оплаты и ссылки на счёт и корпоративный заказ
+  function pickEdition(r) {
+    var setText = function (sel, v) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = v; }); };
+    setText("[data-edition-name]", r.getAttribute("data-name"));
+    setText("[data-price]", r.getAttribute("data-price"));
+    document.querySelectorAll("[data-old-price]").forEach(function (el) {
+      el.textContent = r.getAttribute("data-list-price"); el.hidden = !r.getAttribute("data-discounted");
+    });
+    document.querySelectorAll("[data-edition-copy]").forEach(function (el) { el.value = r.value; });
+    document.querySelectorAll("[data-edition-link]").forEach(function (a) {
+      a.href = a.href.replace(/([?&]edition=)\d+/, "$1" + r.value);
+    });
+  }
+  document.querySelectorAll('input[name="edition-choice"]').forEach(function (r) {
+    r.addEventListener("change", function () { pickEdition(r); });
   });
   // Промокод: проверка без перезагрузки, новая цена в окне и код в формах оплаты
   (function () {
@@ -378,6 +456,12 @@
             el.textContent = d.list_price; el.hidden = !d.percent;
           });
           document.querySelectorAll("[data-promo-copy]").forEach(function (el) { el.value = d.ok ? input.value.trim() : ""; });
+          // Новые цены всех изданий — для переключения издания после промокода
+          Object.keys(d.editions || {}).forEach(function (id) {
+            var r = document.querySelector('input[name="edition-choice"][value="' + id + '"]'), e = d.editions[id];
+            if (r) { r.setAttribute("data-price", e.price); r.setAttribute("data-list-price", e.list_price); r.setAttribute("data-discounted", d.percent ? "1" : ""); }
+            document.querySelectorAll('[data-edition-price="' + id + '"]').forEach(function (el) { el.textContent = e.price + " " + d.currency; });
+          });
         })["catch"](function () { form.submit(); });
     });
   })();

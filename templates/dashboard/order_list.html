@@ -19,7 +19,7 @@
   <div class="row head"><span>{% translate "Заказ" %}</span><span>{% translate "Покупатель" %}</span><span>{% translate "Сумма" %}</span><span>{% translate "Статус" %}</span><span>{% translate "Оплата" %}</span><span>{% translate "Дата" %}</span></div>
   {% for o in page_obj %}
     <div class="row">
-      <span><span class="row-title">#{{ o.pk }} · {{ o.product.title }}</span>
+      <span><span class="row-title">#{{ o.pk }} · {{ o.item_title }}</span>
         {% if o.provider == "invoice" and o.invoice %}<small><a href="{{ o.invoice.get_absolute_url }}">🧾 {{ o.invoice.number }}</a> · {{ o.invoice.company_name }}{% if o.invoice.is_overdue %} · <span class="overdue">{% translate "просрочен" %}</span>{% endif %}</small>
         {% else %}<small class="muted">{{ o.provider_payment_id }}</small>{% endif %}</span>
       <span>{{ o.user.username }}<small class="muted">{{ o.user.email }}</small></span>

@@ -83,6 +83,10 @@ class Order(models.Model):
     product = models.ForeignKey(
         "catalog.Product", verbose_name=_("продукт"), on_delete=models.PROTECT, related_name="orders"
     )
+    # Издание (Personal, Technician…); название сохраняется на случай, если издание потом удалят
+    edition = models.ForeignKey("catalog.ProductEdition", verbose_name=_("издание"), on_delete=models.SET_NULL,
+                                null=True, blank=True, related_name="orders")
+    edition_name = models.CharField(_("издание"), max_length=60, blank=True)
     # Цена фиксируется в момент заказа и не зависит от последующих изменений каталога
     amount = models.DecimalField(_("сумма"), max_digits=10, decimal_places=2)
     currency = models.CharField(_("валюта"), max_length=3)
@@ -109,7 +113,12 @@ class Order(models.Model):
         verbose_name_plural = _("заказы")
 
     def __str__(self):
-        return f"#{self.pk} {self.product} — {self.user} ({self.get_status_display()})"
+        return f"#{self.pk} {self.item_title} — {self.user} ({self.get_status_display()})"
+
+    @property
+    def item_title(self):
+        """«DiskForge Technician» — продукт и издание для заказа, счёта и писем."""
+        return f"{self.product.title} {self.edition_name}".strip()
 
     def get_absolute_url(self):
         return reverse("payments:result", args=[self.pk])

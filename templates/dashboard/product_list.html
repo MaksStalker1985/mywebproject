@@ -37,6 +37,7 @@
       </span>
       <span class="row-actions">
         <a href="{{ p.get_absolute_url }}" title="{% translate 'Открыть на сайте' %}">↗</a>
+        <a href="{% url 'dashboard:product_editions' p.pk %}" title="{% translate 'Издания и цены' %}">💶</a>
         <a href="{% url 'dashboard:product_topics' p.pk %}" title="{% translate 'Разделы для поиска' %}">📚</a>
         <a href="{% url 'dashboard:promo_shots' p.pk %}" title="{% translate 'Рекламные кадры' %}">🎨</a>
         <a href="{% url 'dashboard:product_testers' p.pk %}" title="{% translate 'Тестировщики' %}">🧪</a>

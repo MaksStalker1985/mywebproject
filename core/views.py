@@ -82,6 +82,15 @@ def contact(request):
         elif request.GET["topic"] == ContactMessage.Topic.PRESS:
             initial["message"] = _("Здравствуйте! Я готовлю обзор. Издание или канал: \nАудитория: \n"
                                    "Нужен ключ для продукта: ")
+        elif request.GET["topic"] == ContactMessage.Topic.CORPORATE:
+            from catalog.models import ProductEdition
+
+            edition = ProductEdition.objects.filter(pk=request.GET.get("edition") or 0,
+                                                    product_id=request.GET.get("product") or 0).first()
+            initial["message"] = _("Здравствуйте! Нам нужны лицензии для компании.\n"
+                                   "Компания: \nСтрана: \nИздание: %(edition)s\nКоличество лицензий (компьютеров): \n"
+                                   "Нужен договор или счёт на компанию: \nКомментарий: ") % {
+                "edition": edition.loc_name if edition else ""}
 
     form = ContactForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
@@ -112,7 +121,9 @@ def _published_products():
 
 def pricing(request):
     """Цены: все платные продукты с условиями лицензий и кнопкой покупки, затем бесплатные."""
+    from payments import pricing
     from payments.models import InvoiceSettings
+    from payments.views import corporate_url
     from payments.providers import card_checkout_available
 
     paid, free = [], []
@@ -123,6 +134,16 @@ def pricing(request):
         p.pay = p.payment_options()
         p.owned = p.is_owned_by(request.user)
         p.buyable = p.has_downloads and not p.owned and any(p.pay.values())
+        p.edition_list = pricing.edition_quotes(p, request)
+        if p.edition_list and p.owned and p.is_purchased_by(request.user):
+            # Купленное издание отмечаем, остальные можно докупить
+            mine = p.purchased_edition_ids(request.user)
+            p.edition_list = [(e, q, e.pk in mine) for e, q in p.edition_list]
+            p.buyable = p.has_downloads and any(q and not own for e, q, own in p.edition_list) and any(p.pay.values())
+        else:
+            p.edition_list = [(e, q, False) for e, q in p.edition_list]
+        if p.corporate_orders:
+            p.corporate_url = corporate_url(p)
         paid.append(p)
     methods = {key: any(p.pay[key] for p in paid) for key in ("card", "invoice", "contact")}
     return render(request, "core/pricing.html", {

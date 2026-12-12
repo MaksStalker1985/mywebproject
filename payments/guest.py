@@ -116,7 +116,9 @@ def guest_checkout(request, slug):
                      % {"email": email})
 
     if method == "invoice" or not options["card"]:
-        return redirect("payments:invoice_request", product.slug)
+        url = reverse("payments:invoice_request", args=[product.slug])
+        edition = product.edition_by_id(request.POST.get("edition"))
+        return redirect(f"{url}?edition={edition.pk}" if edition else url)
     from .views import checkout
 
     return checkout(request, slug)

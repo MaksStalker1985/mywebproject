@@ -76,7 +76,7 @@ class StripeProvider(BaseProvider):
                     "price_data": {
                         "currency": order.currency.lower(),
                         "unit_amount": order.amount_minor,
-                        "product_data": {"name": f"{order.product.title} {order.product.version}"},
+                        "product_data": {"name": f"{order.item_title} {order.product.version}"},
                     },
                 }
             ],
@@ -164,7 +164,7 @@ class PaddleProvider(BaseProvider):
         return adjustment["id"]
 
     def start_checkout(self, order, request):
-        name = f"{order.product.title} {order.product.version}"
+        name = f"{order.item_title} {order.product.version}"
         txn = self._api("POST", "/transactions", {
             "currency_code": order.currency,
             "custom_data": {"order_id": str(order.pk)},

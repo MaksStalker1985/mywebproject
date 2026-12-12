@@ -22,6 +22,7 @@ class Quote:
     promo: object = None
     promo_code: str = ""
     promo_error: str = ""
+    edition: object = None
 
     @property
     def discounted(self):
@@ -75,12 +76,12 @@ def _discounted(price, percent):
     return (price * (100 - percent) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def quote(product, request=None, code=None):
-    """Итоговая цена продукта для посетителя."""
-    list_price = product.price
+def quote(product, request=None, code=None, edition=None):
+    """Итоговая цена продукта (или его издания) для посетителя."""
+    list_price = edition.price if edition is not None and edition.price is not None else product.price
     if code is None and request is not None:
         code = request.session.get(SESSION_KEY, "")
-    result = Quote(list_price=list_price, price=list_price)
+    result = Quote(list_price=list_price, price=list_price, edition=edition)
     if product.is_free:
         return result
     sale = active_sale(product)
@@ -100,7 +101,13 @@ def quote(product, request=None, code=None):
 
 def order_fields(q):
     """Поля заказа по расчёту цены."""
-    return {"amount": q.price, "list_price": q.list_price, "discount_percent": q.percent, "promo_code": q.promo}
+    return {"amount": q.price, "list_price": q.list_price, "discount_percent": q.percent, "promo_code": q.promo,
+            "edition": q.edition, "edition_name": q.edition.name if q.edition else ""}
+
+
+def edition_quotes(product, request=None, code=None):
+    """[(издание, расчёт цены)] для всех изданий в продаже; у «цены по запросу» расчёта нет (None)."""
+    return [(e, quote(product, request, code, e) if e.price is not None else None) for e in product.active_editions]
 
 
 def remember_promo(request, code):

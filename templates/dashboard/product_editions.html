@@ -1,0 +1,25 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Издания и цены" %}: {{ product.title }}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:product_edit' product.pk %}">← {{ product.title }}</a></nav>
+<div class="section-head">
+  <h1>💶 {% translate "Издания и цены" %}: {{ product.title }}</h1>
+  <a class="btn" href="{% url 'dashboard:product_edition_create' product.pk %}">+ {% translate "Новое издание" %}</a>
+</div>
+<p class="muted small">{% blocktranslate %}Издания — варианты лицензии со своей ценой, например Personal для дома и Technician для специалистов. Покупатель выбирает издание в окне оплаты; распродажи и промокоды действуют на все издания. Цена продукта в каталоге — самое дешёвое издание («от …»). Издание без цены — «по запросу»: вместо оплаты покупатель отправляет корпоративный заказ. Купившему одно издание можно докупить другое.{% endblocktranslate %}</p>
+{% if not product.corporate_orders %}<p class="msg msg-info">{% translate "Корпоративные заказы у продукта выключены — изданиям «по запросу» не будет кнопки. Включите их в форме продукта." %}</p>{% endif %}
+<div class="table dash-table cols-5">
+  <div class="row head"><span>{% translate "Издание" %}</span><span>{% translate "Цена" %}</span><span>{% translate "Продано" %}</span><span>{% translate "Статус" %}</span><span></span></div>
+  {% for e in editions %}
+  <div class="row">
+    <span><a class="row-title" href="{% url 'dashboard:product_edition_edit' e.pk %}">{{ e.name }}</a>{% if e.is_default %} <span class="tag">{% translate "по умолчанию" %}</span>{% endif %}{% if e.description %}<small class="muted">{{ e.description }}</small>{% endif %}</span>
+    <span>{% if e.price is not None %}{{ e.price|floatformat:"-2" }} {{ product.currency }}{% else %}<span class="muted">{% translate "по запросу" %}</span>{% endif %}</span>
+    <span>{{ e.paid }}</span>
+    <span>{% if e.is_active %}<span class="status-paid">{% translate "продаётся" %}</span>{% else %}<span class="muted">{% translate "скрыто" %}</span>{% endif %}</span>
+    <span class="row-actions"><a href="{% url 'dashboard:product_edition_edit' e.pk %}">{% translate "Изменить" %}</a></span>
+  </div>
+  {% empty %}<p class="muted">{% translate "Изданий нет — продукт продаётся по одной цене из формы продукта." %}</p>{% endfor %}
+</div>
+{% endblock %}

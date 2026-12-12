@@ -62,6 +62,12 @@ def product_list(request, kind=None):
     )
 
 
+def _corporate_url(product):
+    from payments.views import corporate_url
+
+    return corporate_url(product)
+
+
 def _category_intro(kind):
     """Текст раздела под списком: из Панели (Тексты каталога) или стандартный, плюс ссылки на продукты раздела."""
     from core.models import CatalogTexts
@@ -153,7 +159,19 @@ def product_detail(request, slug):
             pricing.remember_promo(request, promo.code)
         elif error:
             messages.error(request, error)
-    quote = pricing.quote(product, request)
+    # Издания: купившему одно можно докупить другое; «цена по запросу» — только корпоративный заказ
+    purchased = product.is_purchased_by(request.user)
+    owned_editions = product.purchased_edition_ids(request.user) if purchased and product.active_editions else set()
+    editions = [{"edition": e, "quote": q, "owned": e.pk in owned_editions}
+                for e, q in pricing.edition_quotes(product, request)]
+    for_sale = [x for x in editions if x["quote"] and not x["owned"]]
+    selected = next((x for x in for_sale if str(x["edition"].pk) == request.GET.get("edition", "")), None)
+    selected = selected or next((x for x in for_sale if x["edition"].is_default), for_sale[0] if for_sale else None)
+    quote = selected["quote"] if selected else pricing.quote(product, request)
+    # Лицензии нет (или куплено не каждое издание) — можно купить
+    not_owned = not owned or (purchased and bool(for_sale))
+    if editions and not for_sale:
+        not_owned = False
 
     my_review = product.reviews.filter(user=request.user).first() if request.user.is_authenticated else None
     can_review = product.can_review(request.user)
@@ -165,7 +183,15 @@ def product_detail(request, slug):
             "related": related,
             "has_access": has_access,
             "owned": owned,
-            "purchased": product.is_purchased_by(request.user),
+            "purchased": purchased,
+            "editions": editions,
+            "editions_for_sale": for_sale,
+            # Цены изданий разные — в панели покупки «от …»
+            "price_from_quote": (min((x["quote"] for x in for_sale), key=lambda q: q.price)
+                                 if len({x["quote"].price for x in for_sale}) > 1 else None),
+            "selected_edition": selected["edition"] if selected else None,
+            "owned_edition_names": [x["edition"].loc_name for x in editions if x["owned"]],
+            "corporate_url": _corporate_url(product) if product.corporate_orders and not product.is_free else "",
             "visitor_os": os_name,
             "download_buttons": download_buttons,
             "other_downloads": other_downloads,
@@ -175,7 +201,7 @@ def product_detail(request, slug):
             "card_enabled": card_enabled,
             "contact_enabled": pay["contact"],
             # Пока идёт закрытое тестирование, купить можно только тем, кто может скачать
-            "can_buy": product.has_downloads and not owned and any(pay.values()) and not blocked,
+            "can_buy": product.has_downloads and not_owned and any(pay.values()) and not blocked,
             "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
             "structured_data": _structured_data(request, product),
             "topics": product.topics.filter(is_published=True),
@@ -253,6 +279,14 @@ def _structured_data(request, product):
     }
     if product.sale:
         data["offers"]["priceValidUntil"] = product.sale.ends_at.date().isoformat()
+    priced = [e for e in product.active_editions if e.price is not None]
+    if priced:
+        # Издания — отдельные предложения со своей ценой (Personal, Technician…)
+        from payments.pricing import quote
+
+        base = data["offers"]
+        data["offers"] = [{**base, "name": f"{product.title} {e.loc_name}",
+                           "price": f"{quote(product, code='', edition=e).price:.2f}"} for e in priced]
     if product.developer:
         data["author"] = {"@type": "Person", "name": product.developer}
     if product.cover:
