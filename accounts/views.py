@@ -66,10 +66,18 @@ def cabinet(request):
             .exclude(pk__in=library.values("pk"))
             .order_by("is_published", "title")
         )
+    # Альфа и бета, на тестирование которых пользователь назначен
+    test_products = (
+        Product.objects.filter(Q(release_stage=Product.Stage.ALPHA, alpha_testers=user)
+                               | Q(release_stage=Product.Stage.BETA, alpha_testers=user)
+                               | Q(release_stage=Product.Stage.BETA, beta_testers=user))
+        .distinct().order_by("title")
+    )
     return render(request, "accounts/cabinet.html", {
         "tab": "library",
         "library": library,
         "role_products": role_products,
+        "test_products": test_products,
         "stats": _cabinet_stats(user),
     })
 

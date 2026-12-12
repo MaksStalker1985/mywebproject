@@ -1,6 +1,7 @@
 {% load i18n %}
 <section class="card screenshot-manager" id="screenshots">
   <h2>{% translate "Скриншоты" %} · {{ screenshots|length }}</h2>
+  {% if promo_url %}<p class="small"><a href="{{ promo_url }}">🎨 {% translate "Сделать рекламные кадры из скриншотов" %}</a></p>{% endif %}
   <p class="muted small">{% translate "Первый скриншот показывается первым в галерее на странице продукта. Новые добавляются полем «Добавить скриншоты» в форме выше." %}</p>
   <div class="shot-grid">
     {% for s in screenshots %}

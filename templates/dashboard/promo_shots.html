@@ -1,0 +1,82 @@
+{% extends "dashboard/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Рекламные кадры" %}: {{ product.title }}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:product_edit' product.pk %}">← {{ product.title }}</a></nav>
+<div class="section-head">
+  <h1>🎨 {% translate "Рекламные кадры" %}: {{ product.title }}</h1>
+</div>
+<p class="muted small">{% translate "Настоящий скриншот в рамке окна программы, заголовок и преимущества на фоне в цветах сайта — сразу в четырёх размерах. Картинки рисуются в браузере: меняйте текст, и превью обновится." %}</p>
+
+<div class="promo-studio">
+  <form class="card form promo-controls" id="promo-controls" onsubmit="return false">
+    <fieldset>
+      <legend>{% translate "Скриншот" %}</legend>
+      <div class="promo-sources">
+        {% for s in sources %}
+        <label class="promo-source"><input type="radio" name="source" value="{{ s.url }}"{% if forloop.first %} checked{% endif %}>
+          <img src="{{ s.thumb }}" alt="" loading="lazy"><span class="small muted">{{ s.label }}</span></label>
+        {% endfor %}
+        <label class="promo-source promo-upload"><input type="radio" name="source" value="upload"{% if not sources %} checked{% endif %}>
+          <span>⬆ {% translate "Свой файл" %}</span><input type="file" id="promo-file" accept="image/png,image/jpeg,image/webp"></label>
+      </div>
+      {% if not sources %}<p class="muted small">{% translate "У продукта ещё нет скриншотов — выберите файл с компьютера." %}</p>{% endif %}
+    </fieldset>
+    <label>{% translate "Над заголовком" %}<input type="text" name="title" maxlength="40"></label>
+    <label>{% translate "Заголовок" %}<textarea name="headline" rows="2" maxlength="90"></textarea></label>
+    <label>{% translate "Подзаголовок" %}<textarea name="subheadline" rows="2" maxlength="140"></textarea></label>
+    <label>{% translate "Преимущества (до трёх, каждое с новой строки)" %}<textarea name="features" rows="3" maxlength="200"></textarea></label>
+    <div class="promo-row">
+      <label>{% translate "Наклейка" %}<input type="text" name="badge" maxlength="14" placeholder="−20% · NEW · BETA"></label>
+      <label>{% translate "Цвета" %}
+        <select name="theme">
+          <option value="ocean">{% translate "Океан" %}</option>
+          <option value="violet">{% translate "Фиолетовый" %}</option>
+          <option value="emerald">{% translate "Изумруд" %}</option>
+          <option value="sunset">{% translate "Закат" %}</option>
+          <option value="graphite">{% translate "Графит" %}</option>
+          <option value="light">{% translate "Светлый" %}</option>
+        </select></label>
+    </div>
+    <div class="promo-row">
+      <label>{% translate "Рамка" %}
+        <select name="frame">
+          <option value="window">{% translate "Окно программы" %}</option>
+          <option value="plain">{% translate "Без рамки, со скруглением" %}</option>
+          <option value="tilt">{% translate "Окно с наклоном" %}</option>
+        </select></label>
+      <label class="check"><input type="checkbox" name="logo" checked> {% translate "Логотип сайта" %}</label>
+    </div>
+  </form>
+
+  <div class="promo-previews" id="promo-previews">
+  </div>
+</div>
+<p class="muted small">{% translate "«В галерею» добавляет кадр к скриншотам продукта (WebP до 1920 px по длинной стороне). Для соцсетей и магазинов скачивайте PNG в нужном размере." %}</p>
+
+{{ defaults|json_script:"promo-defaults" }}
+<script>
+  window.PROMO = {
+    saveUrl: "{% url 'dashboard:promo_shots' product.pk %}",
+    csrf: "{{ csrf_token }}",
+    logo: "{% static 'img/logo-header-dark.webp' %}",
+    logoLight: "{% static 'img/logo-header-light.webp' %}",
+    site: "techvault.tech",
+    sizes: [
+      {w: 1920, h: 1080, label: "{% translate 'Широкий 16:9 — сайт, YouTube, презентации' %}"},
+      {w: 1200, h: 630, label: "{% translate 'Соцсети и превью ссылок' %}"},
+      {w: 1080, h: 1080, label: "{% translate 'Квадрат — Instagram, Telegram' %}"},
+      {w: 1080, h: 1350, label: "{% translate 'Вертикальный 4:5' %}"}
+    ],
+    t: {
+      download: "{% translate 'Скачать PNG' %}",
+      gallery: "{% translate 'В галерею' %}",
+      saving: "{% translate 'Сохраняю…' %}",
+      failed: "{% translate 'Не удалось сохранить.' %}",
+      noImage: "{% translate 'Выберите скриншот' %}"
+    }
+  };
+</script>
+<script src="{% static 'js/promo-shots.js' %}" defer></script>
+{% endblock %}

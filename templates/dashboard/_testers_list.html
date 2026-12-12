@@ -1,0 +1,14 @@
+{% load i18n %}
+<section class="card testers-list">
+  <h2>{{ title }} <span class="muted">· {{ people|length }}</span></h2>
+  {% for u in people %}
+  <div class="tester-row">
+    <span><strong>{{ u.username }}</strong>{% if u.email %} <small class="muted">{{ u.email }}</small>{% endif %}</span>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="remove"><input type="hidden" name="stage" value="{{ stage }}"><input type="hidden" name="user" value="{{ u.pk }}">
+      <button class="link-btn">{% translate "Убрать" %}</button>
+    </form>
+  </div>
+  {% empty %}<p class="muted">{% translate "Пока никого." %}</p>{% endfor %}
+</section>

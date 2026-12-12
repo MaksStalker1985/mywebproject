@@ -7,6 +7,8 @@
 <div class="section-head">
   <h1>{% if heading %}{{ heading }}{% else %}{% translate "Редактирование" %}: {{ object }}{% endif %}</h1>
   {% if object.get_absolute_url %}<a class="btn btn-ghost" href="{{ object.get_absolute_url }}">↗ {% translate "Открыть на сайте" %}</a>{% endif %}
+  {% if promo_url %}<a class="btn btn-ghost" href="{{ promo_url }}">🎨 {% translate "Рекламные кадры" %}</a>{% endif %}
+  {% if testers_url %}<a class="btn btn-ghost" href="{{ testers_url }}">🧪 {% translate "Тестировщики" %}</a>{% endif %}
 </div>
 <form method="post" enctype="multipart/form-data" class="card form form-grid"
       {% if chunked_upload %}data-chunked-upload="{% url 'dashboard:upload_create' %}"{% endif %}>

@@ -4625,3 +4625,154 @@ msgid ""
 msgstr ""
 "This is a beta version: only registered users can download it. Signing up is"
 " free and takes a minute."
+
+#, python-format
+msgid "%(user)s больше не тестировщик «%(product)s»."
+msgstr "%(user)s is no longer a tester of “%(product)s”."
+
+#, python-format
+msgid "Пользователь «%(value)s» не найден."
+msgstr "User “%(value)s” not found."
+
+msgid "Этот e-mail у нескольких пользователей — укажите имя пользователя."
+msgstr "Several users have this e-mail — enter the username."
+
+#, python-format
+msgid "%(user)s — альфа-тестировщик «%(product)s»."
+msgstr "%(user)s is now an alpha tester of “%(product)s”."
+
+#, python-format
+msgid "%(user)s — бета-тестировщик «%(product)s»."
+msgstr "%(user)s is now a beta tester of “%(product)s”."
+
+msgid "Хочу участвовать в тестировании"
+msgstr "I want to join testing"
+
+msgid "Я тестировщик — войти"
+msgstr "I’m a tester — sign in"
+
+msgid ""
+"Идёт закрытое альфа-тестирование: скачивать эту версию могут только "
+"тестировщики, назначенные разработчиком."
+msgstr ""
+"Closed alpha testing: only testers assigned by the developer can download "
+"this version."
+
+msgid ""
+"Идёт закрытое бета-тестирование: скачивать эту версию могут только "
+"тестировщики, назначенные разработчиком."
+msgstr ""
+"Closed beta testing: only testers assigned by the developer can download "
+"this version."
+
+msgid "Хотите участвовать — войдите или зарегистрируйтесь и оставьте заявку."
+msgstr "Want to take part? Sign in or sign up and send a request."
+
+msgid "Вы — альфа-тестировщик этого продукта. Спасибо за помощь!"
+msgstr "You’re an alpha tester of this product. Thanks for your help!"
+
+msgid "Вы — тестировщик этой бета-версии. Спасибо за помощь!"
+msgstr "You’re a tester of this beta. Thanks for your help!"
+
+msgid "альфа-тестировщики"
+msgstr "alpha testers"
+
+msgid "Скачивают альфа- и бета-версии."
+msgstr "Download alpha and beta versions."
+
+msgid "бета-тестировщики"
+msgstr "beta testers"
+
+msgid "Скачивают бета-версии."
+msgstr "Download beta versions."
+
+msgid ""
+"Альфа- и бета-версии скачивают только тестировщики, назначенные "
+"разработчиком. Если вы тестировщик — войдите."
+msgstr ""
+"Alpha and beta versions are only for testers assigned by the developer. If "
+"you’re a tester, sign in."
+
+msgid ""
+"Эта версия на закрытом тестировании: скачивать её могут только тестировщики,"
+" назначенные разработчиком."
+msgstr ""
+"This version is in closed testing: only testers assigned by the developer "
+"can download it."
+
+msgid "Альфа-тестирование"
+msgstr "Alpha testing"
+
+msgid "Бета-тестирование"
+msgstr "Beta testing"
+
+msgid "Участие в тестировании"
+msgstr "Joining testing"
+
+#, python-format
+msgid ""
+"Здравствуйте! Хочу участвовать в тестировании этого продукта. Моё имя "
+"пользователя на сайте: %(username)s"
+msgstr ""
+"Hello! I’d like to take part in testing this product. My username on the "
+"site: %(username)s"
+
+msgid "Тестировщики"
+msgstr "Testers"
+
+msgid "Альфа-тестировщики"
+msgstr "Alpha testers"
+
+msgid "Бета-тестировщики"
+msgstr "Beta testers"
+
+msgid "Сейчас"
+msgstr "Now"
+
+msgid "Скачивать могут только альфа-тестировщики."
+msgstr "Only alpha testers can download."
+
+msgid "Скачивать могут альфа- и бета-тестировщики."
+msgstr "Alpha and beta testers can download."
+
+msgid "Версия вышла — списки сохраняются для следующего тестирования."
+msgstr ""
+"The version is released — the lists are kept for the next round of testing."
+
+msgid ""
+"Администраторы сайта скачивают тестовые версии всегда. Тестировщик платного "
+"продукта скачивает его без покупки; кто купил продукт раньше, тоже сохраняет"
+" доступ. Заявки на участие приходят в «Обращения» с темой «Участие в "
+"тестировании»."
+msgstr ""
+"Site administrators can always download test versions. A tester of a paid "
+"product downloads it without buying; earlier buyers keep their access too. "
+"Requests to join arrive in “Messages” with the “Joining testing” topic."
+
+msgid "Имя пользователя или e-mail"
+msgstr "Username or e-mail"
+
+msgid "Список"
+msgstr "List"
+
+msgid "Альфа-тестировщики (альфа и бета)"
+msgstr "Alpha testers (alpha and beta)"
+
+msgid "Бета-тестировщики (только бета)"
+msgstr "Beta testers (beta only)"
+
+msgid "Убрать"
+msgstr "Remove"
+
+msgid "Пока никого."
+msgstr "No one yet."
+
+msgid "На тестировании"
+msgstr "In testing"
+
+msgid ""
+"Вы назначены тестировщиком этих версий. Об ошибках и впечатлениях пишите на "
+"форуме или через поддержку."
+msgstr ""
+"You’re assigned as a tester of these versions. Report bugs and impressions "
+"on the forum or through support."

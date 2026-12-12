@@ -21,6 +21,11 @@ class ProductQuerySet(models.QuerySet):
             return self
         if roles.can_see_test_builds(user):
             return self.filter(models.Q(is_published=True) | models.Q(for_testers=True))
+        if user.is_authenticated:
+            # Тестовую сборку видят и тестировщики, назначенные именно на этот продукт
+            assigned = Product.objects.filter(
+                models.Q(alpha_testers=user) | models.Q(beta_testers=user)).values("pk")
+            return self.filter(models.Q(is_published=True) | models.Q(for_testers=True, pk__in=assigned))
         return self.filter(is_published=True)
 
 
@@ -224,6 +229,13 @@ class Product(models.Model):
         _("тестовая сборка"), default=False,
         help_text=_("Неопубликованный продукт будет доступен группам с правом «тестовые сборки»."),
     )
+    # Альфа- и бета-версии скачивают только назначенные тестировщики (Панель → Продукты → Тестировщики)
+    alpha_testers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, verbose_name=_("альфа-тестировщики"), blank=True, related_name="alpha_test_products",
+        help_text=_("Скачивают альфа- и бета-версии."))
+    beta_testers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, verbose_name=_("бета-тестировщики"), blank=True, related_name="beta_test_products",
+        help_text=_("Скачивают бета-версии."))
     created_at = models.DateTimeField(_("добавлено"), auto_now_add=True)
     updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
 
@@ -259,7 +271,8 @@ class Product(models.Model):
             return True
         if not user.is_authenticated:
             return False
-        return has_free_access(user) or self.is_purchased_by(user)
+        # Назначенный тестировщик скачивает тестируемую версию без покупки
+        return has_free_access(user) or self.is_purchased_by(user) or self.is_tester(user)
 
     def is_owned_by(self, user):
         """Есть ли у пользователя лицензия: бесплатный, куплен или бесплатно по группе.
@@ -286,12 +299,28 @@ class Product(models.Model):
         return user.is_authenticated and self.orders.filter(user=user, status="paid").exists()
 
     @property
-    def login_required_to_download(self):
-        """Альфа- и бета-версии скачивают только зарегистрированные пользователи."""
+    def in_testing(self):
+        """Текущая версия — альфа или бета: скачивают только назначенные тестировщики."""
         return self.release_stage in (self.Stage.ALPHA, self.Stage.BETA)
 
+    def is_tester(self, user):
+        """Назначен ли пользователь тестировщиком текущей стадии. Альфа-тестировщики получают и бету;
+        администраторы сайта — всегда. Вне альфы и беты — False."""
+        from accounts.roles import is_admin
+
+        if not self.in_testing or not user.is_authenticated:
+            return False
+        cache = self.__dict__.setdefault("_tester_cache", {})
+        if user.pk not in cache:
+            ok = is_admin(user) or self.alpha_testers.filter(pk=user.pk).exists()
+            if not ok and self.release_stage == self.Stage.BETA:
+                ok = self.beta_testers.filter(pk=user.pk).exists()
+            cache[user.pk] = ok
+        return cache[user.pk]
+
     def download_blocked_for(self, user):
-        return self.login_required_to_download and not user.is_authenticated
+        """Альфа/бета: скачать могут назначенные тестировщики и те, кто уже купил продукт раньше."""
+        return self.in_testing and not (self.is_tester(user) or self.is_purchased_by(user))
 
     @property
     def is_test_build(self):

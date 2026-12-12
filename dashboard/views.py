@@ -106,9 +106,12 @@ class ProductFormMixin:
             "wait": _("Файл ещё загружается. Дождитесь окончания загрузки и нажмите «Сохранить»."),
             "b": _("Б"), "kb": _("КБ"), "mb": _("МБ"), "gb": _("ГБ"), "sec": _("с"), "min": _("мин"), "hour": _("ч"),
         }
-        screenshots = self.object.images.all() if getattr(self, "object", None) else []
-        return super().get_context_data(chunked_upload=True, upload_i18n=upload_i18n,
-                                        screenshots=screenshots, **kwargs)
+        obj = getattr(self, "object", None)
+        screenshots = obj.images.all() if obj else []
+        testers_url = reverse("dashboard:product_testers", args=[obj.pk]) if obj and obj.pk else ""
+        promo_url = reverse("dashboard:promo_shots", args=[obj.pk]) if obj and obj.pk else ""
+        return super().get_context_data(chunked_upload=True, upload_i18n=upload_i18n, screenshots=screenshots,
+                                        testers_url=testers_url, promo_url=promo_url, **kwargs)
 
     def form_valid(self, form):
         old_file = ""
@@ -156,6 +159,92 @@ class ProductUpdateView(StaffRequiredMixin, ProductFormMixin, SuccessMessageMixi
     success_url = reverse_lazy("dashboard:products")
     success_message = gettext_lazy("Изменения в «%(obj)s» сохранены.")
     extra_context = {"back_url": reverse_lazy("dashboard:products"), "delete_url_name": "dashboard:product_delete"}
+
+
+class ProductTestersView(StaffRequiredMixin, View):
+    """Тестировщики продукта: кому доступны альфа- и бета-версии. Альфа-тестировщики получают и бету."""
+
+    def _page(self, request, product, value=""):
+        return render(request, "dashboard/product_testers.html", {
+            "product": product,
+            "alpha": product.alpha_testers.order_by("username"),
+            "beta": product.beta_testers.order_by("username"),
+            "value": value,
+        })
+
+    def get(self, request, pk):
+        return self._page(request, get_object_or_404(Product, pk=pk))
+
+    def post(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+        stage = request.POST.get("stage")
+        if stage not in ("alpha", "beta"):
+            return redirect("dashboard:product_testers", pk=pk)
+        lists = {"alpha": product.alpha_testers, "beta": product.beta_testers}
+        if request.POST.get("action") == "remove":
+            user = get_object_or_404(User, pk=request.POST.get("user"))
+            lists[stage].remove(user)
+            messages.info(request, _("%(user)s больше не тестировщик «%(product)s».")
+                          % {"user": user.username, "product": product.title})
+            return redirect("dashboard:product_testers", pk=pk)
+
+        value = request.POST.get("user", "").strip()
+        users = list(User.objects.filter(Q(username__iexact=value) | Q(email__iexact=value))[:2]) if value else []
+        if len(users) != 1:
+            messages.error(request, _("Пользователь «%(value)s» не найден.") % {"value": value} if not users else
+                           _("Этот e-mail у нескольких пользователей — укажите имя пользователя."))
+            return self._page(request, product, value)
+        user = users[0]
+        # Пользователь — в одном списке: перевод из беты в альфу и обратно
+        lists["beta" if stage == "alpha" else "alpha"].remove(user)
+        lists[stage].add(user)
+        messages.success(request, (_("%(user)s — альфа-тестировщик «%(product)s».") if stage == "alpha" else
+                                   _("%(user)s — бета-тестировщик «%(product)s».")) %
+                         {"user": user.username, "product": product.title})
+        return redirect("dashboard:product_testers", pk=pk)
+
+
+class PromoShotsView(StaffRequiredMixin, View):
+    """Рекламные кадры: настоящий скриншот программы в рамке окна, заголовок и преимущества на фоне
+    в фирменных цветах. Картинки рисуются в браузере (canvas) в нескольких размерах; готовую можно
+    скачать или добавить в галерею продукта (POST сюда же)."""
+
+    def get(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+        sources = [{"url": img.image.url, "thumb": img.thumb.url if img.thumb else img.image.url,
+                    "label": img.caption or _("Скриншот %(n)s") % {"n": i}}
+                   for i, img in enumerate(product.images.all(), 1) if img.image]
+        if product.cover:
+            sources.append({"url": product.cover.url, "thumb": product.cover.url, "label": _("Обложка")})
+        defaults = {
+            "title": product.title,
+            "headline": product.loc_short_description,
+            "subheadline": "",
+            "features": product.feature_list[:3],
+            "badge": f"−{product.sale.percent}%" if product.sale else "",
+            "slug": product.slug,
+        }
+        return render(request, "dashboard/promo_shots.html", {
+            "product": product, "sources": sources, "defaults": defaults})
+
+    def post(self, request, pk):
+        from django.http import JsonResponse
+
+        from core.images import process_image, save_image
+
+        product = get_object_or_404(Product, pk=pk)
+        upload = request.FILES.get("image")
+        if upload is None or upload.size > 15 * 1024 * 1024:
+            return JsonResponse({"ok": False, "error": _("Нет картинки.")}, status=400)
+        try:
+            processed = process_image(upload)
+        except ValueError:
+            return JsonResponse({"ok": False, "error": _("Не удалось прочитать картинку.")}, status=400)
+        last = product.images.aggregate(m=Max("order"))["m"]
+        shot = save_image(ProductImage(product=product, order=(last + 1) if last is not None else 0,
+                                       caption=request.POST.get("caption", "")[:200]), processed)
+        return JsonResponse({"ok": True, "message": _("Добавлено в галерею продукта (скриншотов: %(n)s).")
+                             % {"n": product.images.count()}, "url": shot.image.url})
 
 
 class ScreenshotActionView(StaffRequiredMixin, View):

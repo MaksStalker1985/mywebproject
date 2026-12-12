@@ -67,9 +67,10 @@ def product_detail(request, slug):
     owned = product.is_owned_by(request.user)
     os_name = visitor_os(request)
     download_buttons, other_downloads = _download_options(product, has_access, owned, os_name)
-    # Альфа/бета без входа: вместо кнопок скачивания — «Войти» и «Регистрация»
-    login_to_download = product.download_blocked_for(request.user) and bool(download_buttons)
-    if login_to_download:
+    # Альфа/бета не для тестировщика: вместо кнопок скачивания — вход или заявка на участие в тестировании
+    blocked = product.download_blocked_for(request.user)
+    testing_locked = blocked and (product.has_downloads or product.has_demo)
+    if testing_locked:
         download_buttons, other_downloads = [], []
     pay = product.payment_options()
     card_enabled, invoices_enabled = pay["card"], pay["invoice"]
@@ -100,11 +101,13 @@ def product_detail(request, slug):
             "visitor_os": os_name,
             "download_buttons": download_buttons,
             "other_downloads": other_downloads,
-            "login_to_download": login_to_download,
+            "testing_locked": testing_locked,
+            "is_tester": product.is_tester(request.user),
             "invoices_enabled": invoices_enabled,
             "card_enabled": card_enabled,
             "contact_enabled": pay["contact"],
-            "can_buy": product.has_downloads and not owned and any(pay.values()),
+            # Пока идёт закрытое тестирование, купить можно только тем, кто может скачать
+            "can_buy": product.has_downloads and not owned and any(pay.values()) and not blocked,
             "cover_url": request.build_absolute_uri(product.cover.url) if product.cover else "",
             "structured_data": _structured_data(request, product),
             "quote": quote,
@@ -243,14 +246,19 @@ def visitor_os(request):
 
 
 def _login_gate(request, product):
-    """Альфа и бета без входа: на страницу входа, после входа — обратно к кнопкам скачивания."""
+    """Альфа и бета — только назначенным тестировщикам. Гостя — на вход (вдруг это тестировщик),
+    после входа — обратно к кнопкам скачивания; остальных — на страницу продукта с пояснением."""
     from django.contrib.auth.views import redirect_to_login
 
     if not product.download_blocked_for(request.user):
         return None
-    messages.info(request, _("Альфа- и бета-версии могут скачивать только зарегистрированные пользователи. "
-                             "Войдите или зарегистрируйтесь, чтобы скачать."))
-    return redirect_to_login(product.get_absolute_url() + "#downloads")
+    if not request.user.is_authenticated:
+        messages.info(request, _("Альфа- и бета-версии скачивают только тестировщики, назначенные разработчиком. "
+                                 "Если вы тестировщик — войдите."))
+        return redirect_to_login(product.get_absolute_url() + "#downloads")
+    messages.info(request, _("Эта версия на закрытом тестировании: скачивать её могут только тестировщики, "
+                             "назначенные разработчиком."))
+    return redirect(product.get_absolute_url() + "#downloads")
 
 
 def product_download(request, slug, os_name=None):

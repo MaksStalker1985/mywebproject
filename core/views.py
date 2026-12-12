@@ -75,6 +75,10 @@ def contact(request):
         initial["topic"] = request.GET["topic"]
         if request.GET["topic"] == ContactMessage.Topic.PAYMENT:
             initial["message"] = _("Здравствуйте! Хочу купить этот продукт. Подскажите, пожалуйста, как можно оплатить: ")
+        elif request.GET["topic"] == ContactMessage.Topic.TESTING:
+            initial["message"] = _("Здравствуйте! Хочу участвовать в тестировании этого продукта. "
+                                   "Моё имя пользователя на сайте: %(username)s") % {
+                "username": request.user.username if request.user.is_authenticated else ""}
         elif request.GET["topic"] == ContactMessage.Topic.PRESS:
             initial["message"] = _("Здравствуйте! Я готовлю обзор. Издание или канал: \nАудитория: \n"
                                    "Нужен ключ для продукта: ")

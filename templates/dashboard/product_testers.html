@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Тестировщики" %}: {{ product.title }}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:product_edit' product.pk %}">← {{ product.title }}</a></nav>
+<div class="section-head">
+  <h1>🧪 {% translate "Тестировщики" %}: {{ product.title }}</h1>
+  <a class="btn btn-ghost" href="{{ product.get_absolute_url }}">↗ {% translate "Открыть на сайте" %}</a>
+</div>
+
+<p class="msg msg-{% if product.in_testing %}info{% else %}success{% endif %}">
+  {% translate "Сейчас" %}: <strong>v{{ product.version }} — {{ product.get_release_stage_display }}</strong>.
+  {% if product.release_stage == "alpha" %}{% translate "Скачивать могут только альфа-тестировщики." %}
+  {% elif product.release_stage == "beta" %}{% translate "Скачивать могут альфа- и бета-тестировщики." %}
+  {% else %}{% translate "Версия вышла — списки сохраняются для следующего тестирования." %}{% endif %}
+</p>
+<p class="muted small">{% translate "Администраторы сайта скачивают тестовые версии всегда. Тестировщик платного продукта скачивает его без покупки; кто купил продукт раньше, тоже сохраняет доступ. Заявки на участие приходят в «Обращения» с темой «Участие в тестировании»." %}</p>
+
+<form method="post" class="card form testers-add">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="add">
+  <label>{% translate "Имя пользователя или e-mail" %}
+    <input type="text" name="user" value="{{ value }}" required autocomplete="off">
+  </label>
+  <label>{% translate "Список" %}
+    <select name="stage">
+      <option value="alpha">{% translate "Альфа-тестировщики (альфа и бета)" %}</option>
+      <option value="beta" {% if product.release_stage == "beta" %}selected{% endif %}>{% translate "Бета-тестировщики (только бета)" %}</option>
+    </select>
+  </label>
+  <button class="btn">+ {% translate "Добавить" %}</button>
+</form>
+
+<div class="testers-cols">
+  {% include "dashboard/_testers_list.html" with stage="alpha" people=alpha title=_("Альфа-тестировщики") %}
+  {% include "dashboard/_testers_list.html" with stage="beta" people=beta title=_("Бета-тестировщики") %}
+</div>
+{% endblock %}

@@ -1425,3 +1425,37 @@ body.has-buy-bar .festive-toggle { bottom: 84px; }
 .press-shots img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); transition: transform .2s; }
 .press-shots a:hover img { transform: scale(1.03); }
 @media (max-width: 760px) { .press-product-grid { grid-template-columns: 1fr; } }
+
+/* ---- Панель → Тестировщики продукта ---- */
+.testers-add { display: grid; grid-template-columns: 2fr 1.4fr auto; gap: 14px; align-items: end; margin: 16px 0 22px; }
+.testers-add label { margin: 0; }
+.testers-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.testers-list h2 { font-size: 1.15rem; margin: 0 0 10px; padding: 0; }
+.testers-list h2::before { display: none; }
+.tester-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+.tester-row form { margin: 0; }
+.testing-note { margin: 10px 0 0; }
+@media (max-width: 700px) { .testers-add { grid-template-columns: 1fr; } }
+
+/* ---- Панель → Рекламные кадры ---- */
+.promo-studio { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 20px; align-items: start; margin: 14px 0; }
+.promo-controls { position: sticky; top: 90px; display: grid; gap: 12px; }
+.promo-controls fieldset { border: 0; padding: 0; margin: 0; }
+.promo-controls legend { font-weight: 600; margin-bottom: 8px; }
+.promo-controls label { margin: 0; }
+.promo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.promo-row .check { display: flex; gap: 8px; align-items: center; }
+.promo-sources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.promo-source { position: relative; display: grid; gap: 4px; cursor: pointer; text-align: center; }
+.promo-source input[type=radio] { position: absolute; opacity: 0; }
+.promo-source img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); }
+.promo-source input:checked + img, .promo-upload:has(input[type=radio]:checked) { border-color: var(--accent); }
+.promo-source span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.promo-upload { place-items: center; aspect-ratio: 16 / 10; border: 2px dashed var(--border); border-radius: 8px; font-size: .85rem; }
+.promo-upload input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.promo-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.promo-preview { margin: 0; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.promo-preview canvas { width: 100%; height: auto; border-radius: 8px; display: block; background: var(--surface-2); }
+.promo-preview figcaption { display: grid; gap: 6px; }
+.promo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 900px) { .promo-studio { grid-template-columns: 1fr; } .promo-controls { position: static; } }

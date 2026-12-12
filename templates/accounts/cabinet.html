@@ -15,6 +15,16 @@
   </div>
 </section>
 
+{% if test_products %}
+<section>
+  <h2>🧪 {% translate "На тестировании" %}</h2>
+  <p class="muted">{% translate "Вы назначены тестировщиком этих версий. Об ошибках и впечатлениях пишите на форуме или через поддержку." %}</p>
+  <div class="library">
+    {% for p in test_products %}{% include "accounts/_library_item.html" with tester=True %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if role_products %}
 <section>
   <h2>{% blocktranslate with role=user_role_label %}Доступно по роли «{{ role }}»{% endblocktranslate %}</h2>

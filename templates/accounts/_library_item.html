@@ -8,7 +8,7 @@
       {% if p.is_test_build %}<span class="tag tag-warn">🧪 {% translate "Тестовая сборка" %}</span>{% elif not p.is_published %}<span class="tag">{% translate "Снят с продажи" %}</span>{% endif %}
     </h3>
     <p class="muted small">{{ p.get_kind_display }} · {{ p.get_platform_display }} · v{{ p.version }}{% if p.file_size %} · {{ p.file_size|filesizeformat }}{% endif %}</p>
-    <p class="muted small">{% if p.purchased_at %}{% translate "Куплено" %} {{ p.purchased_at|date:"DATE_FORMAT" }}{% else %}{% blocktranslate with role=user_role_label %}Доступно по роли «{{ role }}»{% endblocktranslate %}{% endif %}</p>
+    <p class="muted small">{% if tester %}{% if p.release_stage == "alpha" %}{% translate "Альфа-тестирование" %}{% else %}{% translate "Бета-тестирование" %}{% endif %}{% elif p.purchased_at %}{% translate "Куплено" %} {{ p.purchased_at|date:"DATE_FORMAT" }}{% else %}{% blocktranslate with role=user_role_label %}Доступно по роли «{{ role }}»{% endblocktranslate %}{% endif %}</p>
   </div>
   <div class="library-actions">
     {% if p.has_downloads %}<a class="btn" href="{% url 'catalog:download' p.slug %}">⬇ {% translate "Скачать" %}</a>

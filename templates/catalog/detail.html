@@ -62,10 +62,12 @@
       {% if not product.has_downloads and not product.has_demo %}
         <span class="btn btn-lg disabled">{% translate "Скоро будет доступно" %}</span>
       {% endif %}
-      {% if login_to_download %}
-        {% url 'accounts:login' as login_url %}{% url 'accounts:signup' as signup_url %}
-        <a class="btn btn-lg" href="{{ login_url }}?next={{ request.path|add:'#downloads'|urlencode }}">{% icon "user" 20 %} {% translate "Войти и скачать" %}</a>
-        <a class="btn btn-lg btn-ghost" href="{{ signup_url }}?next={{ request.path|add:'#downloads'|urlencode }}">{% translate "Регистрация" %}</a>
+      {% if testing_locked %}
+        {% if user.is_authenticated %}
+        <a class="btn btn-lg" href="{% url 'core:contact' %}?topic=testing&amp;product={{ product.pk }}">{% icon "users" 20 %} {% translate "Хочу участвовать в тестировании" %}</a>
+        {% else %}
+        <a class="btn btn-lg" href="{% url 'accounts:login' %}?next={{ request.path|add:'#downloads'|urlencode }}">{% icon "user" 20 %} {% translate "Я тестировщик — войти" %}</a>
+        {% endif %}
       {% endif %}
       {% for d in download_buttons %}
         <a class="btn btn-lg{% if d.demo and can_buy %} btn-ghost{% endif %}" href="{{ d.url }}">{% if d.demo %}▶{% else %}⬇{% endif %} {{ d.text }}{% if d.size %} <small class="btn-size">{{ d.size|filesizeformat }}</small>{% endif %}</a>
@@ -73,12 +75,13 @@
       {% if can_buy %}
         {# Одна кнопка → окно со способами оплаты; без входа там же указывается e-mail #}
         <button type="button" class="btn btn-lg{% if download_buttons and not download_buttons.0.demo %} btn-ghost{% endif %}" data-open-dialog="pay-dialog">💳 {% if product.is_shareware %}{% translate "Купить лицензию" %}{% else %}{% translate "Купить" %}{% endif %}</button>
-      {% elif product.has_downloads and not owned %}
+      {% elif product.has_downloads and not owned and not testing_locked %}
         <span class="btn btn-lg disabled">{% translate "Покупка временно недоступна" %}</span>
       {% endif %}
       <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
     </div>
-    {% if login_to_download %}<p class="msg msg-info login-to-download">{% if product.release_stage == "alpha" %}{% translate "Это альфа-версия: скачивать её могут только зарегистрированные пользователи. Регистрация бесплатна и займёт минуту." %}{% else %}{% translate "Это бета-версия: скачивать её могут только зарегистрированные пользователи. Регистрация бесплатна и займёт минуту." %}{% endif %}</p>{% endif %}
+    {% if testing_locked %}<p class="msg msg-info testing-note">{% if product.release_stage == "alpha" %}{% translate "Идёт закрытое альфа-тестирование: скачивать эту версию могут только тестировщики, назначенные разработчиком." %}{% else %}{% translate "Идёт закрытое бета-тестирование: скачивать эту версию могут только тестировщики, назначенные разработчиком." %}{% endif %}{% if not user.is_authenticated %} {% translate "Хотите участвовать — войдите или зарегистрируйтесь и оставьте заявку." %}{% endif %}</p>
+    {% elif is_tester %}<p class="msg msg-success testing-note">{% icon "check" 16 %} {% if product.release_stage == "alpha" %}{% translate "Вы — альфа-тестировщик этого продукта. Спасибо за помощь!" %}{% else %}{% translate "Вы — тестировщик этой бета-версии. Спасибо за помощь!" %}{% endif %}</p>{% endif %}
     <ul class="trust-badges">{% for ic, text in product.trust_points %}<li>{% icon ic 16 %} {{ text }}</li>{% endfor %}</ul>
     {% if can_buy and card_enabled or can_buy and invoices_enabled %}{% include "catalog/_pay_chips.html" %}{% endif %}
     {% if other_downloads %}

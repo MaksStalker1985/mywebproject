@@ -13,6 +13,7 @@ class ContactMessage(models.Model):
         BUSINESS = "business", _("Сотрудничество")
         PAYMENT = "payment", _("Оплата и покупка")
         PRESS = "press", _("Пресса и блогеры")
+        TESTING = "testing", _("Участие в тестировании")
 
     name = models.CharField(_("имя"), max_length=100)
     email = models.EmailField(_("e-mail"))
