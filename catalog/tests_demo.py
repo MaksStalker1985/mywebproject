@@ -103,7 +103,7 @@ class DemoAndSharewareTests(TestCase):
         resp = self.client.post(reverse("payments:checkout", args=["g"]))
         self.assertEqual(Order.objects.filter(user=self.buyer).count(), 1)
         self.assertNotEqual(resp.url, self.product.get_absolute_url())
-        Order.objects.update(status="paid")
+        Order.objects.get().mark_paid("test")
         page = self.client.get(self.product.get_absolute_url())
         self.assertNotContains(page, 'data-open-dialog="pay-dialog"')
         self.assertContains(page, "Куплено")

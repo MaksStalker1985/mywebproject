@@ -1,3 +1,4 @@
+import functools
 import logging
 
 import datetime
@@ -6,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import get_language
@@ -19,7 +21,11 @@ from accounts import roles
 
 from core import attribution
 
-from . import invoices, pricing
+from django.utils import timezone
+from django.utils.formats import date_format
+
+from . import guest, invoices, licensing, pricing
+from .guest import buyer_required
 from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
 from .providers import PaddleProvider, StripeProvider, card_checkout_available, get_provider
@@ -67,24 +73,95 @@ def pick_edition(request, product):
 
 
 def owns(user, product, edition):
-    """Есть ли уже лицензия. Купившему одно издание можно докупить другое."""
+    """Есть ли уже лицензия. Купившему одно издание можно докупить другое; срочную лицензию —
+    продлить за 30 дней до окончания."""
     if edition is None or not product.is_purchased_by(user):
-        return product.is_owned_by(user)
-    return edition.pk in product.purchased_edition_ids(user)
+        owned = product.is_owned_by(user)
+    else:
+        owned = edition.pk in product.purchased_edition_ids(user)
+    if owned:
+        lic = product.license_for(user)
+        if lic and lic.renewable and lic.bundle_id is None and (edition is None or lic.edition_id in (None, edition.pk)):
+            return False
+    return owned
+
+
+def owns_bundle(user, bundle):
+    products = list(bundle.products.all())
+    return bool(products) and all(p.is_owned_by(user) for p in products)
+
+
+def bundle_quote(bundle):
+    return pricing.Quote(list_price=bundle.price, price=bundle.price)
+
+
+def _published_bundle(slug):
+    from catalog.models import ProductBundle
+
+    return get_object_or_404(ProductBundle, slug=slug, is_published=True)
+
+
+@buyer_required
+@require_POST
+def bundle_checkout(request, slug):
+    """Покупка набора продуктов картой; без карты — счёт или корпоративный заказ."""
+    bundle = _published_bundle(slug)
+    if owns_bundle(request.buyer, bundle):
+        messages.info(request, _("Все продукты этого набора у вас уже есть."))
+        return redirect(bundle)
+    options = bundle.payment_options()
+    if not options["card"]:
+        if options["invoice"]:
+            return redirect("payments:bundle_invoice", bundle.slug)
+        return redirect(reverse_url("core:contact") + "?topic=corporate")
+    provider = get_provider()
+    order = Order.objects.create(
+        user=request.buyer, product=None, bundle=bundle, currency=bundle.currency, provider=provider.name,
+        **pricing.order_fields(bundle_quote(bundle)),
+        **licensing.order_terms(provider.name, bundle=bundle),
+        **attribution.order_fields(request),
+    )
+    guest.remember_order(request, order)
+    try:
+        return redirect(provider.start_checkout(order, request))
+    except Exception:
+        log.exception("Не удалось создать платёж для заказа %s", order.pk)
+        order.mark(Order.Status.FAILED)
+        messages.error(request, _("Не удалось перейти к оплате. Попробуйте позже или свяжитесь с нами."))
+        return redirect(bundle)
+
+
+@login_required
+@require_POST
+def cancel_subscription(request, pk):
+    """Покупатель отменяет автопродление: лицензия действует до конца оплаченного срока."""
+    from .models import License
+
+    lic = get_object_or_404(License, pk=pk, user=request.user, auto_renew=True)
+    try:
+        licensing.cancel_subscription(lic)
+    except Exception:
+        log.exception("Не удалось отменить подписку %s", lic.subscription_id)
+        messages.error(request, _("Не удалось отменить подписку. Напишите нам — мы отменим её вручную."))
+        return redirect("accounts:cabinet")
+    lic.refresh_from_db()
+    messages.success(request, _("Автопродление отменено. Лицензия действует до %(date)s.") % {
+        "date": date_format(timezone.localtime(lic.expires_at), "DATE_FORMAT") if lic.expires_at else "—"})
+    return redirect("accounts:cabinet")
 
 
 def _with_edition(url, edition):
     return f"{url}?edition={edition.pk}" if edition is not None else url
 
 
-@login_required
+@buyer_required
 @require_POST
 def checkout(request, slug):
     product = get_object_or_404(Product, slug=slug, is_published=True)
     edition, response = pick_edition(request, product)
     if response:
         return response
-    if owns(request.user, product, edition):
+    if owns(request.buyer, product, edition):
         if edition is not None:
             messages.info(request, _("Издание %(name)s у вас уже есть.") % {"name": edition.loc_name})
         return redirect(product)
@@ -105,13 +182,15 @@ def checkout(request, slug):
     if "promo" in request.POST:
         pricing.remember_promo(request, request.POST["promo"])
     order = Order.objects.create(
-        user=request.user,
+        user=request.buyer,
         product=product,
         currency=product.currency,
         provider=provider.name,
         **pricing.order_fields(pricing.quote(product, request, edition=edition)),
+        **licensing.order_terms(provider.name, product, edition),
         **attribution.order_fields(request),
     )
+    guest.remember_order(request, order)
     try:
         return redirect(provider.start_checkout(order, request))
     except Exception:
@@ -122,10 +201,31 @@ def checkout(request, slug):
 
 
 def _own_order(request, pk):
-    return get_object_or_404(Order.objects.select_related("product"), pk=pk, user=request.user)
+    """Заказ покупателя; гость видит только заказы, оформленные в его сессии."""
+    order = get_object_or_404(Order.objects.select_related("product", "bundle", "user"), pk=pk)
+    if not guest.can_see_order(request, order):
+        if not request.user.is_authenticated:
+            raise _LoginNeeded
+        raise Http404
+    return order
 
 
-@login_required
+class _LoginNeeded(Exception):
+    pass
+
+
+def order_access(view):
+    """Страницы заказа: покупатель или гость, оформивший заказ в этой сессии; иначе — вход."""
+    @functools.wraps(view)
+    def wrapper(request, *args, **kwargs):
+        try:
+            return view(request, *args, **kwargs)
+        except _LoginNeeded:
+            return redirect_to_login(request.get_full_path())
+    return wrapper
+
+
+@order_access
 def result(request, pk):
     order = _own_order(request, pk)
     if order.provider == "invoice":
@@ -138,64 +238,86 @@ def result(request, pk):
             log.exception("Не удалось проверить статус заказа %s", order.pk)
         if request.GET.get("cancelled"):
             order.mark(Order.Status.CANCELLED)
-    return render(request, "payments/result.html", {"order": order})
+    return render(request, "payments/result.html", {"order": order, "guest": not request.user.is_authenticated})
 
 
-@login_required
+@buyer_required
 def invoice_request(request, slug):
     """Клиент запрашивает счёт на компанию: указывает реквизиты, получает счёт для оплаты через Payoneer."""
     product = get_object_or_404(Product, slug=slug, is_published=True)
     edition, response = pick_edition(request, product)
     if response:
         return response
-    if owns(request.user, product, edition):
+    if owns(request.buyer, product, edition):
         return redirect(product)
-    seller = InvoiceSettings.load()
-    if not (seller.enabled and seller.can_pay(product.currency)) or not product.pay_invoice:
+    if not product.pay_invoice:
         raise Http404
-    existing = (Order.objects.filter(user=request.user, product=product, edition=edition, provider="invoice",
-                                     status=Order.Status.PENDING, invoice__isnull=False).first())
-    if existing:
+    return _invoice_flow(request, product, edition=edition, quote=pricing.quote(product, request, edition=edition))
+
+
+@buyer_required
+def bundle_invoice(request, slug):
+    bundle = _published_bundle(slug)
+    if owns_bundle(request.buyer, bundle):
+        return redirect(bundle)
+    return _invoice_flow(request, bundle=bundle, quote=bundle_quote(bundle))
+
+
+def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
+    """Реквизиты плательщика → заказ со счётом (продукт или набор)."""
+    item = bundle or product
+    seller = InvoiceSettings.load()
+    if not (seller.enabled and seller.can_pay(item.currency)):
+        raise Http404
+    buyer = request.buyer
+    existing = (Order.objects.filter(user=buyer, product=product, bundle=bundle, edition=edition,
+                                     provider="invoice", status=Order.Status.PENDING, invoice__isnull=False).first())
+    if existing and guest.can_see_order(request, existing):
         messages.info(request, _("По этому продукту у вас уже есть неоплаченный счёт."))
         return redirect("payments:invoice", existing.pk)
 
-    last = Invoice.objects.filter(order__user=request.user).select_related("order").order_by("-order__created_at").first()
-    initial = {"email": request.user.email, "company_name": request.user.get_full_name()}
+    is_guest = buyer != request.user
+    # Гостю не показываем реквизиты из прошлых счетов владельца e-mail
+    last = None if is_guest else (Invoice.objects.filter(order__user=buyer).select_related("order")
+                                  .order_by("-order__created_at").first())
+    initial = {"email": buyer.email, "company_name": "" if is_guest else buyer.get_full_name()}
     if last:
         initial.update(company_name=last.company_name, tax_id=last.tax_id, country=last.country,
                        address=last.address, email=last.email)
     form = InvoiceRequestForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
-            order = Order.objects.create(user=request.user, product=product, currency=product.currency,
-                                         provider="invoice",
-                                         **pricing.order_fields(pricing.quote(product, request, edition=edition)),
+            order = Order.objects.create(user=buyer, product=product, bundle=bundle, currency=item.currency,
+                                         provider="invoice", **pricing.order_fields(quote),
+                                         **licensing.order_terms("invoice", product, edition, bundle),
                                          **attribution.order_fields(request))
             invoice = form.save(commit=False)
             invoice.order = order
             invoice.language = get_language() or settings.LANGUAGE_CODE
             invoice.due_date = order.created_at.date() + datetime.timedelta(days=seller.due_days)
             invoice.save()
+        guest.remember_order(request, order)
         invoices.notify_created(request, invoice)
         messages.success(request, _("Счёт %(number)s создан и отправлен на %(email)s.") % {
             "number": invoice.number, "email": invoice.email})
         return redirect(invoice)
+    title = bundle.loc_title if bundle else f"{product.title} {edition.loc_name}" if edition else product.title
     return render(request, "payments/invoice_request.html", {
-        "form": form, "product": product, "seller": seller, "edition": edition,
-        "edition_suffix": f" {edition.loc_name}" if edition else "",
-        "quote": pricing.quote(product, request, edition=edition)})
+        "form": form, "item": item, "item_title": title, "seller": seller, "quote": quote})
 
 
 def _invoice_order(request, pk):
     order = get_object_or_404(Order.objects.select_related("product", "user", "invoice"), pk=pk, provider="invoice")
-    if order.user_id != request.user.pk and not roles.is_admin(request.user):
+    if not guest.can_see_order(request, order) and not roles.is_admin(request.user):
+        if not request.user.is_authenticated:
+            raise _LoginNeeded
         raise Http404
     if not hasattr(order, "invoice"):
         raise Http404
     return order
 
 
-@login_required
+@order_access
 def invoice_detail(request, pk):
     """Счёт для печати / сохранения в PDF."""
     order = _invoice_order(request, pk)
@@ -206,17 +328,17 @@ def invoice_detail(request, pk):
     })
 
 
-@login_required
+@order_access
 @require_POST
 def invoice_cancel(request, pk):
     order = _invoice_order(request, pk)
-    if order.user_id == request.user.pk and order.status == Order.Status.PENDING:
+    if guest.can_see_order(request, order) and order.status == Order.Status.PENDING:
         order.mark(Order.Status.CANCELLED)
         messages.info(request, _("Счёт отменён."))
     return redirect("payments:invoice", pk)
 
 
-@login_required
+@order_access
 def demo_checkout(request, pk):
     order = _own_order(request, pk)
     if order.provider != "demo":
@@ -233,7 +355,7 @@ def demo_checkout(request, pk):
     return render(request, "payments/demo_checkout.html", {"order": order})
 
 
-@login_required
+@order_access
 def paddle_checkout(request, pk):
     """Страница с оверлеем Paddle.js. Должна быть указана в Paddle как Default payment link."""
     order = _own_order(request, pk)
@@ -248,7 +370,7 @@ def paddle_checkout(request, pk):
             "token": settings.PADDLE_CLIENT_TOKEN,
             "sandbox": settings.PADDLE_SANDBOX,
             "transactionId": order.provider_payment_id,
-            "email": request.user.email,
+            "email": order.user.email,
             "locale": get_language() if get_language() in {"en", "ru"} else None,
             "successUrl": result_url,
             "cancelUrl": f"{result_url}?cancelled=1",
@@ -256,12 +378,13 @@ def paddle_checkout(request, pk):
     })
 
 
-@login_required
 def paddle_payment_link(request):
     """Default payment link для Paddle: Paddle добавляет к нему ?_ptxn=<transaction id>."""
-    order = get_object_or_404(
-        Order, provider="paddle", provider_payment_id=request.GET.get("_ptxn", ""), user=request.user
-    )
+    order = get_object_or_404(Order, provider="paddle", provider_payment_id=request.GET.get("_ptxn", ""))
+    if not guest.can_see_order(request, order):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        raise Http404
     return redirect("payments:paddle_checkout", order.pk)
 
 
@@ -307,7 +430,15 @@ def paddle_webhook(request):
 
     event_type = event.get("event_type", "")
     data = event.get("data") or {}
-    if event_type.startswith("transaction."):
+    if (event_type in {"transaction.completed", "transaction.paid"} and data.get("origin") == "subscription_recurring"
+            and data.get("subscription_id") and data.get("status") in PaddleProvider.PAID_STATUSES):
+        # Очередное списание по подписке — продлеваем лицензии
+        amount, currency = PaddleProvider.renewal_amount(data)
+        licensing.renew_subscription("paddle", data["subscription_id"], data["id"], amount, currency)
+    elif event_type == "subscription.canceled" or (
+            event_type == "subscription.updated" and (data.get("scheduled_change") or {}).get("action") == "cancel"):
+        licensing.stop_auto_renew("paddle", data.get("id") or "-")
+    elif event_type.startswith("transaction."):
         order_id = (data.get("custom_data") or {}).get("order_id")
         order = Order.objects.filter(pk=order_id, provider="paddle").first()
         if order:

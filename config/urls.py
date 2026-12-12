@@ -10,6 +10,7 @@ from django.urls import include, path
 from catalog import views as catalog_views
 from core import views as core_views
 from core.sitemaps import SITEMAPS
+from payments import keys as license_keys
 from payments import views as payments_views
 
 urlpatterns = [
@@ -25,6 +26,10 @@ urlpatterns = [
     # Уведомления от Stripe — без языкового префикса
     path("payments/webhook/stripe/", payments_views.stripe_webhook, name="stripe_webhook"),
     path("payments/webhook/paddle/", payments_views.paddle_webhook, name="paddle_webhook"),
+    # API ключей лицензий для программ (без языкового префикса)
+    path("api/licenses/activate/", license_keys.activate, name="license_activate"),
+    path("api/licenses/check/", license_keys.check, name="license_check"),
+    path("api/licenses/deactivate/", license_keys.deactivate, name="license_deactivate"),
     # Укажите этот адрес в Paddle → Checkout settings → Default payment link
     path("payments/paddle/pay/", payments_views.paddle_payment_link, name="paddle_payment_link"),
     # Онлайн-обновления: программа проверяет манифест по постоянному адресу без языкового префикса

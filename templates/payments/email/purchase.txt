@@ -1,0 +1,21 @@
+{% load i18n %}{% autoescape off %}{% translate "Здравствуйте!" %}
+
+{% blocktranslate with item=order.item_title number=order.pk %}Спасибо за покупку! Заказ #{{ number }} оплачен: «{{ item }}».{% endblocktranslate %}
+{% translate "Сумма" %}: {{ order.amount|floatformat:"-2" }} {{ order.currency }}
+{% for x in items %}
+— {{ x.license.product.title }}{% if x.license.edition_name %} ({{ x.license.edition_name }}){% endif %}
+  {% translate "Лицензия" %}: {% if x.license.term_name %}{{ x.license.term_name }}{% else %}{% translate "бессрочная" %}{% endif %}{% if x.license.visible_expires_at %}, {% if x.license.auto_renew %}{% translate "следующее продление" %}{% else %}{% translate "действует до" %}{% endif %} {{ x.license.visible_expires_at|date:"DATE_FORMAT" }}{% endif %}
+  {% translate "Ключ лицензии" %}: {{ x.license.key }}{% if x.license.max_devices %} ({% blocktranslate with n=x.license.max_devices %}устройств: до {{ n }}{% endblocktranslate %}){% endif %}
+{% for label, url in x.links %}  {% translate "Скачать" %} {{ label }}:
+  {{ url }}
+{% endfor %}{% endfor %}
+{% blocktranslate %}Ссылки на скачивание работают без входа на сайт {{ days }} дней. Потом скачивайте в личном кабинете:{% endblocktranslate %}
+{{ cabinet_url }}
+{% if set_password_url %}
+{% blocktranslate with username=user.username %}Ваш логин на сайте: {{ username }}. Задайте пароль, чтобы входить в кабинет, скачивать обновления и управлять подпиской:{% endblocktranslate %}
+{{ set_password_url }}
+{% endif %}
+{% blocktranslate %}Вопросы о покупке — ответьте на это письмо или напишите на {{ support_email }}.{% endblocktranslate %}
+
+— TechVault
+{% endautoescape %}

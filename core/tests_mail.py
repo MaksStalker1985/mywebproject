@@ -6,8 +6,8 @@ from django.urls import reverse
 LOCMEM = "django.core.mail.backends.locmem.EmailBackend"
 
 
-@override_settings(EMAIL_BACKEND=LOCMEM, CONTACT_EMAIL="support@techvault.tech",
-                   DEFAULT_FROM_EMAIL="TechVault <support@techvault.tech>")
+@override_settings(EMAIL_BACKEND=LOCMEM, CONTACT_EMAIL="support@techvault.tech", NOTIFY_EMAIL="info@techvault.tech",
+                   DEFAULT_FROM_EMAIL="TechVault <site@techvault.tech>")
 class ContactMailTests(TestCase):
     def test_contact_form_mail_goes_to_alias_with_visitor_reply_to(self):
         resp = self.client.post(reverse("core:contact"), {
@@ -15,8 +15,9 @@ class ContactMailTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(len(mail.outbox), 1)
         msg = mail.outbox[0]
-        self.assertEqual(msg.to, ["support@techvault.tech"])
-        self.assertEqual(msg.from_email, "TechVault <support@techvault.tech>")
+        # Уведомление — на info@, от адреса сайта site@
+        self.assertEqual(msg.to, ["info@techvault.tech"])
+        self.assertEqual(msg.from_email, "TechVault <site@techvault.tech>")
         self.assertEqual(msg.reply_to, ["ivan@example.com"])
 
 

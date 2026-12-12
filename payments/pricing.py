@@ -102,7 +102,7 @@ def quote(product, request=None, code=None, edition=None):
 def order_fields(q):
     """Поля заказа по расчёту цены."""
     return {"amount": q.price, "list_price": q.list_price, "discount_percent": q.percent, "promo_code": q.promo,
-            "edition": q.edition, "edition_name": q.edition.name if q.edition else ""}
+            "edition": q.edition, "edition_name": q.edition.display_name if q.edition else ""}
 
 
 def edition_quotes(product, request=None, code=None):

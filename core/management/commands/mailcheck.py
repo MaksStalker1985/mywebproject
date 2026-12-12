@@ -1,6 +1,6 @@
 """Проверка почты: показывает настройки (без пароля) и отправляет тестовое письмо.
 
-    sudo techvault-manage mailcheck                  # письмо на CONTACT_EMAIL
+    sudo techvault-manage mailcheck                  # письмо на NOTIFY_EMAIL
     sudo techvault-manage mailcheck you@example.com  # на указанный адрес
 """
 import smtplib
@@ -32,10 +32,10 @@ class Command(BaseCommand):
     help = "Показывает настройки почты и отправляет тестовое письмо"
 
     def add_arguments(self, parser):
-        parser.add_argument("to", nargs="?", help="адрес получателя (по умолчанию CONTACT_EMAIL)")
+        parser.add_argument("to", nargs="?", help="адрес получателя (по умолчанию NOTIFY_EMAIL)")
 
     def handle(self, *args, **options):
-        to = options["to"] or settings.CONTACT_EMAIL
+        to = options["to"] or settings.NOTIFY_EMAIL
         backend = getattr(settings, "EMAIL_DELIVERY_BACKEND", settings.EMAIL_BACKEND)
         rows = [
             ("Бэкенд", backend),
@@ -45,7 +45,8 @@ class Command(BaseCommand):
             ("Пароль", "задан" if settings.EMAIL_HOST_PASSWORD else "— не задан —"),
             ("От кого (DEFAULT_FROM_EMAIL)", settings.DEFAULT_FROM_EMAIL),
             ("Ответы (EMAIL_REPLY_TO)", ", ".join(getattr(settings, "EMAIL_REPLY_TO", [])) or "—"),
-            ("Форма связи (CONTACT_EMAIL)", settings.CONTACT_EMAIL),
+            ("Уведомления сайта (NOTIFY_EMAIL)", settings.NOTIFY_EMAIL),
+            ("Поддержка на сайте (CONTACT_EMAIL)", settings.CONTACT_EMAIL),
             ("Получатель теста", to),
         ]
         for name, value in rows:

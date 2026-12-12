@@ -51,7 +51,7 @@ def notify_created(request, invoice):
     with translation.override(admin_lang):
         subject = translation.gettext("Запрошен счёт %(number)s: %(product)s, %(company)s") % {
             "number": invoice.number, "product": invoice.order.item_title, "company": invoice.company_name}
-    _send(subject, "payments/email/invoice_admin.txt", ctx_admin, [settings.CONTACT_EMAIL], admin_lang,
+    _send(subject, "payments/email/invoice_admin.txt", ctx_admin, [settings.NOTIFY_EMAIL], admin_lang,
           reply_to=[invoice.email])
 
 
@@ -66,7 +66,7 @@ def notify_payment_link(request, invoice):
 def notify_paid(request, invoice):
     ctx = _context(request, invoice)
     with translation.override(invoice.language):
-        ctx["download_url"] = request.build_absolute_uri(invoice.order.product.get_absolute_url())
+        ctx["download_url"] = request.build_absolute_uri(invoice.order.item_url)
         subject = translation.gettext("Оплата по счёту %(number)s получена") % {"number": invoice.number}
     return _send(subject, "payments/email/invoice_paid.txt", ctx, [invoice.email], invoice.language,
                  reply_to=[ctx["seller"].seller_email])

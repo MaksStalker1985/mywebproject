@@ -47,6 +47,14 @@
       {% endif %}
     </p>
     {% if quote.discounted and not owned %}{% include "catalog/_sale_note.html" %}{% endif %}
+    {% if license and license.visible_expires_at %}
+      <p class="msg {% if renewable %}msg-warn{% else %}msg-info{% endif %} license-status">
+        {% if license.auto_renew %}🔁 {% blocktranslate with date=license.visible_expires_at|date:"DATE_FORMAT" %}Подписка активна, следующее продление — {{ date }}.{% endblocktranslate %}
+        {% else %}{% blocktranslate with date=license.visible_expires_at|date:"DATE_FORMAT" %}Ваша лицензия действует до {{ date }}.{% endblocktranslate %}{% if renewable %} {% translate "Продлите заранее — новый срок начнётся после окончания текущего." %}{% endif %}{% endif %}
+      </p>
+    {% elif expired_license %}
+      <p class="msg msg-warn license-status">⌛ {% blocktranslate with date=expired_license.expires_at|date:"DATE_FORMAT" %}Срок вашей лицензии закончился {{ date }}. Продлите её, чтобы снова скачивать и получать обновления.{% endblocktranslate %}</p>
+    {% endif %}
     {% if product.is_shareware and not owned %}
       <p class="trial-note">{% if product.trial_days %}{% blocktranslate with days=product.trial_days %}Пробный период — {{ days }} дн.: скачайте и пользуйтесь бесплатно. Понравится — купите лицензию.{% endblocktranslate %}{% else %}{% translate "Скачайте и попробуйте бесплатно. Понравится — купите лицензию." %}{% endif %}</p>
     {% endif %}
@@ -162,13 +170,16 @@
 {% if editions %}
 <section class="landing-section" id="editions">
   <h2>{% blocktranslate with title=product.title %}Издания {{ title }}{% endblocktranslate %}</h2>
+  {% for group, items in edition_groups %}
+  {% if group %}<h3 class="edition-group-title">{{ group.loc_name }}</h3>{% if group.loc_description %}<p class="muted edition-group-desc">{{ group.loc_description }}</p>{% endif %}{% endif %}
   <div class="edition-cards">
-    {% for x in editions %}{% with e=x.edition q=x.quote %}
+    {% for x in items %}{% with e=x.edition q=x.quote %}
     <article class="card edition-card{% if e.is_default %} is-default{% endif %}">
       {% if e.is_default %}<span class="edition-badge">{% translate "Популярный выбор" %}</span>{% endif %}
       <h3>{{ e.loc_name }}</h3>
       {% if e.loc_description %}<p class="muted">{{ e.loc_description }}</p>{% endif %}
       <p class="edition-price">{% if q %}{% if q.discounted %}<s class="old-price">{{ q.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ q.price|floatformat:"-2" }}</strong> {{ product.currency }}{% else %}<strong>{% translate "Цена по запросу" %}</strong>{% endif %}</p>
+      {% with t=e.term %}{% if t %}<p class="edition-term small">{% if t.auto_renew %}🔁 {% endif %}{{ t.loc_name }}{% if t.auto_renew %} · {% translate "автопродление, отмена в любой момент" %}{% endif %}</p>{% endif %}{% endwith %}
       {% if e.feature_list %}<ul class="price-points">{% for f in e.feature_list %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
       <div class="edition-action">
         {% if x.owned %}<span class="btn btn-ghost disabled">{% icon "check" 18 %} {% translate "Уже у вас" %}</span>
@@ -178,7 +189,7 @@
       </div>
     </article>
     {% endwith %}{% endfor %}
-    {% if corporate_url %}
+    {% if forloop.last and corporate_url %}
     <article class="card edition-card corporate-card">
       <h3>🏢 {% translate "Для компаний" %}</h3>
       <p class="muted">{% translate "Несколько лицензий, договор, счёт на компанию и оплата банковским переводом. Напишите, сколько компьютеров и какое издание нужно, — производитель подготовит предложение." %}</p>
@@ -186,6 +197,7 @@
     </article>
     {% endif %}
   </div>
+  {% endfor %}
 </section>
 {% elif corporate_url %}
 <p class="corporate-line muted">🏢 {% translate "Нужно несколько лицензий для компании?" %} <a href="{{ corporate_url }}">{% translate "Корпоративный заказ" %} →</a></p>
@@ -200,6 +212,21 @@
   </table></div>
 </section>
 {% endif %}{% endwith %}
+
+{% if bundles %}
+<section class="landing-section" id="bundles">
+  <h2>{% translate "Выгоднее вместе" %}</h2>
+  <div class="bundle-strip">
+    {% for b in bundles %}
+    <a class="card bundle-mini" href="{{ b.get_absolute_url }}">
+      <strong>{{ b.loc_title }}</strong>
+      <span class="muted small">{% for bp in b.products.all %}{{ bp.title }}{% if not forloop.last %} + {% endif %}{% endfor %}</span>
+      <span><strong>{{ b.price|floatformat:"-2" }} {{ b.currency }}</strong>{% with total=b.separate_total %}{% if total > b.price %} <s class="muted">{{ total|floatformat:"-2" }}</s>{% endif %}{% endwith %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <div class="product-body">
   <div class="product-main">
@@ -317,7 +344,7 @@
     <label class="edition-option">
       <input type="radio" name="edition-choice" value="{{ x.edition.pk }}"{% if x.edition == selected_edition %} checked{% endif %}
              data-name="{{ x.edition.loc_name }}" data-price="{{ x.quote.price|floatformat:'-2' }}" data-list-price="{{ x.quote.list_price|floatformat:'-2' }}" data-discounted="{{ x.quote.discounted|yesno:'1,' }}">
-      <span><strong>{{ x.edition.loc_name }}</strong>{% if x.edition.loc_description %}<small class="muted">{{ x.edition.loc_description }}</small>{% endif %}</span>
+      <span><strong>{{ x.edition.loc_name }}</strong>{% if x.edition.loc_description %}<small class="muted">{{ x.edition.loc_description }}</small>{% endif %}{% with t=x.edition.term %}{% if t %}<small class="muted">{% if t.auto_renew %}🔁 {% endif %}{{ t.loc_name }}</small>{% endif %}{% endwith %}</span>
       <span class="edition-option-price" data-edition-price="{{ x.edition.pk }}">{{ x.quote.price|floatformat:"-2" }} {{ product.currency }}</span>
     </label>
     {% endfor %}
@@ -361,7 +388,7 @@
       </button>
       {% endif %}
     </div>
-    <p class="muted small">{% translate "Учётная запись создастся автоматически — ссылку, чтобы задать пароль, пришлём на этот e-mail." %}
+    <p class="muted small">{% translate "Регистрация не нужна: после оплаты на этот e-mail придут ссылка на скачивание и данные лицензии, а для счёта — сам счёт." %}
       <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Уже есть учётная запись? Войти" %}</a></p>
   </form>
   {% endif %}

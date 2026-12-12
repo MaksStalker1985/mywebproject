@@ -10,7 +10,7 @@ from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
 from django.utils import timezone, translation
 
-from catalog.models import Product, ProductImage
+from catalog.models import LicenseTerm, Product, ProductImage
 from payments.models import InvoiceSettings, Order, Sale
 
 from .models import ContactMessage, PressKitSettings
@@ -29,7 +29,8 @@ class PricingAndPressTests(TestCase):
         self.addCleanup(translation.activate, "ru")
         InvoiceSettings.objects.create(pk=1, enabled=True, payoneer_email="p@example.com")
         self.paid = Product.objects.create(kind="software", slug="df", title="DiskForge", price=Decimal("65"),
-                                           is_published=True, license_term="perpetual", version="2.2")
+                                           is_published=True, version="2.2",
+                                           license_term=LicenseTerm.objects.get(period=""))
         self.paid.file.save("df-press.zip", ContentFile(b"x"))
         self.free = Product.objects.create(kind="game", slug="sea", title="Sea Game", price=0, is_published=True)
         self.hidden = Product.objects.create(kind="game", slug="wip", title="Hidden Thing", price=Decimal("5"),

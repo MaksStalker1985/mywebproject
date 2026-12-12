@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import files, uploads, views
+from . import files, licensing, uploads, views
 
 app_name = "dashboard"
 
@@ -17,6 +17,12 @@ urlpatterns = [
     path("products/<int:pk>/guides/new/", views.ProductTopicCreateView.as_view(), name="product_topic_create"),
     path("guides/<int:pk>/", views.ProductTopicUpdateView.as_view(), name="product_topic_edit"),
     path("guides/<int:pk>/delete/", views.ProductTopicDeleteView.as_view(), name="product_topic_delete"),
+    path("licensing/", licensing.CatalogListView.as_view(), name="licensing_home"),
+    path("licensing/licenses/", licensing.CustomerLicensesView.as_view(), name="licenses"),
+    path("licensing/<slug:section>/", licensing.CatalogListView.as_view(), name="licensing"),
+    path("licensing/<slug:section>/new/", licensing.CatalogFormView.as_view(), name="licensing_create"),
+    path("licensing/<slug:section>/<int:pk>/", licensing.CatalogFormView.as_view(), name="licensing_edit"),
+    path("licensing/<slug:section>/<int:pk>/delete/", licensing.CatalogDeleteView.as_view(), name="licensing_delete"),
     path("catalog-texts/", views.CatalogTextsView.as_view(), name="catalog_texts"),
     path("products/<int:pk>/promo/", views.PromoShotsView.as_view(), name="promo_shots"),
     path("products/<int:pk>/testers/", views.ProductTestersView.as_view(), name="product_testers"),

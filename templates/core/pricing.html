@@ -71,6 +71,22 @@
 </div>
 {% endif %}
 
+{% if bundles %}
+<section class="landing-section">
+  <h2>{% translate "Наборы продуктов" %}</h2>
+  <div class="bundle-strip">
+    {% for b in bundles %}
+    <a class="card bundle-mini" href="{{ b.get_absolute_url }}">
+      <strong>{{ b.loc_title }}</strong>
+      <span class="muted small">{% for bp in b.products.all %}{{ bp.title }}{% if not forloop.last %} + {% endif %}{% endfor %}</span>
+      {% if b.license_term_obj %}<span class="small muted">{% if b.license_term_obj.auto_renew %}🔁 {% endif %}{{ b.license_term_obj.loc_name }}</span>{% endif %}
+      <span><strong>{{ b.price|floatformat:"-2" }} {{ b.currency }}</strong>{% with total=b.separate_total %}{% if total > b.price %} <s class="muted">{{ total|floatformat:"-2" }}</s>{% endif %}{% endwith %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if free %}
 <section class="landing-section">
   <h2>{% translate "Бесплатно" %}</h2>

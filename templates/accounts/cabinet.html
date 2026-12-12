@@ -15,6 +15,24 @@
   </div>
 </section>
 
+{% if expired %}
+<section>
+  <h2>⌛ {% translate "Срок лицензии закончился" %}</h2>
+  <div class="library">
+    {% for lic in expired %}{% with p=lic.product %}
+    <div class="library-item card">
+      <a class="cover cover-sm cover-{{ p.kind }}" href="{{ p.get_absolute_url }}">{% if p.cover %}<img src="{{ p.cover.url }}" alt="{{ p.title }}" loading="lazy">{% else %}<span class="cover-letter">{{ p.title|first }}</span>{% endif %}</a>
+      <div class="library-info">
+        <h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a>{% if lic.edition_name %} <span class="tag">{{ lic.edition_name }}</span>{% endif %}</h3>
+        <p class="muted small">{% blocktranslate with date=lic.expires_at|date:"DATE_FORMAT" %}Лицензия закончилась {{ date }} — скачивание недоступно.{% endblocktranslate %}</p>
+      </div>
+      <div class="library-actions">{% if p.is_published %}<a class="btn" href="{{ p.get_absolute_url }}?buy=1">{% translate "Продлить" %}</a>{% endif %}</div>
+    </div>
+    {% endwith %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if test_products %}
 <section>
   <h2>🧪 {% translate "На тестировании" %}</h2>

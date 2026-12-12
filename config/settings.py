@@ -184,9 +184,11 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "0") == "1"
 EMAIL_USE_TLS = not EMAIL_USE_SSL and os.environ.get("EMAIL_USE_TLS", "1") == "1"
 EMAIL_TIMEOUT = 20
-# Отправитель по умолчанию — адрес поддержки на домене сайта (несуществующий домен SMTP отклоняет)
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or "TechVault <%s>" % os.environ.get(
-    "CONTACT_EMAIL", "support@techvault.tech")
+# Адрес сайта для ссылок в письмах, которые уходят без запроса посетителя (письмо о покупке из webhook)
+SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000" if DEBUG else f"https://{SITE_DOMAINS[0]}").rstrip("/")
+# Адрес сайта — отправитель всех писем (алиас на домене сайта; несуществующий домен SMTP отклоняет)
+SITE_EMAIL = os.environ.get("SITE_EMAIL", "site@techvault.tech")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or "TechVault <%s>" % SITE_EMAIL
 SERVER_EMAIL = os.environ.get("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
 # Адрес для ответов на письма сайта (алиас поддержки). EMAIL_HOST_USER — настоящий ящик для входа
 # в SMTP; алиас (support@) в нём указывать нельзя.
@@ -195,7 +197,10 @@ EMAIL_BACKEND = "core.mail.ReplyToBackend" if EMAIL_REPLY_TO else EMAIL_DELIVERY
 
 # Ссылка для сброса пароля действует 2 часа
 PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
+# Адрес поддержки, который видят посетители
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "support@techvault.tech")
+# Куда сайт отправляет уведомления: обращения из формы связи, отзывы, запросы счетов
+NOTIFY_EMAIL = os.environ.get("NOTIFY_EMAIL", "info@techvault.tech")
 
 # --- Платежи ---
 # "demo" — имитация оплаты (только при DEBUG), "stripe" — Stripe Checkout, "paddle" — Paddle Billing.

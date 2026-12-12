@@ -178,6 +178,18 @@
   })();
 </script>
 <script>
+  // Кнопки «Копировать» (data-copy="текст"), например ключ лицензии в кабинете
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-copy]");
+    if (!btn || !navigator.clipboard) return;
+    navigator.clipboard.writeText(btn.getAttribute("data-copy")).then(function () {
+      var old = btn.textContent;
+      btn.textContent = "{% translate 'Скопировано' %} ✓";
+      setTimeout(function () { btn.textContent = old; }, 1500);
+    });
+  });
+</script>
+<script>
   // Таймеры распродаж: «2 д 05:12:33»; по окончании — перезагрузка страницы с обычной ценой
   (function () {
     var els = document.querySelectorAll(".countdown[data-ends]");

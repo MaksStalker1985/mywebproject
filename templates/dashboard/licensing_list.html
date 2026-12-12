@@ -1,0 +1,22 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{{ s.title }}{% endblock %}
+
+{% block dash %}
+<div class="section-head">
+  <h1>🔑 {% translate "Лицензии и подписки" %}</h1>
+  <a class="btn" href="{% url 'dashboard:licensing_create' section %}">+ {% translate "Добавить" %}</a>
+</div>
+{% include "dashboard/_licensing_tabs.html" %}
+<p class="muted small">{{ s.help }}</p>
+<div class="table dash-table cols-auto" style="--n: {{ columns|length }}">
+  <div class="row head"><span>{% translate "Название" %}</span>{% for c in columns %}<span>{{ c }}</span>{% endfor %}<span></span></div>
+  {% for obj, values in rows %}
+  <div class="row">
+    <span><a class="row-title" href="{% url 'dashboard:licensing_edit' section obj.pk %}">{{ obj }}</a>{% if obj.is_active is False %} <span class="muted small">({% translate "не используется" %})</span>{% endif %}</span>
+    {% for v in values %}<span>{{ v }}</span>{% endfor %}
+    <span class="row-actions">{% if obj.get_absolute_url %}<a href="{{ obj.get_absolute_url }}" title="{% translate 'Открыть на сайте' %}">↗</a> {% endif %}<a href="{% url 'dashboard:licensing_edit' section obj.pk %}">{% translate "Изменить" %}</a></span>
+  </div>
+  {% empty %}<p class="muted">{% translate "Пока пусто." %}</p>{% endfor %}
+</div>
+{% endblock %}

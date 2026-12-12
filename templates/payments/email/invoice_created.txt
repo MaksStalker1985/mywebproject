@@ -2,7 +2,7 @@
 
 Вы запросили счёт {{ number }} на сайте TechVault.{% endblocktranslate %}
 
-{% translate "Продукт" %}: {{ order.item_title }} {{ order.product.version }}
+{% translate "Продукт" %}: {{ order.item_title }} {{ order.item_version }}
 {% translate "Сумма" %}: {{ order.amount|floatformat:"-2" }} {{ order.currency }}
 {% translate "Оплатить до" %}: {{ invoice.due_date|date:"DATE_FORMAT" }}
 

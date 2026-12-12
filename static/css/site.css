@@ -1506,3 +1506,23 @@ body.has-buy-bar .festive-toggle { bottom: 84px; }
 .edition-prices-amount { white-space: nowrap; }
 .edition-prices-amount strong { font-size: 1.15rem; }
 .edition-option input[type="radio"] { width: auto; flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
+
+/* ---- Группы подписок, сроки, наборы продуктов ---- */
+.edition-group-title { margin: 22px 0 4px; font-size: 1.15rem; }
+.edition-group-desc { margin: 0 0 12px; }
+.edition-term { margin: 0; color: var(--muted); }
+.license-status { margin: 10px 0; }
+.bundle-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.bundle-mini { display: grid; gap: 6px; color: var(--text); }
+.bundle-mini:hover { text-decoration: none; border-color: rgba(var(--accent-rgb), .6); }
+.bundle-hero h1 { margin: 6px 0; }
+.license-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dash-table.cols-auto .row { grid-template-columns: minmax(0, 2fr) repeat(var(--n, 1), minmax(0, 1fr)) 120px; }
+@media (max-width: 1180px) { .dash-table.cols-auto .row { grid-template-columns: 1fr auto; } }
+
+/* ---- Ключи лицензий в кабинете ---- */
+.license-key { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 0; }
+.license-key .key-value { font-family: ui-monospace, Consolas, monospace; letter-spacing: .5px; padding: 2px 8px;
+  border-radius: 6px; background: var(--surface-2); user-select: all; }
+.key-devices { flex-basis: 100%; margin: 2px 0 0; padding-left: 18px; }
+.key-devices li { margin: 2px 0; }

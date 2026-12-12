@@ -80,9 +80,21 @@ class Order(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name=_("покупатель"), on_delete=models.PROTECT, related_name="orders"
     )
+    # Заказ — либо один продукт, либо набор продуктов (bundle)
     product = models.ForeignKey(
-        "catalog.Product", verbose_name=_("продукт"), on_delete=models.PROTECT, related_name="orders"
+        "catalog.Product", verbose_name=_("продукт"), on_delete=models.PROTECT, related_name="orders",
+        null=True, blank=True,
     )
+    bundle = models.ForeignKey("catalog.ProductBundle", verbose_name=_("набор продуктов"), on_delete=models.PROTECT,
+                               null=True, blank=True, related_name="orders")
+    # Срок лицензии на момент покупки; подписка с автопродлением — recurring и ID подписки у платёжной системы
+    term = models.ForeignKey("catalog.LicenseTerm", verbose_name=_("срок лицензии"), on_delete=models.SET_NULL,
+                             null=True, blank=True, related_name="orders")
+    recurring = models.BooleanField(_("подписка с автопродлением"), default=False)
+    subscription_id = models.CharField(_("ID подписки"), max_length=255, blank=True, db_index=True)
+    # Автоматическое продление: заказ-продление ссылается на продлеваемую лицензию
+    renews = models.ForeignKey("License", verbose_name=_("продление лицензии"), on_delete=models.SET_NULL,
+                               null=True, blank=True, related_name="renewal_orders")
     # Издание (Personal, Technician…); название сохраняется на случай, если издание потом удалят
     edition = models.ForeignKey("catalog.ProductEdition", verbose_name=_("издание"), on_delete=models.SET_NULL,
                                 null=True, blank=True, related_name="orders")
@@ -106,6 +118,9 @@ class Order(models.Model):
     paid_at = models.DateTimeField(_("оплачен"), null=True, blank=True)
     refund_id = models.CharField(_("ID возврата"), max_length=255, blank=True)
     refunded_at = models.DateTimeField(_("возврат оформлен"), null=True, blank=True)
+    # Язык сайта при заказе — на нём придёт письмо о покупке
+    language = models.CharField(_("язык"), max_length=8, blank=True)
+    receipt_sent_at = models.DateTimeField(_("письмо о покупке отправлено"), null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -115,10 +130,32 @@ class Order(models.Model):
     def __str__(self):
         return f"#{self.pk} {self.item_title} — {self.user} ({self.get_status_display()})"
 
+    def save(self, *args, **kwargs):
+        if not self.language:
+            from django.utils.translation import get_language
+
+            self.language = (get_language() or settings.LANGUAGE_CODE)[:8]
+        super().save(*args, **kwargs)
+
+    @property
+    def item(self):
+        """Что куплено: продукт или набор."""
+        return self.bundle if self.bundle_id else self.product
+
     @property
     def item_title(self):
-        """«DiskForge Technician» — продукт и издание для заказа, счёта и писем."""
+        """«DiskForge Technician» — продукт и издание (или набор) для заказа, счёта и писем."""
+        if self.bundle_id:
+            return self.bundle.title
         return f"{self.product.title} {self.edition_name}".strip()
+
+    @property
+    def item_version(self):
+        return "" if self.bundle_id else self.product.version
+
+    @property
+    def item_url(self):
+        return self.item.get_absolute_url()
 
     def get_absolute_url(self):
         return reverse("payments:result", args=[self.pk])
@@ -153,17 +190,166 @@ class Order(models.Model):
             fields["refund_id"] = refund_id
         changed = Order.objects.filter(pk=self.pk).exclude(status=self.Status.REFUNDED).update(**fields)
         self.refresh_from_db()
+        if changed:
+            # Доступ по этому заказу закрывается (для продления — сам продлённый срок)
+            from .licensing import revoke
+
+            revoke(self)
         return bool(changed)
 
     def restore_paid(self):
         """Возврат отклонён или чарджбэк отменён — доступ возвращается."""
         changed = Order.objects.filter(pk=self.pk, status=self.Status.REFUNDED).update(status=self.Status.PAID)
         self.refresh_from_db()
+        if changed:
+            from .licensing import restore
+
+            restore(self)
         return bool(changed)
 
     def mark(self, status):
         Order.objects.filter(pk=self.pk, status=self.Status.PENDING).update(status=status)
         self.refresh_from_db()
+
+
+@receiver(models.signals.post_save, sender=Order)
+def _grant_licenses(sender, instance, created, raw=False, **kwargs):
+    """Оплаченный заказ (оплата, отметка в Панели, продление подписки) выдаёт лицензии. Повторное
+    сохранение ничего не меняет; продление срока — только при создании заказа-продления."""
+    if raw or instance.status != Order.Status.PAID:
+        return
+    from . import licensing
+
+    if instance.renews_id:
+        if created:
+            licensing.extend(instance.renews, instance)
+        return
+    licensing.grant(instance)
+    if not instance.receipt_sent_at:
+        # Письмо о покупке со ссылкой на скачивание — один раз, после фиксации транзакции
+        from django.db import transaction
+
+        from . import receipts
+
+        transaction.on_commit(lambda: receipts.send_purchase_email(instance.pk))
+
+
+class LicenseQuerySet(models.QuerySet):
+    def active(self):
+        now = timezone.now()
+        return self.filter(revoked=False).filter(models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now))
+
+
+KEY_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # без похожих 0/O, 1/I
+
+
+def new_license_key():
+    """Случайный ключ 5×5 символов (≈125 бит), например 7KQ2M-XW9PD-…"""
+    import secrets
+
+    raw = "".join(secrets.choice(KEY_ALPHABET) for _i in range(25))
+    return "-".join(raw[i:i + 5] for i in range(0, 25, 5))
+
+
+def normalize_license_key(value):
+    raw = "".join(ch for ch in (value or "").upper() if ch.isalnum())
+    raw = raw.replace("O", "0").replace("I", "1")  # 0 и 1 в ключах не встречаются — это опечатки
+    return "-".join(raw[i:i + 5] for i in range(0, len(raw), 5)) if len(raw) == 25 else ""
+
+
+class License(models.Model):
+    """Право пользоваться продуктом: выдаётся при оплате заказа (набор — по лицензии на каждый продукт).
+    Бессрочная — без даты окончания; срочная закрывает скачивание после expires_at;
+    подписка с автопродлением продлевается при каждом списании."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("пользователь"), on_delete=models.CASCADE,
+                             related_name="licenses")
+    product = models.ForeignKey("catalog.Product", verbose_name=_("продукт"), on_delete=models.CASCADE,
+                                related_name="licenses")
+    order = models.ForeignKey(Order, verbose_name=_("заказ"), on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="licenses")
+    edition = models.ForeignKey("catalog.ProductEdition", verbose_name=_("издание"), on_delete=models.SET_NULL,
+                                null=True, blank=True, related_name="licenses")
+    edition_name = models.CharField(_("издание"), max_length=60, blank=True)
+    bundle = models.ForeignKey("catalog.ProductBundle", verbose_name=_("набор продуктов"), on_delete=models.SET_NULL,
+                               null=True, blank=True, related_name="licenses")
+    term_name = models.CharField(_("срок лицензии"), max_length=80, blank=True)
+    starts_at = models.DateTimeField(_("начало"), default=timezone.now)
+    expires_at = models.DateTimeField(_("действует до"), null=True, blank=True)
+    auto_renew = models.BooleanField(_("автопродление"), default=False)
+    provider = models.CharField(_("платёжная система"), max_length=20, blank=True)
+    subscription_id = models.CharField(_("ID подписки"), max_length=255, blank=True, db_index=True)
+    revoked = models.BooleanField(_("отозвана"), default=False)
+    note = models.CharField(_("заметка"), max_length=200, blank=True)
+    created_at = models.DateTimeField(_("создана"), auto_now_add=True)
+    # Ключ для активации в программе (payments.keys); лимит устройств фиксируется при выдаче
+    key = models.CharField(_("ключ"), max_length=29, unique=True, default=new_license_key, editable=False)
+    max_devices = models.PositiveSmallIntegerField(_("устройств"), null=True, blank=True,
+                                                   help_text=_("Пусто — без ограничения."))
+
+    objects = LicenseQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("лицензия")
+        verbose_name_plural = _("лицензии")
+        constraints = [models.UniqueConstraint(fields=["order", "product"], name="one_license_per_order_product")]
+
+    def __str__(self):
+        return f"{self.product} {self.edition_name} — {self.user}".replace("  ", " ")
+
+    @property
+    def is_active(self):
+        return not self.revoked and (self.expires_at is None or self.expires_at > timezone.now())
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.max_devices is None:
+            self.max_devices = self.devices_limit_for(self.product, self.edition)
+        super().save(*args, **kwargs)
+
+    @staticmethod
+    def devices_limit_for(product, edition=None):
+        kind = getattr(edition, "subscription_type", None)
+        if kind is not None and kind.devices:
+            return kind.devices
+        return product.license_devices or None
+
+    @property
+    def visible_expires_at(self):
+        """Дата окончания без льготных дней подписки — её и показываем покупателю."""
+        if self.expires_at and self.auto_renew:
+            from .licensing import GRACE
+
+            return self.expires_at - GRACE
+        return self.expires_at
+
+    @property
+    def renewable(self):
+        """Срочную лицензию без автопродления можно продлить заранее — за 30 дней до окончания."""
+        from .licensing import RENEW_WINDOW
+
+        return (self.expires_at is not None and not self.auto_renew and not self.revoked
+                and self.expires_at - timezone.now() < RENEW_WINDOW)
+
+
+class LicenseActivation(models.Model):
+    """Устройство, на котором активирован ключ лицензии."""
+
+    license = models.ForeignKey(License, verbose_name=_("лицензия"), on_delete=models.CASCADE,
+                                related_name="activations")
+    device_id = models.CharField(_("ID устройства"), max_length=128)
+    device_name = models.CharField(_("устройство"), max_length=100, blank=True)
+    created_at = models.DateTimeField(_("активировано"), auto_now_add=True)
+    last_seen_at = models.DateTimeField(_("последняя проверка"), default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = _("активация")
+        verbose_name_plural = _("активации")
+        constraints = [models.UniqueConstraint(fields=["license", "device_id"], name="one_activation_per_device")]
+
+    def __str__(self):
+        return self.device_name or self.device_id[:12]
 
 
 class InvoiceSettings(models.Model):

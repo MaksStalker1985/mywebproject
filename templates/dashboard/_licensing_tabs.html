@@ -1,0 +1,5 @@
+{% load i18n %}
+<nav class="tabs" aria-label="{% translate 'Лицензии и подписки' %}">
+  {% for key, icon, title in tabs %}<a href="{% url 'dashboard:licensing' key %}"{% if key == section %} class="active"{% endif %}>{{ icon }} {{ title }}</a>{% endfor %}
+  <a href="{% url 'dashboard:licenses' %}"{% if section == "licenses" %} class="active"{% endif %}>👤 {% translate "Лицензии покупателей" %}</a>
+</nav>

@@ -579,8 +579,8 @@ class ProductEditionForm(forms.ModelForm):
         from catalog.models import ProductEdition
 
         model = ProductEdition
-        fields = ["name", "name_en", "name_uk", "price", "description", "description_en", "description_uk",
-                  "features", "features_en", "features_uk", "is_default", "is_active", "order"]
+        fields = ["subscription_type", "price", "name", "name_en", "name_uk", "description", "description_en",
+                  "description_uk", "features", "features_en", "features_uk", "is_default", "is_active", "order"]
         widgets = {f"features{sfx}": forms.Textarea(attrs={"rows": 5}) for sfx in ("", "_en", "_uk")}
 
     def __init__(self, *args, product=None, **kwargs):
@@ -589,13 +589,21 @@ class ProductEditionForm(forms.ModelForm):
         self.fields["price"].help_text = _("В %(currency)s. Пусто — «цена по запросу»: вместо оплаты — корпоративный "
                                            "заказ.") % {"currency": self.product.currency}
 
-    def clean_name(self):
+    def clean(self):
         from catalog.models import ProductEdition
 
-        name = self.cleaned_data["name"].strip()
-        if ProductEdition.objects.filter(product=self.product, name__iexact=name).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError(_("У этого продукта уже есть издание с таким названием."))
-        return name
+        data = super().clean()
+        name, kind = (data.get("name") or "").strip(), data.get("subscription_type")
+        if not name and not kind:
+            self.add_error("name", _("Укажите название или выберите тип подписки."))
+            return data
+        others = ProductEdition.objects.filter(product=self.product).exclude(pk=self.instance.pk)
+        if kind and others.filter(subscription_type=kind).exists():
+            self.add_error("subscription_type", _("У этого продукта уже есть издание этого типа."))
+        if name and others.filter(name__iexact=name).exists():
+            self.add_error("name", _("У этого продукта уже есть издание с таким названием."))
+        data["name"] = name
+        return data
 
     def clean_price(self):
         price = self.cleaned_data["price"]

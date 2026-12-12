@@ -56,7 +56,7 @@ def review_submit(request, slug):
         try:
             url = request.build_absolute_uri(reverse("dashboard:reviews"))
             send_mail(f"[TechVault] {product.title}: {review.rating}/5 — {request.user.username}",
-                      f"{review.text}\n\n{url}", settings.DEFAULT_FROM_EMAIL, [settings.CONTACT_EMAIL])
+                      f"{review.text}\n\n{url}", settings.DEFAULT_FROM_EMAIL, [settings.NOTIFY_EMAIL])
         except Exception:
             log.exception("Не удалось отправить уведомление о новом отзыве")
     else:

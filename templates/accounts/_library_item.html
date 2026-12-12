@@ -9,9 +9,40 @@
     </h3>
     <p class="muted small">{{ p.get_kind_display }} · {{ p.get_platform_display }} · v{{ p.version }}{% if p.file_size %} · {{ p.file_size|filesizeformat }}{% endif %}</p>
     <p class="muted small">{% if tester %}{% if p.release_stage == "alpha" %}{% translate "Альфа-тестирование" %}{% else %}{% translate "Бета-тестирование" %}{% endif %}{% elif p.purchased_at %}{% translate "Куплено" %} {{ p.purchased_at|date:"DATE_FORMAT" }}{% else %}{% blocktranslate with role=user_role_label %}Доступно по роли «{{ role }}»{% endblocktranslate %}{% endif %}</p>
+    {% with lic=p.license %}{% if lic %}
+    <p class="small license-line">
+      {% if lic.edition_name %}<span class="tag">{{ lic.edition_name }}</span>{% endif %}
+      {% if lic.bundle %}<span class="tag">{{ lic.bundle.loc_title }}</span>{% endif %}
+      {% if not lic.visible_expires_at %}{% translate "Бессрочная лицензия" %}
+      {% elif lic.auto_renew %}🔁 {% blocktranslate with date=lic.visible_expires_at|date:"DATE_FORMAT" %}Подписка продлится {{ date }}{% endblocktranslate %}
+      {% else %}{% blocktranslate with date=lic.visible_expires_at|date:"DATE_FORMAT" %}Действует до {{ date }}{% endblocktranslate %}{% endif %}
+    </p>
+    {% endif %}{% endwith %}
+    {% for k in p.keys %}
+    <div class="license-key small">
+      <span class="muted">🔑 {% translate "Ключ" %}{% if p.keys|length > 1 and k.edition_name %} ({{ k.edition_name }}){% endif %}:</span>
+      <code class="key-value">{{ k.key }}</code>
+      <button type="button" class="link-btn neutral" data-copy="{{ k.key }}">{% translate "Копировать" %}</button>
+      {% with used=k.activations.all|length %}<span class="muted">· {% if k.max_devices %}{% blocktranslate with max=k.max_devices %}устройств: {{ used }} из {{ max }}{% endblocktranslate %}{% else %}{% blocktranslate %}устройств: {{ used }}{% endblocktranslate %}{% endif %}</span>{% endwith %}
+      {% if k.activations.all %}
+      <ul class="key-devices">
+        {% for a in k.activations.all %}<li>{{ a }} <span class="muted">· {{ a.last_seen_at|date:"SHORT_DATE_FORMAT" }}</span>
+          <form method="post" action="{% url 'payments:remove_device' a.pk %}" class="inline"
+                onsubmit="return confirm('{% translate "Отключить устройство? Программа на нём перестанет работать, пока ключ не введут снова." %}')">{% csrf_token %}
+            <button class="link-btn">{% translate "Отключить" %}</button></form></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endfor %}
   </div>
   <div class="library-actions">
     {% if p.has_downloads %}<a class="btn" href="{% url 'catalog:download' p.slug %}">⬇ {% translate "Скачать" %}</a>
     {% else %}<span class="btn disabled">{% translate "Файл ещё не загружен" %}</span>{% endif %}
+    {% with lic=p.license %}{% if lic.auto_renew %}
+    <form method="post" action="{% url 'payments:cancel_subscription' lic.pk %}" class="inline"
+          onsubmit="return confirm('{% translate "Отменить автопродление? Лицензия будет действовать до конца оплаченного срока." %}')">
+      {% csrf_token %}<button class="link-btn">{% translate "Отменить автопродление" %}</button>
+    </form>
+    {% elif lic.renewable %}<a class="btn btn-ghost" href="{{ p.get_absolute_url }}?buy=1">{% translate "Продлить" %}</a>{% endif %}{% endwith %}
   </div>
 </div>

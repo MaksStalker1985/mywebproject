@@ -102,11 +102,11 @@ def contact(request):
                 subject=f"[TechVault] {msg.get_topic_display()} — {msg.name}",
                 body=f"{msg.message}\n\n{msg.name} <{msg.email}>\n{msg.product or ''}",
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                to=[settings.CONTACT_EMAIL],
+                to=[settings.NOTIFY_EMAIL],
                 reply_to=[msg.email],
             ).send()
         except Exception:
-            log.exception("Не удалось отправить письмо из формы связи на %s", settings.CONTACT_EMAIL)
+            log.exception("Не удалось отправить письмо из формы связи на %s", settings.NOTIFY_EMAIL)
         messages.success(request, _("Спасибо! Ваше сообщение отправлено, мы ответим в ближайшее время."))
         return redirect("core:contact")
     return render(request, "core/contact.html", {"form": form, "contact_email": settings.CONTACT_EMAIL})
@@ -146,8 +146,11 @@ def pricing(request):
             p.corporate_url = corporate_url(p)
         paid.append(p)
     methods = {key: any(p.pay[key] for p in paid) for key in ("card", "invoice", "contact")}
+    from catalog.models import ProductBundle
+
     return render(request, "core/pricing.html", {
         "paid": paid,
+        "bundles": ProductBundle.objects.filter(is_published=True).prefetch_related("products"),
         "free": free,
         "methods": methods,
         # Для блока «Безопасная оплата» (общий шаблон catalog/_pay_chips.html)

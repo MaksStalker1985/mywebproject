@@ -5407,3 +5407,509 @@ msgstr ""
 "the cheapest edition (“from …”). An edition without a price is “on request”:"
 " the buyer sends a corporate order instead of paying. Someone who bought one"
 " edition can buy another."
+
+msgid "набор продуктов"
+msgstr "product bundle"
+
+msgid "подписка с автопродлением"
+msgstr "auto-renewing subscription"
+
+msgid "ID подписки"
+msgstr "subscription ID"
+
+msgid "продление лицензии"
+msgstr "license renewal"
+
+msgid "письмо о покупке отправлено"
+msgstr "purchase email sent"
+
+msgid "пользователь"
+msgstr "user"
+
+msgid "автопродление"
+msgstr "auto-renewal"
+
+msgid "отозвана"
+msgstr "revoked"
+
+msgid "лицензия"
+msgstr "license"
+
+msgid "лицензии"
+msgstr "licenses"
+
+msgid "Все продукты этого набора у вас уже есть."
+msgstr "You already own every product in this bundle."
+
+msgid "Не удалось отменить подписку. Напишите нам — мы отменим её вручную."
+msgstr ""
+"Couldn't cancel the subscription. Write to us and we'll cancel it manually."
+
+#, python-format
+msgid "Автопродление отменено. Лицензия действует до %(date)s."
+msgstr "Auto-renewal cancelled. The license is valid until %(date)s."
+
+msgid "Продлите заранее — новый срок начнётся после окончания текущего."
+msgstr "Renew early — the new term starts when the current one ends."
+
+msgid "автопродление, отмена в любой момент"
+msgstr "auto-renews, cancel any time"
+
+msgid "Выгоднее вместе"
+msgstr "Better together"
+
+msgid ""
+"Регистрация не нужна: после оплаты на этот e-mail придут ссылка на "
+"скачивание и данные лицензии, а для счёта — сам счёт."
+msgstr ""
+"No sign-up needed: after payment we'll email the download link and license "
+"details to this address (or the invoice, if you pay by invoice)."
+
+#, python-format
+msgid "Подписка активна, следующее продление — %(date)s."
+msgstr "Subscription active, next renewal on %(date)s."
+
+#, python-format
+msgid "Ваша лицензия действует до %(date)s."
+msgstr "Your license is valid until %(date)s."
+
+#, python-format
+msgid ""
+"Срок вашей лицензии закончился %(date)s. Продлите её, чтобы снова скачивать "
+"и получать обновления."
+msgstr ""
+"Your license expired on %(date)s. Renew it to download and get updates "
+"again."
+
+msgid ""
+"Пусто — бессрочно, без пункта в «Что входит». Сроки — Панель → Лицензии и "
+"подписки."
+msgstr ""
+"Empty means perpetual, with no line in “What's included”. Terms: Panel → "
+"Licenses & subscriptions."
+
+msgid "Подписку можно отменить в любой момент"
+msgstr "Cancel the subscription any time"
+
+msgid "тип подписки"
+msgstr "subscription type"
+
+msgid ""
+"Название, группа, срок и условия берутся из типа (Панель → Лицензии и "
+"подписки). Поля ниже — только если у этого продукта они должны отличаться."
+msgstr ""
+"Name, group, term and conditions come from the type (Panel → Licenses & "
+"subscriptions). Fill the fields below only if they should differ for this "
+"product."
+
+msgid "Например, Personal или Technician. Пусто — из типа подписки."
+msgstr ""
+"For example, Personal or Technician. Empty means taken from the subscription"
+" type."
+
+msgid "бессрочно"
+msgstr "perpetual"
+
+msgid "дней"
+msgstr "days"
+
+msgid "месяцев"
+msgstr "months"
+
+msgid "лет"
+msgstr "years"
+
+msgid "Например, «На 1 год»."
+msgstr "For example, “1 year”."
+
+msgid "срок"
+msgstr "term"
+
+msgid "сколько"
+msgstr "how many"
+
+msgid "Например, 1 год или 3 месяца."
+msgstr "For example, 1 year or 3 months."
+
+msgid ""
+"Оплата картой списывается автоматически каждый срок, пока покупатель не "
+"отменит подписку. Без галочки — разовая оплата: по окончании срока лицензию "
+"продлевают новой покупкой."
+msgstr ""
+"Card payments are charged automatically every term until the customer "
+"cancels. Unchecked means a one-time payment: when the term ends, the license"
+" is renewed with a new purchase."
+
+msgid "используется"
+msgstr "in use"
+
+msgid "сроки лицензий"
+msgstr "license terms"
+
+msgid "условия обновлений"
+msgstr "update terms"
+
+msgid "группа подписок"
+msgstr "subscription group"
+
+msgid "группы подписок"
+msgstr "subscription groups"
+
+msgid "группа"
+msgstr "group"
+
+msgid "Пусто — как в настройках продукта."
+msgstr "Empty means as in the product settings."
+
+msgid "типы подписок"
+msgstr "subscription types"
+
+msgid ""
+"Даёт название условий, срок и обновления. Купившему набор засчитывается "
+"издание этого типа в каждом продукте."
+msgstr ""
+"Sets the conditions name, term and updates. A bundle buyer gets the edition "
+"of this type in every product."
+
+msgid "Пусто — срок из типа подписки."
+msgstr "Empty means the term from the subscription type."
+
+msgid "наборы продуктов"
+msgstr "product bundles"
+
+msgid "Укажите название или выберите тип подписки."
+msgstr "Enter a name or choose a subscription type."
+
+msgid "У этого продукта уже есть издание этого типа."
+msgstr "This product already has an edition of this type."
+
+msgid "Бессрочная лицензия"
+msgstr "Perpetual license"
+
+msgid ""
+"Отменить автопродление? Лицензия будет действовать до конца оплаченного "
+"срока."
+msgstr ""
+"Cancel auto-renewal? The license stays valid until the end of the paid term."
+
+msgid "Отменить автопродление"
+msgstr "Cancel auto-renewal"
+
+msgid "Продлить"
+msgstr "Renew"
+
+#, python-format
+msgid "Подписка продлится %(date)s"
+msgstr "Renews on %(date)s"
+
+#, python-format
+msgid "Действует до %(date)s"
+msgstr "Valid until %(date)s"
+
+msgid "Лицензии и подписки"
+msgstr "Licenses & subscriptions"
+
+#, python-format
+msgid ""
+"Этот e-mail уже зарегистрирован: покупка добавится в его учётную запись, а "
+"письмо со ссылкой на скачивание придёт на %(email)s."
+msgstr ""
+"This email is already registered: the purchase will be added to that "
+"account, and the download link will be sent to %(email)s."
+
+msgid ""
+"Письмо со ссылками на скачивание и данными лицензии отправлено на e-mail, "
+"указанный при покупке. Если его нет — проверьте папку «Спам»."
+msgstr ""
+"An email with the download links and license details has been sent to the "
+"address you entered. If it isn't there, check your spam folder."
+
+msgid "Лицензия"
+msgstr "License"
+
+msgid "Открыть библиотеку"
+msgstr "Open library"
+
+msgid "Наборы продуктов"
+msgstr "Product bundles"
+
+msgid "Срок лицензии закончился"
+msgstr "License expired"
+
+#, python-format
+msgid "Лицензия закончилась %(date)s — скачивание недоступно."
+msgstr "The license expired on %(date)s — downloads are unavailable."
+
+msgid "Типы подписок, группы и сроки лицензий — общие для всех продуктов"
+msgstr ""
+"Subscription types, groups and license terms are shared by all products"
+
+msgid "Автопродление возможно только у срочной лицензии — укажите срок."
+msgstr "Auto-renewal requires a fixed term — set one."
+
+msgid "В наборе должно быть хотя бы два продукта."
+msgstr "A bundle needs at least two products."
+
+#, python-format
+msgid "Новый объект: %(what)s"
+msgstr "New: %(what)s"
+
+#, python-format
+msgid "Сохранено: «%(obj)s»."
+msgstr "Saved: “%(obj)s”."
+
+#, python-format
+msgid ""
+"«%(obj)s» используется (в изданиях продуктов или заказах) — сначала уберите "
+"его там или снимите галочку «используется»."
+msgstr ""
+"“%(obj)s” is in use (in product editions or orders) — remove it there first,"
+" or untick “in use”."
+
+#, python-format
+msgid "Удалено: «%(obj)s»."
+msgstr "Deleted: “%(obj)s”."
+
+msgid "Лицензия обновлена."
+msgstr "License updated."
+
+msgid "Типы подписок"
+msgstr "Subscription types"
+
+msgid ""
+"Personal, Technician, Business… Название и условия меняются здесь — для всех"
+" продуктов сразу. У продукта издание этого типа задаёт свою цену (Продукт → "
+"💶 Издания и цены)."
+msgstr ""
+"Personal, Technician, Business… Names and conditions are edited here, for "
+"all products at once. Each product's edition of a type sets its own price "
+"(Product → 💶 Editions and prices)."
+
+msgid "Срок"
+msgstr "Term"
+
+msgid "Изданий"
+msgstr "Editions"
+
+msgid "Группы подписок"
+msgstr "Subscription groups"
+
+msgid ""
+"Например, «Для дома» и «Для бизнеса»: на странице продукта издания "
+"показываются под заголовками групп."
+msgstr ""
+"For example, “For home” and “For business”: on the product page, editions "
+"are shown under group headings."
+
+msgid "Типов"
+msgstr "Types"
+
+msgid "Сроки лицензий"
+msgstr "License terms"
+
+msgid ""
+"Бессрочная, на год, подписка на месяц… По окончании срока скачивание "
+"закрывается. С автопродлением оплата картой (Paddle) списывается каждый "
+"период, пока покупатель не отменит подписку в кабинете; при оплате по счёту "
+"— один период."
+msgstr ""
+"Perpetual, 1 year, monthly subscription… Downloads close when the term ends."
+" With auto-renewal, card payments (Paddle) are charged every period until "
+"the customer cancels in their account; invoice payments cover one period."
+
+msgid "Автопродление"
+msgstr "Auto-renewal"
+
+msgid "Условия обновлений"
+msgstr "Update terms"
+
+msgid ""
+"Строка в блоке «Что входит в лицензию», например «Все будущие обновления "
+"бесплатно»."
+msgstr ""
+"A line in “What's included in the license”, e.g. “All future updates free”."
+
+msgid ""
+"Группа продуктов за одну цену: покупатель получает лицензии на все продукты "
+"набора. Страница набора — /catalog/bundles/<адрес>/, он показывается на "
+"странице цен и у каждого продукта набора."
+msgstr ""
+"A group of products for one price: the buyer gets licenses for every product"
+" in the bundle. The bundle page is /catalog/bundles/<address>/; it's shown "
+"on the Pricing page and on each product in the bundle."
+
+#, python-format
+msgid "Ваша покупка: %(item)s — TechVault"
+msgstr "Your purchase: %(item)s — TechVault"
+
+msgid "Лицензии покупателей"
+msgstr "Customer licenses"
+
+msgid "Пока пусто."
+msgstr "Nothing here yet."
+
+msgid "Действующие"
+msgstr "Active"
+
+msgid "С автопродлением"
+msgstr "Auto-renewing"
+
+msgid "Истёкшие"
+msgstr "Expired"
+
+msgid "Отозванные"
+msgstr "Revoked"
+
+msgid "истекла"
+msgstr "expired"
+
+msgid "Восстановить"
+msgstr "Restore"
+
+msgid "Отозвать лицензию? Покупатель потеряет доступ к скачиванию."
+msgstr "Revoke the license? The customer will lose download access."
+
+msgid "Отозвать"
+msgstr "Revoke"
+
+msgid "Лицензий не найдено."
+msgstr "No licenses found."
+
+msgid "Пользователь, e-mail, продукт, ID подписки"
+msgstr "User, email, product, subscription ID"
+
+msgid "Черновик: набор видят только администраторы."
+msgstr "Draft: only administrators can see this bundle."
+
+msgid "Набор продуктов"
+msgstr "Product bundle"
+
+msgid "Всё уже у вас — открыть библиотеку"
+msgstr "You own all of it — open library"
+
+msgid "Купить набор"
+msgstr "Buy bundle"
+
+msgid "Что входит в набор"
+msgstr "What's in the bundle"
+
+#, python-format
+msgid "по отдельности — %(sum)s"
+msgstr "%(sum)s separately"
+
+#, python-format
+msgid "Продуктов в наборе: %(n)s"
+msgstr "Products in the bundle: %(n)s"
+
+msgid "продление подписки"
+msgstr "subscription renewal"
+
+msgid "Здравствуйте!"
+msgstr "Hello!"
+
+msgid "бессрочная"
+msgstr "perpetual"
+
+msgid "следующее продление"
+msgstr "next renewal"
+
+#, python-format
+msgid "Спасибо за покупку! Заказ #%(number)s оплачен: «%(item)s»."
+msgstr "Thank you for your purchase! Order #%(number)s is paid: “%(item)s”."
+
+#, python-format
+msgid ""
+"Ссылки на скачивание работают без входа на сайт %(days)s дней. Потом "
+"скачивайте в личном кабинете:"
+msgstr ""
+"The download links work without signing in for %(days)s days. After that, "
+"download from your account:"
+
+#, python-format
+msgid ""
+"Ваш логин на сайте: %(username)s. Задайте пароль, чтобы входить в кабинет, "
+"скачивать обновления и управлять подпиской:"
+msgstr ""
+"Your username: %(username)s. Set a password to sign in, download updates and"
+" manage your subscription:"
+
+#, python-format
+msgid ""
+"Вопросы о покупке — ответьте на это письмо или напишите на "
+"%(support_email)s."
+msgstr ""
+"Questions about your purchase? Reply to this email or write to "
+"%(support_email)s."
+
+msgid "дн."
+msgstr "d"
+
+msgid "мес."
+msgstr "mo"
+
+msgid "г."
+msgstr "yr"
+
+msgid "ключ"
+msgstr "key"
+
+msgid "устройств"
+msgstr "devices"
+
+msgid "Пусто — без ограничения."
+msgstr "Empty means no limit."
+
+msgid "ID устройства"
+msgstr "device ID"
+
+msgid "устройство"
+msgstr "device"
+
+msgid "активировано"
+msgstr "activated"
+
+msgid "последняя проверка"
+msgstr "last check"
+
+msgid "активация"
+msgstr "activation"
+
+msgid "активации"
+msgstr "activations"
+
+msgid ""
+"Отключить устройство? Программа на нём перестанет работать, пока ключ не "
+"введут снова."
+msgstr ""
+"Disconnect this device? The program on it will stop working until the key is"
+" entered again."
+
+msgid "Отключить"
+msgstr "Disconnect"
+
+#, python-format
+msgid "устройств: %(used)s из %(max)s"
+msgstr "devices: %(used)s of %(max)s"
+
+#, python-format
+msgid "устройств: %(used)s"
+msgstr "devices: %(used)s"
+
+msgid "Сбросить устройства"
+msgstr "Reset devices"
+
+msgid "Пользователь, e-mail, продукт, ключ, ID подписки"
+msgstr "User, email, product, key, subscription ID"
+
+#, python-format
+msgid "Устройство «%(name)s» отключено — ключ можно активировать на другом."
+msgstr ""
+"Device “%(name)s” disconnected — the key can now be activated on another "
+"one."
+
+msgid "Ключ лицензии"
+msgstr "License key"
+
+#, python-format
+msgid "устройств: до %(n)s"
+msgstr "up to %(n)s devices"

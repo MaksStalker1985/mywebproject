@@ -7,6 +7,7 @@
   <h1>{% translate "Заказ" %} #{{ order.pk }}</h1>
   {% if order.status == "paid" %}
     <p class="msg msg-success">{% translate "Оплата прошла успешно. Спасибо за покупку!" %}</p>
+    {% if guest %}<p class="msg msg-info">✉️ {% translate "Письмо со ссылками на скачивание и данными лицензии отправлено на e-mail, указанный при покупке. Если его нет — проверьте папку «Спам»." %}</p>{% endif %}
   {% elif order.status == "pending" %}
     <p class="msg msg-info">{% translate "Ожидаем подтверждение оплаты от платёжной системы. Обновите страницу через минуту." %}</p>
   {% else %}
@@ -14,18 +15,24 @@
   {% endif %}
   <div class="card">
     <dl class="specs">
-      <dt>{% translate "Продукт" %}</dt><dd><a href="{{ order.product.get_absolute_url }}">{{ order.item_title }}</a></dd>
+      <dt>{% translate "Продукт" %}</dt><dd><a href="{{ order.item_url }}">{{ order.item_title }}</a></dd>
       <dt>{% translate "Сумма" %}</dt><dd>{{ order.amount|floatformat:"-2" }} {{ order.currency }}</dd>
       <dt>{% translate "Статус" %}</dt><dd>{{ order.get_status_display }}</dd>
       <dt>{% translate "Дата" %}</dt><dd>{{ order.created_at|date:"DATETIME_FORMAT" }}</dd>
+      {% if order.term %}<dt>{% translate "Лицензия" %}</dt><dd>{{ order.term.loc_name }}{% if order.recurring %} · 🔁 {% translate "автопродление" %}{% endif %}</dd>{% endif %}
     </dl>
     <div class="hero-actions">
-      {% if order.status == "paid" and order.product.has_downloads %}
+      {% if guest %}
+        {% if order.status != "pending" and order.status != "paid" %}<a class="btn" href="{{ order.item_url }}">{% translate "Попробовать снова" %}</a>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'accounts:login' %}">{% translate "Войти" %}</a>
+      {% elif order.status == "paid" and order.bundle %}
+        <a class="btn" href="{% url 'accounts:cabinet' %}">⬇ {% translate "Открыть библиотеку" %}</a>
+      {% elif order.status == "paid" and order.product.has_downloads %}
         <a class="btn" href="{% url 'catalog:download' order.product.slug %}">⬇ {% translate "Скачать" %}</a>
       {% elif order.status != "pending" %}
-        <a class="btn" href="{{ order.product.get_absolute_url }}">{% translate "Попробовать снова" %}</a>
+        <a class="btn" href="{{ order.item_url }}">{% translate "Попробовать снова" %}</a>
       {% endif %}
-      <a class="btn btn-ghost" href="{% url 'accounts:orders' %}">{% translate "Мои покупки" %}</a>
+      {% if not guest %}<a class="btn btn-ghost" href="{% url 'accounts:orders' %}">{% translate "Мои покупки" %}</a>{% endif %}
     </div>
   </div>
 </div>
@@ -35,7 +42,7 @@
   window.addEventListener("load", function () {
     var key = "tv-purchase-{{ order.pk }}";
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch (e) {}
-    window.tvTrack && window.tvTrack("Purchase", {product: "{{ order.product.slug|escapejs }}"},
+    window.tvTrack && window.tvTrack("Purchase", {product: "{{ order.item.slug|escapejs }}"},
       {currency: "{{ order.currency|escapejs }}", amount: {{ order.amount|stringformat:"s" }}});
   });
 </script>

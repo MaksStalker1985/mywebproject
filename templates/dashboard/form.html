@@ -22,6 +22,8 @@
     <a class="btn btn-ghost" href="{{ back_url }}">{% translate "Отмена" %}</a>
     {% if object.pk and delete_url_name %}
       <a class="btn btn-danger push-right" href="{% url delete_url_name object.pk %}">{% translate "Удалить" %}</a>
+    {% elif delete_url %}
+      <a class="btn btn-danger push-right" href="{{ delete_url }}">{% translate "Удалить" %}</a>
     {% endif %}
   </div>
 </form>

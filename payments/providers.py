@@ -46,6 +46,9 @@ class DemoProvider(BaseProvider):
             raise ImproperlyConfigured("Демо-оплата запрещена при DEBUG=False. Задайте PAYMENTS_PROVIDER=stripe.")
 
     def start_checkout(self, order, request):
+        if order.recurring:
+            order.subscription_id = f"demo-sub-{order.pk}"
+            order.save(update_fields=["subscription_id"])
         return reverse("payments:demo_checkout", args=[order.pk])
 
     def refund(self, order, reason=""):
@@ -76,7 +79,7 @@ class StripeProvider(BaseProvider):
                     "price_data": {
                         "currency": order.currency.lower(),
                         "unit_amount": order.amount_minor,
-                        "product_data": {"name": f"{order.item_title} {order.product.version}"},
+                        "product_data": {"name": f"{order.item_title} {order.item_version}".strip()},
                     },
                 }
             ],
@@ -131,7 +134,8 @@ class PaddleProvider(BaseProvider):
 
     # События, на которые должен быть подписан адрес уведомлений (команда paddle setup-webhook)
     WEBHOOK_EVENTS = ["transaction.completed", "transaction.paid", "transaction.canceled",
-                      "transaction.past_due", "adjustment.created", "adjustment.updated"]
+                      "transaction.past_due", "adjustment.created", "adjustment.updated",
+                      "subscription.updated", "subscription.canceled"]
 
     def _api(self, method, path, payload=None):
         req = urllib.request.Request(
@@ -164,18 +168,19 @@ class PaddleProvider(BaseProvider):
         return adjustment["id"]
 
     def start_checkout(self, order, request):
-        name = f"{order.item_title} {order.product.version}"
+        name = f"{order.item_title} {order.item_version}".strip()
+        price = {
+            "description": name,
+            "unit_price": {"amount": str(order.amount_minor), "currency_code": order.currency},
+            "product": {"name": name, "tax_category": "standard"},
+        }
+        if order.recurring and order.term:
+            # Подписка: после оплаты Paddle сам списывает эту сумму каждый период
+            price["billing_cycle"] = {"interval": order.term.period, "frequency": order.term.period_count}
         txn = self._api("POST", "/transactions", {
             "currency_code": order.currency,
             "custom_data": {"order_id": str(order.pk)},
-            "items": [{
-                "quantity": 1,
-                "price": {
-                    "description": name,
-                    "unit_price": {"amount": str(order.amount_minor), "currency_code": order.currency},
-                    "product": {"name": name, "tax_category": "standard"},
-                },
-            }],
+            "items": [{"quantity": 1, "price": price}],
         })
         order.provider_payment_id = txn["id"]
         order.save(update_fields=["provider_payment_id"])
@@ -201,6 +206,27 @@ class PaddleProvider(BaseProvider):
                 order.mark(order.Status.FAILED)
                 return
             order.mark_paid(txn["id"])
+            # Подписка появляется у транзакции после оплаты — запоминаем её для продлений и отмены
+            sub = txn.get("subscription_id")
+            if order.recurring and sub and order.subscription_id != sub:
+                from .models import License
+
+                type(order).objects.filter(pk=order.pk).update(subscription_id=sub)
+                order.subscription_id = sub
+                License.objects.filter(order=order).update(subscription_id=sub)
+
+    def cancel_subscription(self, subscription_id):
+        """Отмена автопродления с конца оплаченного периода."""
+        self._api("POST", f"/subscriptions/{subscription_id}/cancel", {"effective_from": "next_billing_period"})
+
+    @staticmethod
+    def renewal_amount(txn):
+        """Сумма и валюта очередного списания по подписке."""
+        from decimal import Decimal
+
+        items = txn.get("items") or [{}]
+        amount = (items[0].get("price", {}).get("unit_price", {}) or {}).get("amount") or "0"
+        return Decimal(amount) / 100, txn.get("currency_code", "")
 
     @staticmethod
     def apply_adjustment(order, adj):

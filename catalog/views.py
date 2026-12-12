@@ -8,6 +8,7 @@ from django.core.paginator import Paginator
 from django.db.models import F, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import content_disposition_header, http_date
 from django.utils.translation import gettext as _
 
@@ -60,6 +61,39 @@ def product_list(request, kind=None):
             "kinds": Product.Kind,
         },
     )
+
+
+def bundle_detail(request, slug):
+    """Набор продуктов: одна покупка — лицензии на все продукты набора."""
+    from accounts.roles import is_admin
+
+    from .models import ProductBundle
+
+    bundles = ProductBundle.objects.all() if is_admin(request.user) else ProductBundle.objects.filter(is_published=True)
+    bundle = get_object_or_404(bundles.prefetch_related("products"), slug=slug)
+    products = list(bundle.products.all())
+    owned = bool(products) and all(p.is_owned_by(request.user) for p in products)
+    pay = bundle.payment_options()
+    total = bundle.separate_total
+    return render(request, "catalog/bundle.html", {
+        "bundle": bundle,
+        "products": products,
+        "owned": owned,
+        "pay": pay,
+        "separate_total": total if total > bundle.price else None,
+        "corporate_url": reverse("core:contact") + "?topic=corporate",
+        "noindex": not bundle.is_published,
+    })
+
+
+def _group_editions(editions):
+    """Издания по группам подписок («Для дома», «Для бизнеса»…) в порядке групп; без группы — в конце."""
+    groups = {}
+    for x in editions:
+        groups.setdefault(x["edition"].group, []).append(x)
+    ordered = sorted(groups.items(), key=lambda kv: (kv[0] is None, kv[0].order if kv[0] else 0,
+                                                     kv[0].pk if kv[0] else 0))
+    return ordered if any(g for g, _ in ordered) else [(None, editions)] if editions else []
 
 
 def _corporate_url(product):
@@ -161,7 +195,12 @@ def product_detail(request, slug):
             messages.error(request, error)
     # Издания: купившему одно можно докупить другое; «цена по запросу» — только корпоративный заказ
     purchased = product.is_purchased_by(request.user)
+    license_ = product.license_for(request.user) if purchased else None
+    renewable = bool(license_ and license_.renewable and not license_.bundle_id)
     owned_editions = product.purchased_edition_ids(request.user) if purchased and product.active_editions else set()
+    if renewable:
+        # Срок подходит к концу — это издание можно купить снова (новый срок начнётся после текущего)
+        owned_editions.discard(license_.edition_id or (product.default_edition.pk if product.default_edition else None))
     editions = [{"edition": e, "quote": q, "owned": e.pk in owned_editions}
                 for e, q in pricing.edition_quotes(product, request)]
     for_sale = [x for x in editions if x["quote"] and not x["owned"]]
@@ -169,7 +208,7 @@ def product_detail(request, slug):
     selected = selected or next((x for x in for_sale if x["edition"].is_default), for_sale[0] if for_sale else None)
     quote = selected["quote"] if selected else pricing.quote(product, request)
     # Лицензии нет (или куплено не каждое издание) — можно купить
-    not_owned = not owned or (purchased and bool(for_sale))
+    not_owned = not owned or (purchased and bool(for_sale)) or renewable
     if editions and not for_sale:
         not_owned = False
 
@@ -185,6 +224,11 @@ def product_detail(request, slug):
             "owned": owned,
             "purchased": purchased,
             "editions": editions,
+            "edition_groups": _group_editions(editions),
+            "license": license_,
+            "renewable": renewable,
+            "expired_license": None if purchased else product.last_expired_license(request.user),
+            "bundles": product.bundles.filter(is_published=True).prefetch_related("products"),
             "editions_for_sale": for_sale,
             # Цены изданий разные — в панели покупки «от …»
             "price_from_quote": (min((x["quote"] for x in for_sale), key=lambda q: q.price)

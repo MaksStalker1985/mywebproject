@@ -15,7 +15,7 @@
   </div>
   {% for o in page %}
     <div class="row">
-      <span><a class="row-title" href="{{ o.get_absolute_url }}">#{{ o.pk }} · {{ o.item_title }}</a><small class="muted">{{ o.product.get_kind_display }} · v{{ o.product.version }}</small></span>
+      <span><a class="row-title" href="{{ o.get_absolute_url }}">#{{ o.pk }} · {{ o.item_title }}</a><small class="muted">{% if o.bundle %}{% translate "Набор продуктов" %}{% else %}{{ o.product.get_kind_display }} · v{{ o.product.version }}{% endif %}{% if o.renews_id %} · 🔁 {% translate "продление подписки" %}{% endif %}</small></span>
       <span>{{ o.amount|floatformat:"-2" }} {{ o.currency }}</span>
       <span class="status-{{ o.status }}">{{ o.get_status_display }}</span>
       <span class="muted">{{ o.provider|capfirst }}</span>

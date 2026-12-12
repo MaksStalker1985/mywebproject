@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n markup icons %}
+{% block title %}{{ bundle.loc_title }}{% endblock %}
+{% block description %}{% if bundle.loc_short_description %}{{ bundle.loc_short_description }}{% else %}{% for p in products %}{{ p.title }}{% if not forloop.last %} + {% endif %}{% endfor %}{% endif %}{% endblock %}
+
+{% block content %}
+<nav class="crumbs"><a href="{% url 'catalog:list' %}">{% translate "Каталог" %}</a> / <a href="{% url 'core:pricing' %}">{% translate "Цены" %}</a></nav>
+{% if not bundle.is_published %}<p class="msg msg-info">{% translate "Черновик: набор видят только администраторы." %}</p>{% endif %}
+
+<section class="bundle-hero card">
+  <div>
+    <span class="muted small">{% translate "Набор продуктов" %}{% if bundle.subscription_type %} · {{ bundle.subscription_type.loc_name }}{% endif %}</span>
+    <h1>{{ bundle.loc_title }}</h1>
+    {% if bundle.loc_short_description %}<p class="lead muted">{{ bundle.loc_short_description }}</p>{% endif %}
+    <p class="price-line">
+      <strong>{{ bundle.price|floatformat:"-2" }} {{ bundle.currency }}</strong>
+      {% if separate_total %}<s class="old-price">{{ separate_total|floatformat:"-2" }}</s>
+      <span class="discount-tag">{% blocktranslate with sum=separate_total|floatformat:"-2" %}по отдельности — {{ sum }}{% endblocktranslate %}</span>{% endif %}
+    </p>
+    {% if bundle.license_points %}
+    <div class="license-box"><strong>{% translate "Что входит в лицензию" %}</strong>
+      <ul><li>{% blocktranslate with n=products|length %}Продуктов в наборе: {{ n }}{% endblocktranslate %}</li>{% for point in bundle.license_points %}<li>{{ point }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <div class="hero-actions">
+      {% if owned %}
+        <a class="btn btn-ghost" href="{% url 'accounts:cabinet' %}">{% icon "check" 18 %} {% translate "Всё уже у вас — открыть библиотеку" %}</a>
+      {% elif not user.is_authenticated %}
+        {% if pay.card or pay.invoice %}
+        <form method="post" action="{% url 'payments:guest_bundle_checkout' bundle.slug %}" class="form guest-buy">
+          {% csrf_token %}
+          <label>{% translate "E-mail для лицензии и доступа к скачиванию" %}
+            <input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+          {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'privacy' as privacy_url %}
+          <label class="checkbox"><input type="checkbox" name="accept_terms" required>
+            <span>{% blocktranslate %}Я принимаю <a href="{{ terms_url }}" target="_blank">условия использования</a> и <a href="{{ privacy_url }}" target="_blank">политику конфиденциальности</a>{% endblocktranslate %}</span></label>
+          <div class="hero-actions">
+            {% if pay.card %}<button class="btn btn-lg" name="method" value="card">💳 {% translate "Купить набор" %}</button>{% endif %}
+            {% if pay.invoice %}<button class="btn btn-lg btn-ghost" name="method" value="invoice">🧾 {% translate "Счёт (инвойс)" %}</button>{% endif %}
+          </div>
+          <p class="muted small">{% translate "Регистрация не нужна: после оплаты на этот e-mail придут ссылка на скачивание и данные лицензии, а для счёта — сам счёт." %}
+            <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Уже есть учётная запись? Войти" %}</a></p>
+        </form>
+        {% endif %}
+      {% else %}
+        {% if pay.card %}
+        <form method="post" action="{% url 'payments:bundle_checkout' bundle.slug %}" class="inline">{% csrf_token %}
+          <button class="btn btn-lg">💳 {% translate "Купить набор" %}</button></form>
+        {% endif %}
+        {% if pay.invoice %}<a class="btn btn-lg btn-ghost" href="{% url 'payments:bundle_invoice' bundle.slug %}">🧾 {% translate "Счёт (инвойс)" %}</a>{% endif %}
+      {% endif %}
+      <a class="btn btn-lg btn-ghost" href="{{ corporate_url }}">🏢 {% translate "Корпоративный заказ" %}</a>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section">
+  <h2>{% translate "Что входит в набор" %}</h2>
+  <div class="grid">{% for p in products %}{% include "catalog/_card.html" %}{% endfor %}</div>
+</section>
+
+{% if bundle.loc_description %}
+<section class="card prose product-section">{{ bundle.loc_description|simple_markup }}</section>
+{% endif %}
+{% endblock %}

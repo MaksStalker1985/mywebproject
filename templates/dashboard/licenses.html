@@ -1,0 +1,40 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Лицензии покупателей" %}{% endblock %}
+
+{% block dash %}
+<div class="section-head"><h1>🔑 {% translate "Лицензии и подписки" %}</h1></div>
+{% include "dashboard/_licensing_tabs.html" %}
+<form method="get" class="filters">
+  <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Пользователь, e-mail, продукт, ключ, ID подписки' %}">
+  <select name="state" onchange="this.form.submit()">
+    <option value="">{% translate "Все" %}</option>
+    <option value="active"{% if state == "active" %} selected{% endif %}>{% translate "Действующие" %}</option>
+    <option value="subscriptions"{% if state == "subscriptions" %} selected{% endif %}>{% translate "С автопродлением" %}</option>
+    <option value="expired"{% if state == "expired" %} selected{% endif %}>{% translate "Истёкшие" %}</option>
+    <option value="revoked"{% if state == "revoked" %} selected{% endif %}>{% translate "Отозванные" %}</option>
+  </select>
+  <button class="btn btn-ghost btn-sm">{% translate "Найти" %}</button>
+</form>
+<div class="table dash-table cols-5">
+  <div class="row head"><span>{% translate "Покупатель" %}</span><span>{% translate "Продукт" %}</span><span>{% translate "Срок" %}</span><span>{% translate "Заказ" %}</span><span></span></div>
+  {% for lic in page_obj %}
+  <div class="row">
+    <span>{{ lic.user.username }}<small class="muted">{{ lic.user.email }}</small></span>
+    <span>{{ lic.product.title }}{% if lic.edition_name %} · {{ lic.edition_name }}{% endif %}{% if lic.bundle %}<small class="muted">📦 {{ lic.bundle.title }}</small>{% endif %}
+      <small><code>{{ lic.key }}</code> · {% translate "устройств" %} {{ lic.activations.count }}{% if lic.max_devices %}/{{ lic.max_devices }}{% endif %}</small></span>
+    <span>{% if lic.revoked %}<span class="status-failed">{% translate "отозвана" %}</span>{% elif not lic.visible_expires_at %}{% translate "бессрочно" %}{% else %}{% if lic.auto_renew %}🔁 {% endif %}{% translate "до" %} {{ lic.visible_expires_at|date:"SHORT_DATE_FORMAT" }}{% if not lic.is_active %} <span class="status-failed">{% translate "истекла" %}</span>{% endif %}{% endif %}
+      {% if lic.subscription_id %}<small class="muted">{{ lic.subscription_id }}</small>{% endif %}</span>
+    <span>{% if lic.order %}#{{ lic.order.pk }}{% else %}—{% endif %}</span>
+    <span class="row-actions">
+      <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="license" value="{{ lic.pk }}">
+        {% if lic.revoked %}<button class="link-btn neutral" name="action" value="restore">{% translate "Восстановить" %}</button>
+        {% else %}{% if lic.activations.exists %}<button class="link-btn neutral" name="action" value="reset">{% translate "Сбросить устройства" %}</button>{% endif %}
+        <button class="link-btn" name="action" value="revoke" onclick="return confirm('{% translate "Отозвать лицензию? Покупатель потеряет доступ к скачиванию." %}')">{% translate "Отозвать" %}</button>{% endif %}
+      </form>
+    </span>
+  </div>
+  {% empty %}<p class="muted">{% translate "Лицензий не найдено." %}</p>{% endfor %}
+</div>
+{% include "_pagination.html" %}
+{% endblock %}

@@ -18,7 +18,7 @@ from .models import Invoice, InvoiceSettings, Order, PaymentSettings
 MEDIA = tempfile.mkdtemp()
 
 
-@override_settings(MEDIA_ROOT=MEDIA, DEBUG=True, PAYMENTS_CURRENCY="USD", PAYMENTS_PROVIDER="demo", CONTACT_EMAIL="support@example.com",
+@override_settings(MEDIA_ROOT=MEDIA, DEBUG=True, PAYMENTS_CURRENCY="USD", PAYMENTS_PROVIDER="demo", CONTACT_EMAIL="support@example.com", NOTIFY_EMAIL="info@example.com",
                    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class InvoiceTests(TestCase):
     @classmethod
@@ -64,7 +64,7 @@ class InvoiceTests(TestCase):
         self.assertEqual(invoice.language, "en")
         self.assertTrue(invoice.number.startswith("TV-"))
         to = sorted(m.to[0] for m in mail.outbox)
-        self.assertEqual(to, ["billing@acme.test", "support@example.com"])
+        self.assertEqual(to, ["billing@acme.test", "info@example.com"])
         client_mail = next(m for m in mail.outbox if m.to == ["billing@acme.test"])
         self.assertIn(invoice.number, client_mail.subject)
         self.assertIn("/en/payments/orders/", client_mail.body)

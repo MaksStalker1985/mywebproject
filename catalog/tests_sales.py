@@ -15,7 +15,7 @@ from django.utils import translation
 from accounts import roles
 from payments.models import Order
 
-from .models import Product, ProductBuild
+from .models import LicenseTerm, LicenseUpdatePolicy, Product, ProductBuild
 
 MEDIA = tempfile.mkdtemp(prefix="tv-sales-")
 WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
@@ -36,7 +36,8 @@ class ProductPageSalesTests(TestCase):
             kind="software", slug="df", title="DiskForge", short_description="Резервные копии дисков",
             short_description_en="Disk backups", description="Описание RU", description_en="Description EN",
             price=Decimal("25"), platform="cross", distribution="shareware", trial_days=30, is_published=True,
-            license_term="perpetual", license_devices=2, license_updates="major",
+            license_term=LicenseTerm.objects.get(period=""), license_devices=2,
+            license_updates=LicenseUpdatePolicy.objects.get(name_en="Free updates within the current version"),
             license_note="Поддержка по e-mail\n- Без подписки", license_note_en="E-mail support")
         for os_name, data in (("windows", b"W"), ("linux", b"L")):
             b = ProductBuild(product=self.product, os=os_name)
@@ -133,12 +134,54 @@ class GuestCheckoutTests(TestCase):
         r = self.client.post(self.url, {"email": "a@example.com", "accept_terms": "on", "method": "invoice"})
         self.assertRedirects(r, reverse("payments:invoice_request", args=["df"]), fetch_redirect_response=False)
 
-    def test_existing_email_must_log_in(self):
-        User.objects.create_user("old", "old@example.com", "S3cure-pass!")
+    @override_settings(DEBUG=True, PAYMENTS_PROVIDER="demo")
+    def test_existing_email_buys_without_login(self):
+        old = User.objects.create_user("old", "old@example.com", "S3cure-pass!")
+        Order.objects.create(user=old, product=self.product, amount=1, currency="UAH", provider="invoice",
+                             status="cancelled")
         r = self.client.post(self.url, {"email": "OLD@example.com", "accept_terms": "on", "method": "card"})
-        self.assertIn(reverse("accounts:login"), r.url)
+        # В чужую учётную запись не входим, заказ — на неё
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertEqual(User.objects.count(), 1)
+        order = Order.objects.get(user=old, provider="demo")
+        self.assertIn(str(order.pk), r.url)
+        # Гость видит только свой заказ, не чужие и не кабинет
+        other = Order.objects.get(provider="invoice")
+        self.assertIn(reverse("accounts:login"), self.client.get(reverse("payments:result", args=[other.pk])).url)
+        self.assertIn(reverse("accounts:login"), self.client.get(reverse("accounts:cabinet")).url)
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("payments:demo_checkout", args=[order.pk]), {"action": "pay"})
+        page = self.client.get(reverse("payments:result", args=[order.pk]))
+        self.assertContains(page, "Письмо со ссылками на скачивание")
+        self.assertNotContains(page, reverse("catalog:download", args=["df"]))
+        # Письмо о покупке — владельцу e-mail, один раз; ссылка скачивает без входа
+        self.assertEqual([m.to for m in mail.outbox], [["old@example.com"]])
+        body = mail.outbox[0].body
+        self.assertIn("DiskForge", body)
+        self.assertNotIn("/accounts/password/reset/", body)  # пароль у владельца уже есть
+        link = next(line.strip() for line in body.splitlines() if "/payments/download/" in line)
+        path = link.split("://", 1)[1].split("/", 1)[1]
+        self.assertEqual(self.client.get("/" + path).status_code, 200 if self.product.file.storage.exists(
+            self.product.file.name) else 404)
+        with self.captureOnCommitCallbacks(execute=True):
+            order.save()
+        self.assertEqual(len(mail.outbox), 1)
+        # Уже купленное — просим войти
+        r = self.client.post(self.url, {"email": "old@example.com", "accept_terms": "on", "method": "card"})
+        self.assertIn(reverse("accounts:login"), r.url)
+
+    @override_settings(DEBUG=True, PAYMENTS_PROVIDER="demo")
+    def test_new_buyer_gets_receipt_with_password_link_and_bad_token_404(self):
+        self.client.post(self.url, {"email": "n@example.com", "accept_terms": "on", "method": "card"})
+        order = Order.objects.get()
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("payments:demo_checkout", args=[order.pk]), {"action": "pay"})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/accounts/password/reset/", mail.outbox[0].body)
+        self.assertIn("/payments/download/", mail.outbox[0].body)
+        self.assertEqual(self.client.get(reverse("payments:license_download", args=["bad-token"])).status_code, 404)
 
     def test_terms_required_and_rate_limit(self):
         self.client.post(self.url, {"email": "t@example.com", "method": "card"})

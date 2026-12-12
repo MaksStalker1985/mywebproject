@@ -63,6 +63,18 @@ class TopicSitemap(Sitemap):
         return obj.updated_at
 
 
+class BundleSitemap(Sitemap):
+    i18n = True
+    alternates = True
+    changefreq = "monthly"
+    priority = 0.5
+
+    def items(self):
+        from catalog.models import ProductBundle
+
+        return ProductBundle.objects.filter(is_published=True).order_by("pk")
+
+
 class PageSitemap(Sitemap):
     i18n = True
     alternates = True
@@ -76,4 +88,4 @@ class PageSitemap(Sitemap):
         return obj.updated_at
 
 
-SITEMAPS = {"static": StaticSitemap, "products": ProductSitemap, "topics": TopicSitemap, "news": NewsSitemap, "pages": PageSitemap}
+SITEMAPS = {"static": StaticSitemap, "products": ProductSitemap, "topics": TopicSitemap, "bundles": BundleSitemap, "news": NewsSitemap, "pages": PageSitemap}

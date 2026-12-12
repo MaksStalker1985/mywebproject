@@ -88,15 +88,6 @@ class Product(models.Model):
         MACOS = "macos", "macOS"
         CROSS = "cross", _("Кроссплатформенная")
 
-    class LicenseTerm(models.TextChoices):
-        PERPETUAL = "perpetual", _("Бессрочная")
-        YEAR = "year", _("На 1 год")
-
-    class LicenseUpdates(models.TextChoices):
-        LIFETIME = "lifetime", _("Все будущие обновления бесплатно")
-        MAJOR = "major", _("Бесплатные обновления в пределах текущей версии")
-        YEAR = "year", _("Бесплатные обновления в течение года")
-
     class Distribution(models.TextChoices):
         """Как распространяется платный продукт."""
         STANDARD = "standard", _("Платный: скачивание после покупки")
@@ -171,14 +162,15 @@ class Product(models.Model):
     system_requirements_uk = models.TextField(_("системные требования (UK)"), blank=True)
 
     # Что получает покупатель — блок «Что входит в лицензию» рядом с ценой
-    license_term = models.CharField(
-        _("срок лицензии"), max_length=10, choices=LicenseTerm.choices, blank=True,
-        help_text=_("Пусто — не показывать."))
+    license_term = models.ForeignKey(
+        "LicenseTerm", verbose_name=_("срок лицензии"), on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="products",
+        help_text=_("Пусто — бессрочно, без пункта в «Что входит». Сроки — Панель → Лицензии и подписки."))
     license_devices = models.PositiveSmallIntegerField(
         _("компьютеров на одну лицензию"), null=True, blank=True, help_text=_("Пусто — не показывать."))
-    license_updates = models.CharField(
-        _("обновления"), max_length=10, choices=LicenseUpdates.choices, blank=True,
-        help_text=_("Пусто — не показывать."))
+    license_updates = models.ForeignKey(
+        "LicenseUpdatePolicy", verbose_name=_("обновления"), on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="products", help_text=_("Пусто — не показывать."))
     license_note = models.TextField(
         _("ещё в лицензии (RU)"), blank=True,
         help_text=_("Каждая строка — отдельный пункт, например «Поддержка по e-mail»."))
@@ -314,13 +306,32 @@ class Product(models.Model):
         )
 
     def is_purchased_by(self, user):
-        return user.is_authenticated and self.orders.filter(user=user, status="paid").exists()
+        """Есть действующая лицензия (куплен сам продукт или набор с ним; срок не истёк)."""
+        return user.is_authenticated and self.licenses.active().filter(user=user).exists()
+
+    def license_for(self, user):
+        """Действующая лицензия пользователя (дольше всех действующая) или None."""
+        if not user.is_authenticated:
+            return None
+        licenses = list(self.licenses.active().filter(user=user).select_related("bundle"))
+        return max(licenses, key=lambda x: (x.expires_at is None, x.expires_at or 0, x.auto_renew), default=None)
+
+    def last_expired_license(self, user):
+        """Истёкшая лицензия, если действующей нет, — для «Продлить»."""
+        if not user.is_authenticated:
+            return None
+        from django.utils import timezone
+
+        return (self.licenses.filter(user=user, revoked=False, expires_at__lte=timezone.now())
+                .order_by("-expires_at").first())
 
     # --- Издания (Personal, Technician…) со своей ценой
     @property
     def active_editions(self):
         if not hasattr(self, "_active_editions"):
-            self._active_editions = [] if self.is_free else list(self.editions.filter(is_active=True))
+            self._active_editions = [] if self.is_free else list(
+                self.editions.filter(is_active=True).select_related(
+                    "subscription_type__group", "subscription_type__term", "subscription_type__updates"))
         return self._active_editions
 
     @property
@@ -336,7 +347,8 @@ class Product(models.Model):
         """Купленные издания. Заказы без издания (до появления изданий) считаются изданием по умолчанию."""
         if not user.is_authenticated:
             return set()
-        ids = set(self.orders.filter(user=user, status="paid").values_list("edition_id", flat=True))
+        rows = self.licenses.active().filter(user=user).values_list("edition_id", "bundle_id")
+        ids = {edition for edition, bundle in rows if edition or not bundle}
         if None in ids:
             ids.discard(None)
             default = self.default_edition
@@ -534,10 +546,11 @@ class Product(models.Model):
                 points.append(("play", _("Бесплатная демо-версия")))
             else:
                 points.append(("refresh", _("Возврат 14 дней, если не скачано")))
-            if self.license_term == self.LicenseTerm.PERPETUAL:
+            term = self.license_term
+            if term and term.is_perpetual:
                 points.append(("check", _("Разовая оплата, без подписки")))
-            if self.license_updates == self.LicenseUpdates.LIFETIME:
-                points.append(("refresh", _("Обновления бесплатно")))
+            elif term and term.auto_renew:
+                points.append(("refresh", _("Подписку можно отменить в любой момент")))
         downloads = self.download_count + self.demo_download_count
         if downloads >= 10:
             points.append(("download", _("Скачиваний: %(n)s") % {"n": downloads}))
@@ -632,17 +645,8 @@ class Product(models.Model):
     @property
     def license_points(self):
         """Пункты блока «Что входит в лицензию» (пустой список — блок не показывается)."""
-        from django.utils.translation import gettext as _g
-
-        points = []
-        if self.license_term:
-            points.append(_g("Лицензия: %(term)s") % {"term": self.get_license_term_display().lower()})
-        if self.license_devices:
-            points.append(_g("Компьютеров на одну лицензию: %(n)s") % {"n": self.license_devices})
-        if self.license_updates:
-            points.append(str(self.get_license_updates_display()))
-        points += [line.strip(" -•\t") for line in self._localized("license_note").splitlines() if line.strip(" -•\t")]
-        return points
+        extra = [line.strip(" -•\t") for line in self._localized("license_note").splitlines() if line.strip(" -•\t")]
+        return license_points(self.license_term, self.license_devices, self.license_updates, extra)
 
     @property
     def update_key(self):
@@ -807,7 +811,13 @@ class ProductEdition(models.Model):
     Пустая цена — «по запросу»: вместо оплаты кнопка корпоративного заказа."""
 
     product = models.ForeignKey(Product, verbose_name=_("продукт"), on_delete=models.CASCADE, related_name="editions")
-    name = models.CharField(_("название"), max_length=60, help_text=_("Например, Personal или Technician."))
+    subscription_type = models.ForeignKey(
+        "SubscriptionType", verbose_name=_("тип подписки"), on_delete=models.PROTECT, null=True, blank=True,
+        related_name="editions",
+        help_text=_("Название, группа, срок и условия берутся из типа (Панель → Лицензии и подписки). "
+                    "Поля ниже — только если у этого продукта они должны отличаться."))
+    name = models.CharField(_("название"), max_length=60, blank=True,
+                            help_text=_("Например, Personal или Technician. Пусто — из типа подписки."))
     name_en = models.CharField(_("название (EN)"), max_length=60, blank=True)
     name_uk = models.CharField(_("название (UK)"), max_length=60, blank=True)
     description = models.CharField(_("для кого (RU)"), max_length=160, blank=True,
@@ -829,21 +839,42 @@ class ProductEdition(models.Model):
         verbose_name_plural = _("издания")
 
     def __str__(self):
-        return f"{self.product.title} {self.name}"
+        return f"{self.product.title} {self.display_name}"
 
     _localized = Product._localized
 
+    def _own_or_type(self, name):
+        value = self._localized(name)
+        if not value.strip() and self.subscription_type_id:
+            return self.subscription_type._localized(name)
+        return value
+
+    @property
+    def display_name(self):
+        """Название без перевода — для заказа и счёта."""
+        return self.name or (self.subscription_type.name if self.subscription_type_id else "")
+
     @property
     def loc_name(self):
-        return self._localized("name")
+        return self._own_or_type("name")
 
     @property
     def loc_description(self):
-        return self._localized("description")
+        return self._own_or_type("description")
 
     @property
     def feature_list(self):
-        return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")]
+        return [line.strip(" -•\t") for line in self._own_or_type("features").splitlines() if line.strip(" -•\t")]
+
+    @property
+    def group(self):
+        return self.subscription_type.group if self.subscription_type_id else None
+
+    @property
+    def term(self):
+        """Срок лицензии: из типа подписки, иначе — продукта."""
+        t = self.subscription_type
+        return (t.term if t and t.term_id else None) or self.product.license_term
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -978,3 +1009,243 @@ class Review(models.Model):
     @property
     def stars(self):
         return range(self.rating)
+
+
+# --- Справочники лицензий и подписок (Панель → Лицензии и подписки) ---
+
+class _LocalizedMixin:
+    _localized = Product._localized
+
+    @property
+    def loc_name(self):
+        return self._localized("name")
+
+    @property
+    def loc_description(self):
+        return self._localized("description")
+
+
+def _add_period(start, period, count):
+    """Дата через count дней/месяцев/лет; 31 января + 1 месяц = последний день февраля."""
+    import calendar
+    import datetime
+
+    if period == "day":
+        return start + datetime.timedelta(days=count)
+    months = count * (12 if period == "year" else 1)
+    month0 = start.month - 1 + months
+    year, month = start.year + month0 // 12, month0 % 12 + 1
+    return start.replace(year=year, month=month, day=min(start.day, calendar.monthrange(year, month)[1]))
+
+
+class LicenseTerm(_LocalizedMixin, models.Model):
+    """Срок лицензии: «Бессрочная», «На 1 год», «Подписка на месяц»… По окончании срока скачивание
+    закрывается; подписка с автопродлением продлевается автоматически, пока покупатель её не отменит."""
+
+    class Period(models.TextChoices):
+        NONE = "", _("бессрочно")
+        DAY = "day", _("дней")
+        MONTH = "month", _("месяцев")
+        YEAR = "year", _("лет")
+
+    name = models.CharField(_("название (RU)"), max_length=80, help_text=_("Например, «На 1 год»."))
+    name_en = models.CharField(_("название (EN)"), max_length=80, blank=True)
+    name_uk = models.CharField(_("название (UK)"), max_length=80, blank=True)
+    period = models.CharField(_("срок"), max_length=5, choices=Period.choices, blank=True)
+    period_count = models.PositiveSmallIntegerField(_("сколько"), default=1, validators=[MinValueValidator(1)],
+                                                    help_text=_("Например, 1 год или 3 месяца."))
+    auto_renew = models.BooleanField(
+        _("подписка с автопродлением"), default=False,
+        help_text=_("Оплата картой списывается автоматически каждый срок, пока покупатель не отменит подписку. "
+                    "Без галочки — разовая оплата: по окончании срока лицензию продлевают новой покупкой."))
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+    is_active = models.BooleanField(_("используется"), default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = _("срок лицензии")
+        verbose_name_plural = _("сроки лицензий")
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def is_perpetual(self):
+        return not self.period
+
+    def end_from(self, start):
+        return None if self.is_perpetual else _add_period(start, self.period, self.period_count)
+
+
+class LicenseUpdatePolicy(_LocalizedMixin, models.Model):
+    """Условия обновлений: «Все будущие обновления бесплатно», «Обновления в течение года»…"""
+
+    name = models.CharField(_("название (RU)"), max_length=160)
+    name_en = models.CharField(_("название (EN)"), max_length=160, blank=True)
+    name_uk = models.CharField(_("название (UK)"), max_length=160, blank=True)
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = _("условия обновлений")
+        verbose_name_plural = _("условия обновлений")
+
+    def __str__(self):
+        return self.name
+
+
+class SubscriptionGroup(_LocalizedMixin, models.Model):
+    """Группа типов подписок для покупателей: «Для дома», «Для бизнеса»…"""
+
+    name = models.CharField(_("название (RU)"), max_length=80)
+    name_en = models.CharField(_("название (EN)"), max_length=80, blank=True)
+    name_uk = models.CharField(_("название (UK)"), max_length=80, blank=True)
+    description = models.CharField(_("описание (RU)"), max_length=200, blank=True)
+    description_en = models.CharField(_("описание (EN)"), max_length=200, blank=True)
+    description_uk = models.CharField(_("описание (UK)"), max_length=200, blank=True)
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = _("группа подписок")
+        verbose_name_plural = _("группы подписок")
+
+    def __str__(self):
+        return self.name
+
+
+class SubscriptionType(_LocalizedMixin, models.Model):
+    """Тип подписки для всех продуктов: Personal, Technician… Название и условия меняются в одном месте,
+    а у продукта издание этого типа задаёт только свою цену."""
+
+    name = models.CharField(_("название (RU)"), max_length=60, help_text=_("Например, Personal или Technician."))
+    name_en = models.CharField(_("название (EN)"), max_length=60, blank=True)
+    name_uk = models.CharField(_("название (UK)"), max_length=60, blank=True)
+    description = models.CharField(_("для кого (RU)"), max_length=160, blank=True)
+    description_en = models.CharField(_("для кого (EN)"), max_length=160, blank=True)
+    description_uk = models.CharField(_("для кого (UK)"), max_length=160, blank=True)
+    features = models.TextField(_("что входит (RU)"), blank=True, help_text=_("Каждый пункт с новой строки."))
+    features_en = models.TextField(_("что входит (EN)"), blank=True)
+    features_uk = models.TextField(_("что входит (UK)"), blank=True)
+    group = models.ForeignKey(SubscriptionGroup, verbose_name=_("группа"), on_delete=models.SET_NULL,
+                              null=True, blank=True, related_name="types")
+    term = models.ForeignKey(LicenseTerm, verbose_name=_("срок лицензии"), on_delete=models.SET_NULL,
+                             null=True, blank=True, related_name="subscription_types",
+                             help_text=_("Пусто — как в настройках продукта."))
+    updates = models.ForeignKey(LicenseUpdatePolicy, verbose_name=_("обновления"), on_delete=models.SET_NULL,
+                                null=True, blank=True, related_name="subscription_types")
+    devices = models.PositiveSmallIntegerField(_("компьютеров на одну лицензию"), null=True, blank=True)
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+    is_active = models.BooleanField(_("используется"), default=True)
+
+    class Meta:
+        ordering = ["group__order", "order", "id"]
+        verbose_name = _("тип подписки")
+        verbose_name_plural = _("типы подписок")
+
+    def __str__(self):
+        return f"{self.group.name} · {self.name}" if self.group_id else self.name
+
+    @property
+    def feature_list(self):
+        return [line.strip(" -•\t") for line in self._localized("features").splitlines() if line.strip(" -•\t")]
+
+
+def license_points(term=None, devices=None, updates=None, extra=()):
+    """Пункты «Что входит в лицензию»."""
+    from django.utils.translation import gettext as _g
+
+    points = []
+    if term:
+        points.append(_g("Лицензия: %(term)s") % {"term": term.loc_name.lower()})
+        if term.auto_renew:
+            points.append(_g("Продлевается автоматически, отменить можно в любой момент"))
+    if devices:
+        points.append(_g("Компьютеров на одну лицензию: %(n)s") % {"n": devices})
+    if updates:
+        points.append(updates.loc_name)
+    return points + list(extra)
+
+
+class ProductBundle(models.Model):
+    """Группа продуктов, которая продаётся одной лицензией: например, «Набор специалиста» из двух программ."""
+
+    title = models.CharField(_("название (RU)"), max_length=120)
+    title_en = models.CharField(_("название (EN)"), max_length=120, blank=True)
+    title_uk = models.CharField(_("название (UK)"), max_length=120, blank=True)
+    slug = models.SlugField(_("адрес"), max_length=80, unique=True)
+    short_description = models.CharField(_("кратко (RU)"), max_length=200, blank=True)
+    short_description_en = models.CharField(_("кратко (EN)"), max_length=200, blank=True)
+    short_description_uk = models.CharField(_("кратко (UK)"), max_length=200, blank=True)
+    description = models.TextField(_("описание (RU)"), blank=True)
+    description_en = models.TextField(_("описание (EN)"), blank=True)
+    description_uk = models.TextField(_("описание (UK)"), blank=True)
+    products = models.ManyToManyField(Product, verbose_name=_("продукты"), related_name="bundles")
+    price = models.DecimalField(_("цена"), max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    subscription_type = models.ForeignKey(
+        SubscriptionType, verbose_name=_("тип подписки"), on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="bundles", help_text=_("Даёт название условий, срок и обновления. Купившему набор "
+                                            "засчитывается издание этого типа в каждом продукте."))
+    term = models.ForeignKey(LicenseTerm, verbose_name=_("срок лицензии"), on_delete=models.SET_NULL, null=True,
+                             blank=True, related_name="bundles", help_text=_("Пусто — срок из типа подписки."))
+    is_published = models.BooleanField(_("опубликовано"), default=False)
+    order = models.PositiveSmallIntegerField(_("порядок"), default=10)
+    created_at = models.DateTimeField(_("создано"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = _("набор продуктов")
+        verbose_name_plural = _("наборы продуктов")
+
+    def __str__(self):
+        return self.title
+
+    _localized = Product._localized
+    currency = Product.currency
+    is_free = False
+
+    def get_absolute_url(self):
+        return reverse("catalog:bundle", args=[self.slug])
+
+    @property
+    def loc_title(self):
+        return self._localized("title")
+
+    @property
+    def loc_short_description(self):
+        return self._localized("short_description")
+
+    @property
+    def loc_description(self):
+        return self._localized("description")
+
+    @property
+    def license_term_obj(self):
+        return self.term or (self.subscription_type.term if self.subscription_type_id else None)
+
+    @property
+    def license_points(self):
+        t = self.subscription_type
+        return license_points(self.license_term_obj, t.devices if t else None, t.updates if t else None,
+                              t.feature_list if t else ())
+
+    @property
+    def separate_total(self):
+        """Сколько стоили бы продукты по отдельности — для «выгода …». У продукта с изданиями берётся цена
+        издания того же типа подписки, что и у набора, иначе издания по умолчанию."""
+        total = Decimal(0)
+        for p in self.products.all():
+            if p.is_free:
+                continue
+            editions = p.active_editions
+            same = next((e for e in editions if self.subscription_type_id
+                         and e.subscription_type_id == self.subscription_type_id), None)
+            edition = same or p.default_edition
+            total += edition.price if edition is not None and edition.price is not None else p.price
+        return total
+
+    def payment_options(self):
+        from payments.models import InvoiceSettings
+        from payments.providers import card_checkout_available
+
+        return {"card": card_checkout_available(), "invoice": InvoiceSettings.accepting(), "contact": True}
