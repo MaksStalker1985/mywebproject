@@ -186,7 +186,8 @@ def _fact_sheet(request, product):
         (_("Жанр / категория"), product.genre),
         (_("Платформа"), product.get_platform_display()),
         (_("Версия"), product.version),
-        (_("Цена"), _("Бесплатно") if product.is_free else f"{product.price:g} {product.currency}"),
+        (_("Цена"), _("Цена по запросу") if product.price_on_request else
+         _("Бесплатно") if product.is_free else f"{product.price:g} {product.currency}"),
         (_("Страница"), request.build_absolute_uri(product.get_absolute_url())),
     ]
     lines += [f"{label}: {value}" for label, value in facts if value]
@@ -265,7 +266,9 @@ def llms_txt(request):
         ]
         for p in _published_products():
             facts = [f"version {p.version} ({p.get_release_stage_display()})", p.get_platform_display()]
-            if p.is_free:
+            if p.price_on_request:
+                facts.append("price on request")
+            elif p.is_free:
                 facts.append("free")
             else:
                 facts.append(f"{p.price:g} {p.currency}")

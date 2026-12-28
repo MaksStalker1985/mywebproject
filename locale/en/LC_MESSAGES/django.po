@@ -6100,3 +6100,23 @@ msgstr "Total"
 #, python-format
 msgid "Место %(n)s"
 msgstr "Seat %(n)s"
+
+msgid "цена по запросу"
+msgstr "price on request"
+
+msgid ""
+"Цена не показывается и купить на сайте нельзя: кнопка «Запросить "
+"предложение» ведёт к форме корпоративного заказа."
+msgstr ""
+"The price is not shown and the product can't be bought on the site: the "
+"\"Request a quote\" button leads to the corporate order form."
+
+msgid "Предложение под ваш проект"
+msgstr "A quote for your project"
+
+#, python-format
+msgid "%(title)s для вашего проекта"
+msgstr "%(title)s for your project"
+
+msgid "Расскажите о проекте — мы подготовим коммерческое предложение."
+msgstr "Tell us about your project and we'll prepare a commercial offer."

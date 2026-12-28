@@ -243,7 +243,8 @@ def product_detail(request, slug):
                                  if len({x["quote"].price for x in for_sale}) > 1 else None),
             "selected_edition": selected["edition"] if selected else None,
             "owned_edition_names": [x["edition"].loc_name for x in editions if x["owned"]],
-            "corporate_url": _corporate_url(product) if product.corporate_orders and not product.is_free else "",
+            "corporate_url": (_corporate_url(product) if (product.corporate_orders or product.price_on_request)
+                              and not product.is_free else ""),
             "visitor_os": os_name,
             "download_buttons": download_buttons,
             "other_downloads": other_downloads,
@@ -329,6 +330,13 @@ def _structured_data(request, product):
             "url": request.build_absolute_uri(product.get_absolute_url()),
         },
     }
+    if product.price_on_request:
+        data.pop("offers")  # цены нет — предложения без цены поисковики не принимают
+        if product.developer:
+            data["author"] = {"@type": "Person", "name": product.developer}
+        if product.cover:
+            data["image"] = request.build_absolute_uri(product.cover.url)
+        return data
     if product.sale:
         data["offers"]["priceValidUntil"] = product.sale.ends_at.date().isoformat()
     priced = [e for e in product.active_editions if e.price is not None]

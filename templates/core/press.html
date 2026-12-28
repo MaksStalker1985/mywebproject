@@ -54,7 +54,7 @@
         <dt>{% translate "Тип" %}</dt><dd>{{ p.get_kind_display }}{% if p.genre %} · {{ p.genre }}{% endif %}</dd>
         <dt>{% translate "Платформа" %}</dt><dd>{{ p.get_platform_display }}</dd>
         <dt>{% translate "Версия" %}</dt><dd>{{ p.version }}</dd>
-        <dt>{% translate "Цена" %}</dt><dd>{% if p.is_free %}{% translate "Бесплатно" %}{% else %}{{ p.price|floatformat:"-2" }} {{ p.currency }}{% endif %}</dd>
+        <dt>{% translate "Цена" %}</dt><dd>{% if p.price_on_request %}{% translate "Цена по запросу" %}{% elif p.is_free %}{% translate "Бесплатно" %}{% else %}{{ p.price|floatformat:"-2" }} {{ p.currency }}{% endif %}</dd>
         <dt>{% translate "Страница" %}</dt><dd><a href="{{ p.get_absolute_url }}">{{ request.get_host }}{{ p.get_absolute_url }}</a></dd>
       </dl>
       {% if p.feature_list %}<ul class="price-points">{% for f in p.feature_list %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}

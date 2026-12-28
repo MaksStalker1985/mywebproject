@@ -188,6 +188,11 @@ class Product(models.Model):
         _("корпоративные заказы"), default=True,
         help_text=_("Кнопка «Корпоративный заказ»: компания пишет, сколько нужно лицензий и какое издание, "
                     "и получает предложение от производителя."))
+    # Цена по запросу: вместо цены и «Купить» — «Запросить предложение» (оборудование под проект и т. п.)
+    price_on_request = models.BooleanField(
+        _("цена по запросу"), default=False,
+        help_text=_("Цена не показывается и купить на сайте нельзя: кнопка «Запросить предложение» ведёт к "
+                    "форме корпоративного заказа."))
     # Есть издания с разной ценой: в карточках и каталоге цена показывается как «от …» (обновляется сама)
     price_from = models.BooleanField(_("цена «от»"), default=False, editable=False)
     platform = models.CharField(_("платформа"), max_length=10, choices=Platform.choices, default=Platform.WINDOWS)
@@ -264,7 +269,7 @@ class Product(models.Model):
 
     @property
     def is_free(self):
-        return self.price <= 0
+        return self.price <= 0 and not self.price_on_request
 
     @property
     def currency(self):
@@ -496,7 +501,7 @@ class Product(models.Model):
     # --- Способы оплаты
     def payment_options(self):
         """Какие способы оплаты показать покупателю: включены у продукта и доступны на сайте."""
-        if self.is_free:
+        if self.is_free or self.price_on_request:
             return {"card": False, "invoice": False, "contact": False}
         from payments.models import InvoiceSettings
         from payments.providers import card_checkout_available
@@ -539,7 +544,9 @@ class Product(models.Model):
     def trust_points(self):
         """Короткие доводы в пользу покупки под кнопками: [(иконка, текст)]."""
         points = []
-        if not self.is_free:
+        if self.price_on_request:
+            points.append(("users", _("Предложение под ваш проект")))
+        elif not self.is_free:
             if self.is_shareware:
                 points.append(("play", _("Сначала попробуйте бесплатно")))
             elif self.has_demo:

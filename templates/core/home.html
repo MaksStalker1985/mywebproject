@@ -73,6 +73,10 @@
           <small class="muted">{% if p.release_stage != "release" %}{{ p.get_release_stage_display }}{% else %}{% translate "Скачивание без оплаты" %}{% endif %}</small>
           {% if p.has_downloads %}<a class="btn btn-free" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% if p.release_stage == "alpha" %}{% translate "Скачать альфу" %}{% elif p.release_stage == "beta" %}{% translate "Скачать бету" %}{% else %}{% translate "Скачать" %}{% endif %}</a>{% endif %}
           {% if p.release_stage != "release" and nav_pages.roadmap %}<a class="btn btn-ghost" href="{{ nav_pages.roadmap.get_absolute_url }}">{% icon "roadmap" 18 %} {% translate "План развития" %}</a>{% endif %}
+        {% elif p.price_on_request %}
+          <strong class="price">{% translate "Цена по запросу" %}</strong>
+          <small class="muted">{% translate "Предложение под ваш проект" %}</small>
+          <a class="btn" href="{{ p.get_absolute_url }}">{% translate "Подробнее" %}</a>
         {% else %}
           {% with sale=p.sale %}
           {% if sale %}<span class="sale-flag">🔥 −{{ sale.percent }}% · {{ sale.title }}</span><s class="old-price">{{ p.price|floatformat:"2" }}</s>{% endif %}

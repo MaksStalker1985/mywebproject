@@ -37,7 +37,8 @@
     {% endif %}
     <div class="buy-panel">
     <p class="price-line">
-      {% if product.is_free %}<strong class="free">{% translate "Бесплатно" %}</strong>
+      {% if product.price_on_request %}<strong>{% translate "Цена по запросу" %}</strong>
+      {% elif product.is_free %}<strong class="free">{% translate "Бесплатно" %}</strong>
       {% elif price_from_quote %}<span class="muted">{% translate "от" %}</span> {% if price_from_quote.discounted %}<s class="old-price">{{ price_from_quote.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ price_from_quote.price|floatformat:"-2" }} {{ product.currency }}</strong>
       {% else %}{% if quote.discounted %}<s class="old-price">{{ quote.list_price|floatformat:"-2" }}</s> {% endif %}<strong>{{ quote.price|floatformat:"-2" }} {{ product.currency }}</strong>
         {% if quote.discounted %}<span class="discount-tag">−{{ quote.percent }}%</span>{% endif %}
@@ -68,7 +69,7 @@
     </div>
     {% endif %}
     <div class="hero-actions" id="downloads">
-      {% if not product.has_downloads and not product.has_demo %}
+      {% if not product.has_downloads and not product.has_demo and not product.price_on_request %}
         <span class="btn btn-lg disabled">{% translate "Скоро будет доступно" %}</span>
       {% endif %}
       {% if testing_locked %}
@@ -84,6 +85,8 @@
       {% if can_buy %}
         {# Одна кнопка → окно со способами оплаты; без входа там же указывается e-mail #}
         <button type="button" class="btn btn-lg{% if download_buttons and not download_buttons.0.demo %} btn-ghost{% endif %}" data-open-dialog="pay-dialog">💳 {% if product.is_shareware %}{% translate "Купить лицензию" %}{% else %}{% translate "Купить" %}{% endif %}</button>
+      {% elif product.price_on_request and corporate_url %}
+        <a class="btn btn-lg" href="{{ corporate_url }}">✉️ {% translate "Запросить предложение" %}</a>
       {% elif product.has_downloads and not owned and not testing_locked %}
         <span class="btn btn-lg disabled">{% translate "Покупка временно недоступна" %}</span>
       {% endif %}
@@ -102,7 +105,7 @@
     </details>
     {% endif %}
     {% if product.has_demo and not owned %}<p class="muted small" id="demo">{% if product.demo_note %}{% blocktranslate with note=product.demo_note %}Демо-версия бесплатна, ограничения: {{ note }}.{% endblocktranslate %}{% else %}{% translate "Демо-версия бесплатна — попробуйте перед покупкой." %}{% endif %}</p>{% endif %}
-    {% if not product.is_free and not owned %}
+    {% if not product.is_free and not owned and not product.price_on_request %}
       {% url 'core:page' 'terms' as terms_url %}{% url 'core:page' 'refunds' as refunds_url %}
       {% if product.is_shareware %}
       <p class="muted small buy-note">{% blocktranslate %}Покупая лицензию, вы соглашаетесь с <a href="{{ terms_url }}">условиями использования</a>. Пожалуйста, оцените программу в пробный период до покупки — условия возврата описаны в <a href="{{ refunds_url }}">правилах возврата</a>.{% endblocktranslate %}</p>
@@ -290,7 +293,18 @@
 </section>
 {% endif %}
 
-{% if can_buy or download_buttons %}
+{% if product.price_on_request and corporate_url and not can_buy %}
+<section class="cta-band">
+  <div>
+    <h2>{% blocktranslate with title=product.title %}{{ title }} для вашего проекта{% endblocktranslate %}</h2>
+    <p class="muted">{% translate "Расскажите о проекте — мы подготовим коммерческое предложение." %}</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-lg" href="{{ corporate_url }}">✉️ {% translate "Запросить предложение" %}</a>
+    <a class="btn btn-lg btn-ghost" href="{% url 'core:contact' %}?product={{ product.pk }}">{% translate "Задать вопрос" %}</a>
+  </div>
+</section>
+{% elif can_buy or download_buttons %}
 <section class="cta-band">
   <div>
     <h2>{% if can_buy %}{% blocktranslate with title=product.title %}Начните работать с {{ title }}{% endblocktranslate %}{% else %}{% blocktranslate with title=product.title %}Скачайте {{ title }}{% endblocktranslate %}{% endif %}</h2>
