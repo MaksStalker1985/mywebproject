@@ -53,6 +53,7 @@ urlpatterns = [
     path("orders/<int:pk>/status/", views.OrderStatusView.as_view(), name="order_status"),
     path("orders/<int:pk>/refund/", views.OrderRefundView.as_view(), name="order_refund"),
     path("home/", views.HomeSettingsView.as_view(), name="home_settings"),
+    path("site/", views.SiteContentView.as_view(), name="site_content"),
     path("reviews/", views.ReviewListView.as_view(), name="reviews"),
     path("promotions/", views.PromotionsView.as_view(), name="promotions"),
     path("festive/", views.FestiveSettingsView.as_view(), name="festive"),

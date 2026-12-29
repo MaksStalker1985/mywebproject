@@ -338,3 +338,31 @@ class MarketingSettings(models.Model):
     def is_ready(self):
         return (self.analytics == "plausible" and bool(self.analytics_domain)) or \
                (self.analytics == "umami" and bool(self.analytics_site_id))
+
+
+class SiteContent(models.Model):
+    """Свои тексты и картинки вместо встроенных в шаблоны (core/site_content.py). Одна запись."""
+
+    texts = models.JSONField(default=dict, blank=True)   # ключ → {"ru": …, "en": …, "uk": …}
+    images = models.JSONField(default=dict, blank=True)  # ключ → имя файла в media
+    updated_at = models.DateTimeField(_("обновлено"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("тексты и картинки сайта")
+        verbose_name_plural = _("тексты и картинки сайта")
+
+    def __str__(self):
+        return str(_("Тексты и картинки сайта"))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+
+        return reverse("core:home")

@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -164,7 +165,7 @@ class CatalogFormView(StaffRequiredMixin, View):
         return s, obj
 
     def _render(self, request, section, s, form, obj):
-        return render(request, "dashboard/form.html", {
+        return TemplateResponse(request, "dashboard/form.html", {
             "form": form, "object": obj,
             "heading": (str(obj) if obj else _("Новый объект: %(what)s") % {"what": s["one"]}),
             "back_url": reverse("dashboard:licensing", args=[section]),
@@ -179,7 +180,7 @@ class CatalogFormView(StaffRequiredMixin, View):
         s, obj = self._get(section, pk)
         form = s["form"](request.POST, instance=obj)
         if form.is_valid():
-            saved = form.save()
+            saved = self.object = form.save()
             messages.success(request, _("Сохранено: «%(obj)s».") % {"obj": saved})
             return redirect("dashboard:licensing", section)
         return self._render(request, section, s, form, obj)

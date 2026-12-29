@@ -6,8 +6,9 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404, JsonResponse
+from django.http.multipartparser import MultiPartParserError
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.translation import gettext as _
@@ -46,13 +47,13 @@ def write_log(request, action, target="", ok=True, details="", **extra):
         device=device, device_name=device.name if device else extra.pop("device_name", ""), **extra)
 
 
-def _json_body(request):
+def _json_body(request, limit):
     if request.method != "POST":
         return {}
     if request.content_type != "application/json":
         raise ApiError("invalid_request", _("Ожидается запрос в формате JSON."), 415)
     try:
-        if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_BODY:
+        if int(request.META.get("CONTENT_LENGTH") or 0) > limit:
             raise ApiError("invalid_request", _("Слишком большой запрос."), 413)
         data = json.loads(request.body or b"{}")
     except (ValueError, UnicodeDecodeError):
@@ -74,9 +75,9 @@ def _authenticate_device(request):
     request.admin_device, request.user = device, device.user
 
 
-def api(*methods, public=False):
+def api(*methods, public=False, max_body=MAX_BODY, multipart=False, raw=False):
     """Адрес API: только HTTPS (кроме разработки), вход по токену, ошибки — всегда JSON. Cookie сайта
-    не учитываются, поэтому CSRF-токен не нужен."""
+    не учитываются, поэтому CSRF-токен не нужен. multipart — разрешены картинки, raw — тело читает сам адрес."""
     def decorator(view):
         @csrf_exempt
         @functools.wraps(view)
@@ -88,7 +89,8 @@ def api(*methods, public=False):
                     raise ApiError("method_not_allowed", _("Метод не поддерживается."), 405)
                 if not public:
                     _authenticate_device(request)
-                request.data = _json_body(request)
+                form = multipart and request.content_type == "multipart/form-data"
+                request.data = {} if raw or form else _json_body(request, max_body)
                 response = JsonResponse(view(request, *args, **kwargs))
             except ApiError as exc:
                 response = error(exc.code, exc.message, exc.status, **exc.extra)
@@ -96,6 +98,8 @@ def api(*methods, public=False):
                 response = error("forbidden", str(exc) or _("Недостаточно прав."), 403)
             except Http404:
                 response = error("not_found", _("Не найдено."), 404)
+            except (MultiPartParserError, SuspiciousOperation):
+                response = error("invalid_request", _("Не удалось разобрать запрос."), 400)
             except Exception:
                 log.exception("Ошибка API администратора: %s %s", request.method, request.path)
                 response = error("server_error", _("Ошибка на сервере. Подробности — в журнале сайта."), 500)

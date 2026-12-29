@@ -129,7 +129,8 @@ class TokenTests(ApiTestCase):
         for pattern in urlpatterns:
             if pattern.name == "login":
                 continue
-            args = [1] if "<int:pk>" in str(pattern.pattern) else []
+            values = {"int": 1, "slug": "home", "uuid": "0" * 8 + "-0000-0000-0000-" + "0" * 12}
+            args = [v for kind, v in values.items() if f"<{kind}:" in str(pattern.pattern)]
             for method in ("GET", "POST"):
                 resp = self.call(method, pattern.name, {}, *args, token="")
                 self.assertIn(resp.status_code, (401, 405), pattern.name)

@@ -88,6 +88,7 @@ class AdminLog(models.Model):
         DISKFORGE_EDIT = "diskforge_edit", _("Данные заказа DiskForge")
         DISKFORGE_ISSUE = "diskforge_issue", _("Выдача лицензии DiskForge")
         MESSAGE = "message", _("Обращение")
+        CONTENT = "content", _("Изменение на сайте")
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("пользователь"), on_delete=models.SET_NULL,
                              null=True, blank=True, related_name="+")

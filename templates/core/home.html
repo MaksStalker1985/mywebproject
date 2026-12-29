@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n icons %}
+{% load static i18n icons site_content %}
 {% block title %}{% translate "Главная" %}{% endblock %}
 {% block body_class %}page-home{% endblock %}
 {% block extra_head %}
@@ -26,8 +26,8 @@
     {% elif hero_shots %}
     {% for shot in hero_shots %}<img class="hero-shot hero-shot-{{ forloop.counter }}" src="{{ shot.url }}" alt="">{% endfor %}
     {% else %}
-    <img class="logo-for-light hero-emblem-img" src="{% static 'img/emblem-light.webp' %}" alt="" width="231" height="256">
-    <img class="logo-for-dark hero-emblem-img" src="{% static 'img/emblem-dark.webp' %}" alt="" width="286" height="256">
+    <img class="logo-for-light hero-emblem-img" src="{% site_image 'emblem_light' %}" alt="" width="231" height="256">
+    <img class="logo-for-dark hero-emblem-img" src="{% site_image 'emblem_dark' %}" alt="" width="286" height="256">
     {% endif %}
   </div>
   <div class="home-hero-text">
@@ -41,10 +41,10 @@
   </div>
   {% if home.show_stats %}
   <ul class="hero-perks">
-    <li>{% icon "zap" 30 %}<span><strong>{% translate "Напрямую от разработчика" %}</strong><small>{% translate "Без посредников и перекупщиков" %}</small></span></li>
-    <li>{% icon "shield" 30 %}<span><strong>{% translate "Безопасная покупка" %}</strong><small>{% if paddle %}{% translate "Оплата через Paddle" %}{% else %}{% translate "Защищённые платежи" %}{% endif %}</small></span></li>
-    <li>{% icon "refresh" 30 %}<span><strong>{% translate "Регулярные обновления" %}</strong><small>{% translate "Постоянные улучшения" %}</small></span></li>
-    <li>{% icon "headset" 30 %}<span><strong>{% translate "Личная поддержка" %}</strong><small>{% translate "Помощь напрямую от автора" %}</small></span></li>
+    <li>{% icon "zap" 30 %}<span><strong>{% site_text "perk1_title" %}</strong><small>{% site_text "perk1_text" %}</small></span></li>
+    <li>{% icon "shield" 30 %}<span><strong>{% site_text "perk2_title" %}</strong><small>{% if paddle %}{% translate "Оплата через Paddle" as paddle_text %}{% site_text "perk2_text" paddle_text %}{% else %}{% site_text "perk2_text" %}{% endif %}</small></span></li>
+    <li>{% icon "refresh" 30 %}<span><strong>{% site_text "perk3_title" %}</strong><small>{% site_text "perk3_text" %}</small></span></li>
+    <li>{% icon "headset" 30 %}<span><strong>{% site_text "perk4_title" %}</strong><small>{% site_text "perk4_text" %}</small></span></li>
   </ul>
   {% endif %}
 </section>
@@ -98,18 +98,18 @@
 
 {% if home.show_forum %}
 <nav class="quick-links" aria-label="{% translate 'Быстрые ссылки' %}">
-  {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}">{% icon "book" 30 %}<span><strong>{% translate "Документация" %}</strong><small>{% translate "Руководства и инструкции" %}</small></span></a>{% endif %}
-  <a href="{% url 'news:list' %}?tag=update">{% icon "refresh" 30 %}<span><strong>{% translate "Что нового" %}</strong><small>{% translate "История версий" %}</small></span></a>
-  {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% icon "roadmap" 30 %}<span><strong>{% translate "План развития" %}</strong><small>{% translate "Что готовится" %}</small></span></a>{% endif %}
-  <a href="{% url 'forum:index' %}">{% icon "users" 30 %}<span><strong>{% translate "Форум сообщества" %}</strong><small>{% translate "Обсуждения и предложения" %}</small></span></a>
-  <a href="{% url 'core:contact' %}">{% icon "headset" 30 %}<span><strong>{% translate "Поддержка" %}</strong><small>{% translate "Техническая помощь" %}</small></span></a>
+  {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}">{% icon "book" 30 %}<span><strong>{% site_text "link_docs_title" %}</strong><small>{% site_text "link_docs_text" %}</small></span></a>{% endif %}
+  <a href="{% url 'news:list' %}?tag=update">{% icon "refresh" 30 %}<span><strong>{% site_text "link_news_title" %}</strong><small>{% site_text "link_news_text" %}</small></span></a>
+  {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% icon "roadmap" 30 %}<span><strong>{% site_text "link_roadmap_title" %}</strong><small>{% site_text "link_roadmap_text" %}</small></span></a>{% endif %}
+  <a href="{% url 'forum:index' %}">{% icon "users" 30 %}<span><strong>{% site_text "link_forum_title" %}</strong><small>{% site_text "link_forum_text" %}</small></span></a>
+  <a href="{% url 'core:contact' %}">{% icon "headset" 30 %}<span><strong>{% site_text "link_support_title" %}</strong><small>{% site_text "link_support_text" %}</small></span></a>
 </nav>
 {% endif %}
 
 {% if home.show_latest %}
 <section class="home-section news-row">
   <div>
-    <div class="section-head"><h2>{% translate "Последние новости" %}</h2><a class="more-link" href="{% url 'news:list' %}">{% translate "Все новости" %} {% icon "arrow-right" 16 %}</a></div>
+    <div class="section-head"><h2>{% site_text "news_title" %}</h2><a class="more-link" href="{% url 'news:list' %}">{% translate "Все новости" %} {% icon "arrow-right" 16 %}</a></div>
     <div class="news-cards">
       {% for n in news_items %}{% include "news/_card.html" %}{% endfor %}
       {% for p in product_updates %}

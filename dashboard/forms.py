@@ -386,7 +386,9 @@ class HomeSettingsForm(forms.ModelForm):
             + ["hero_image", "show_stats", "show_featured"] + [f"featured_title_{l}" for l in LANGS]
             + ["show_latest", "show_forum"]
         )
-        widgets = {f"lead_{l}": forms.Textarea(attrs={"rows": 3}) for l in LANGS}
+        # Заголовок бывает в две строки (как стандартный) — однострочное поле потеряло бы перенос
+        widgets = {f"{name}_{l}": forms.Textarea(attrs={"rows": rows})
+                   for name, rows in (("title", 2), ("lead", 3)) for l in LANGS}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -725,3 +727,90 @@ class CampaignForm(forms.ModelForm):
         if data.get("button_text_ru") and not data.get("button_url"):
             self.add_error("button_url", _("Укажите, куда ведёт кнопка."))
         return data
+
+
+class _StoredImage:
+    """Сохранённая картинка для виджета выбора файла: имя и адрес."""
+
+    def __init__(self, name):
+        from django.core.files.storage import default_storage
+
+        self.name, self.url = name, default_storage.url(name)
+
+    def __str__(self):
+        return self.name.rsplit("/", 1)[-1]
+
+
+class SiteContentForm(forms.ModelForm):
+    """Тексты и картинки, встроенные в шаблоны сайта. Список — в core/site_content.py."""
+
+    MAX_IMAGE = 5 * 1024 * 1024
+    # SVG не принимаем: в нём может быть скрипт
+    EXTENSIONS = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp", "GIF": "gif"}
+
+    class Meta:
+        from core.models import SiteContent
+
+        model = SiteContent
+        fields = []
+
+    def __init__(self, *args, **kwargs):
+        from core import site_content
+
+        super().__init__(*args, **kwargs)
+        self.groups = {}
+        for group, texts in site_content.TEXTS.items():
+            for key, default in texts.items():
+                saved = self.instance.texts.get(key) or {}
+                for lang in LANGS:
+                    name = f"{key}_{lang}"
+                    self.fields[name] = forms.CharField(
+                        label=f"{group} · {default} ({lang.upper()})", required=False, max_length=400,
+                        initial=saved.get(lang, ""),
+                        help_text=_("Пусто — стандартный текст.") if lang == "ru"
+                        else _("Пусто — русский вариант (или стандартный перевод)."))
+                    self.groups[name] = group
+        for key, (label, _default) in site_content.IMAGES.items():
+            saved = self.instance.images.get(key)
+            self.fields[key] = forms.ImageField(
+                label=label, required=False, initial=_StoredImage(saved) if saved else None,
+                help_text=_("PNG, JPG, WebP или GIF до 5 МБ. Пусто — стандартная картинка."))
+            self.groups[key] = _("Картинки")
+
+    def clean(self):
+        from core import site_content
+
+        data = super().clean()
+        for key in site_content.IMAGES:
+            image = data.get(key)
+            if isinstance(image, UploadedFile):
+                if image.size > self.MAX_IMAGE:
+                    self.add_error(key, _("Картинка больше 5 МБ."))
+                elif image.image.format not in self.EXTENSIONS:
+                    self.add_error(key, _("Подходят PNG, JPG, WebP и GIF."))
+        return data
+
+    def save(self, commit=True):
+        from django.core.files.storage import default_storage
+
+        from core import site_content
+
+        texts = {}
+        for key in site_content.DEFAULTS:
+            values = {lang: self.cleaned_data[f"{key}_{lang}"] for lang in LANGS if self.cleaned_data[f"{key}_{lang}"]}
+            if values:
+                texts[key] = values
+        images, old = dict(self.instance.images), []
+        for key in site_content.IMAGES:
+            image = self.cleaned_data.get(key)
+            if isinstance(image, UploadedFile):
+                old.append(images.get(key))
+                name = f"covers/site/{key}-{uuid.uuid4().hex[:8]}.{self.EXTENSIONS[image.image.format]}"
+                images[key] = default_storage.save(name, image)
+            elif image is False:  # отмечено «Очистить»
+                old.append(images.pop(key, None))
+        self.instance.texts, self.instance.images = texts, images
+        self.instance.save()
+        for name in filter(None, old):
+            default_storage.delete(name)
+        return self.instance

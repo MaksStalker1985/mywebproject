@@ -6,7 +6,8 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.http import HttpResponseBadRequest
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
@@ -44,7 +45,7 @@ class PaddleSettingsView(UserPassesTestMixin, View):
                 "problems": paddle_config_problems(paddle.panel_config(mode)),
                 "unreadable": bool(keys.api_key_enc and not keys.api_key),
             })
-        return render(request, "dashboard/paddle_settings.html", {
+        return TemplateResponse(request, "dashboard/paddle_settings.html", {
             "blocks": blocks, "active": active, "active_title": _title(active) if active else "",
             "file_keys": bool(paddle.file_config().api_key),
             "payment_link": paddle.payment_link_url(), "webhook": paddle.webhook_url(),

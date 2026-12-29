@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import content, views
 
 app_name = "adminapi"
 
@@ -20,4 +20,11 @@ urlpatterns = [
     path("diskforge/<int:pk>/issue/", views.diskforge_issue, name="diskforge_issue"),
     path("messages/", views.contact_messages, name="messages"),
     path("messages/<int:pk>/", views.contact_message_update, name="message_update"),
+    path("sections/", content.sections, name="sections"),
+    path("sections/<slug:key>/", content.items, name="section_items"),
+    path("sections/<slug:key>/form/", content.form, name="section_form"),
+    path("sections/<slug:key>/action/", content.act, name="section_action"),
+    path("uploads/", content.upload_create, name="upload_create"),
+    path("uploads/<uuid:pk>/", content.upload_detail, name="upload_detail"),
+    path("uploads/<uuid:pk>/chunk/", content.upload_chunk, name="upload_chunk"),
 ]

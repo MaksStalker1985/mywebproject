@@ -1,4 +1,4 @@
-{% load static i18n avatars seo icons %}<!doctype html>
+{% load static i18n avatars seo icons site_content %}<!doctype html>
 {% get_current_language as LANG %}
 <html lang="{{ LANG }}" data-theme="dark">
 <head>
@@ -16,16 +16,16 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · TechVault</title>
-  <meta name="description" content="{% block description %}{% translate "TechVault — официальный магазин игр и программ: покупка, скачивание и обновления напрямую от производителя." %}{% endblock %}">
+  <meta name="description" content="{% block description %}{% site_text "description" %}{% endblock %}">
   <meta name="theme-color" content="#070814" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#eef3f8" media="(prefers-color-scheme: light)">
   <meta name="color-scheme" content="dark light">
   <meta property="og:site_name" content="TechVault">
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
   <meta property="og:title" content="{% block og_title %}TechVault{% endblock %}">
-  <meta property="og:description" content="{% block og_description %}{% translate "TechVault — официальный магазин игр и программ: покупка, скачивание и обновления напрямую от производителя." %}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{% site_text "description" %}{% endblock %}">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
-  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% site_image 'og_image' %}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% elif LANGUAGE_CODE == 'uk' %}uk_UA{% else %}ru_RU{% endif %}">
   {% block robots %}{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
@@ -35,7 +35,7 @@
   {% if marketing.bing_verification %}<meta name="msvalidate.01" content="{{ marketing.bing_verification }}">{% endif %}
   {% if marketing.track %}{% include "_analytics.html" %}{% endif %}
   {% block extra_head %}{% endblock %}
-  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" sizes="64x64">
+  <link rel="icon" href="{% site_image 'favicon' %}" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <script src="{% static 'js/gallery.js' %}" defer></script>
@@ -50,36 +50,36 @@
 <header class="site-header">
   <div class="container header-row">
     <a class="logo" href="{% url 'core:home' %}" aria-label="TechVault — {% translate 'Главная' %}">
-      <img class="logo-img logo-for-light" src="{% static 'img/logo-header-light.webp' %}" alt="techvault.tech" width="342" height="96">
-      <img class="logo-img logo-for-dark" src="{% static 'img/logo-header-dark.webp' %}" alt="techvault.tech" width="318" height="96">
+      <img class="logo-img logo-for-light" src="{% site_image 'logo_light' %}" alt="techvault.tech" width="342" height="96">
+      <img class="logo-img logo-for-dark" src="{% site_image 'logo_dark' %}" alt="techvault.tech" width="318" height="96">
     </a>
-    <span class="logo-tagline">{% translate "Программы и симуляторы" %}<br>{% translate "от независимого разработчика" %}</span>
+    <span class="logo-tagline">{% site_text "tagline1" %}<br>{% site_text "tagline2" %}</span>
 
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="{% translate 'Меню' %}">
     <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
 
     <nav class="main-nav">
       {% url 'core:home' as home_url %}{% url 'core:pricing' as pricing_url %}{% url 'catalog:list' as catalog_url %}{% url 'forum:index' as forum_url %}{% url 'core:contact' as contact_url %}{% url 'news:list' as news_url %}
-      <a href="{{ home_url }}" {% if request.path == home_url %}class="active"{% endif %}>{% translate "Главная" %}</a>
+      <a href="{{ home_url }}" {% if request.path == home_url %}class="active"{% endif %}>{% site_text "menu_home" %}</a>
       <div class="nav-drop{% if catalog_url in request.path %} active{% endif %}">
-        <a href="{{ catalog_url }}" class="nav-drop-toggle{% if catalog_url in request.path %} active{% endif %}">{% translate "Продукты" %} {% icon "chevron-down" 14 %}</a>
+        <a href="{{ catalog_url }}" class="nav-drop-toggle{% if catalog_url in request.path %} active{% endif %}">{% site_text "menu_products" %} {% icon "chevron-down" 14 %}</a>
         <div class="nav-drop-menu">
           <a href="{% url 'catalog:software' %}">{% translate "Программы" %}</a>
           <a href="{% url 'catalog:games' %}">{% translate "Игры" %}</a>
           <a href="{{ catalog_url }}">{% translate "Все продукты" %}</a>
         </div>
       </div>
-      <a href="{{ pricing_url }}" {% if request.path == pricing_url %}class="active"{% endif %}>{% translate "Цены" %}</a>
-      {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}" {% if request.path == nav_pages.docs.get_absolute_url %}class="active"{% endif %}>{% translate "Документация" %}</a>{% endif %}
+      <a href="{{ pricing_url }}" {% if request.path == pricing_url %}class="active"{% endif %}>{% site_text "menu_pricing" %}</a>
+      {% if nav_pages.docs %}<a href="{{ nav_pages.docs.get_absolute_url }}" {% if request.path == nav_pages.docs.get_absolute_url %}class="active"{% endif %}>{% site_text "menu_docs" %}</a>{% endif %}
       <div class="nav-drop{% if forum_url in request.path or news_url in request.path %} active{% endif %}">
-        <a href="{{ forum_url }}" class="nav-drop-toggle{% if forum_url in request.path or news_url in request.path %} active{% endif %}">{% translate "Сообщество" %} {% icon "chevron-down" 14 %}</a>
+        <a href="{{ forum_url }}" class="nav-drop-toggle{% if forum_url in request.path or news_url in request.path %} active{% endif %}">{% site_text "menu_community" %} {% icon "chevron-down" 14 %}</a>
         <div class="nav-drop-menu">
           <a href="{{ forum_url }}">{% translate "Форум" %}</a>
           <a href="{{ news_url }}">{% translate "Новости" %}</a>
           {% if nav_pages.roadmap %}<a href="{{ nav_pages.roadmap.get_absolute_url }}">{% translate "План развития" %}</a>{% endif %}
         </div>
       </div>
-      <a href="{{ contact_url }}" {% if request.path == contact_url %}class="active"{% endif %}>{% translate "Поддержка" %}</a>
+      <a href="{{ contact_url }}" {% if request.path == contact_url %}class="active"{% endif %}>{% site_text "menu_support" %}</a>
     </nav>
 
     <div class="header-tools">
@@ -131,9 +131,9 @@
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <img class="logo-img logo-for-light" src="{% static 'img/logo-header-light.webp' %}" alt="techvault.tech" width="342" height="96">
-      <img class="logo-img logo-for-dark" src="{% static 'img/logo-header-dark.webp' %}" alt="techvault.tech" width="318" height="96">
-      <p class="muted small">{% translate "Программы и симуляторы от независимого разработчика — напрямую, без посредников." %}</p>
+      <img class="logo-img logo-for-light" src="{% site_image 'logo_light' %}" alt="techvault.tech" width="342" height="96">
+      <img class="logo-img logo-for-dark" src="{% site_image 'logo_dark' %}" alt="techvault.tech" width="318" height="96">
+      <p class="muted small">{% site_text "footer_about" %}</p>
       <a href="mailto:{{ support_email }}">{% icon "mail" 16 %} {{ support_email }}</a>
     </div>
     <nav aria-label="{% translate 'Продукты' %}">
@@ -157,7 +157,7 @@
       {% for p in footer_pages %}<a href="{{ p.get_absolute_url }}">{{ p.title }}</a>{% endfor %}
     </nav>
   </div>
-  <div class="container footer-bottom muted small">© {% now "Y" %} TechVault. {% translate "Игры и программы от производителя." %}</div>
+  <div class="container footer-bottom muted small">© {% now "Y" %} TechVault. {% site_text "footer_bottom" %}</div>
 </footer>
 <script>
   (function () {

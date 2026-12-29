@@ -6685,3 +6685,366 @@ msgstr ""
 "Computers signed in to the TechVault Admin app. If a computer is lost or "
 "used by someone else, disconnect it here. After a password change, or after "
 "%(idle_days)s days without use, the app asks to sign in again."
+
+msgid "Этот раздел доступен только суперпользователю."
+msgstr "This section is available to superusers only."
+
+msgid "Проверьте отмеченные поля."
+msgstr "Check the highlighted fields."
+
+msgid "Это действие сейчас недоступно. Обновите список."
+msgstr "This action is not available now. Refresh the list."
+
+msgid "Подтвердите действие."
+msgstr "Confirm the action."
+
+msgid "Действие не выполнено."
+msgstr "The action was not performed."
+
+msgid "Готово."
+msgstr "Done."
+
+msgid "Изменение на сайте"
+msgstr "Site change"
+
+msgid "Удалить нельзя: запись используется в других разделах или заказах."
+msgstr "Cannot delete: the record is used in other sections or orders."
+
+#, python-format
+msgid "Неизвестное поле: %(name)s."
+msgstr "Unknown field: %(name)s."
+
+#, python-format
+msgid ""
+"Пока форма была открыта, эти поля изменили на сайте: %(names)s. Откройте "
+"форму заново и повторите правку."
+msgstr ""
+"While the form was open, these fields were changed on the site: %(names)s. "
+"Reopen the form and repeat your edit."
+
+msgid "Сохранён. Оставьте пустым, чтобы не менять."
+msgstr "Saved. Leave empty to keep it."
+
+msgid "Сайт"
+msgstr "Site"
+
+msgid "Люди и доступ"
+msgstr "People and access"
+
+msgid "без метки"
+msgstr "no tag"
+
+msgid "Тексты и картинки сайта"
+msgstr "Site texts and images"
+
+msgid "Источники продаж"
+msgstr "Sales sources"
+
+msgid "Главные темы"
+msgstr "Main topics"
+
+msgid "Подтемы"
+msgstr "Subtopics"
+
+msgid "Компьютеры с программой"
+msgstr "Computers with the app"
+
+msgid "Не указан родительский объект."
+msgstr "The parent object is not specified."
+
+msgid "Добавить альфа-тестировщика"
+msgstr "Add an alpha tester"
+
+msgid "Добавить бета-тестировщика"
+msgstr "Add a beta tester"
+
+#, python-format
+msgid "Заказов: %(orders)s · подписчиков: %(subs)s"
+msgstr "Orders: %(orders)s · subscribers: %(subs)s"
+
+msgid "Новые скриншоты добавляются в форме продукта."
+msgstr "New screenshots are added in the product form."
+
+msgid "Вместе с темой удаляются её подтемы и публикации."
+msgstr "Deleting a topic also deletes its subtopics and posts."
+
+msgid "Вместе с подтемой удаляются её публикации."
+msgstr "Deleting a subtopic also deletes its posts."
+
+msgid "Имя или e-mail"
+msgstr "Name or e-mail"
+
+msgid "Участники удалённой группы переходят в группу по умолчанию."
+msgstr "Members of a deleted group move to the default group."
+
+msgid "Выше"
+msgstr "Move up"
+
+msgid "Ниже"
+msgstr "Move down"
+
+msgid "Убрать из тестировщиков"
+msgstr "Remove from testers"
+
+#, python-format
+msgid "%(done)s из %(size)s · %(user)s"
+msgstr "%(done)s of %(size)s · %(user)s"
+
+msgid "Удалить неиспользуемые"
+msgstr "Delete unused"
+
+msgid "Удалить временные файлы"
+msgstr "Delete temporary files"
+
+msgid "Отзыв"
+msgstr "Review"
+
+msgid "Создан"
+msgstr "Created"
+
+msgid "Начало"
+msgstr "Start"
+
+msgid "Окончание"
+msgstr "End"
+
+msgid "Использован"
+msgstr "Used"
+
+msgid "Действует с"
+msgstr "Valid from"
+
+msgid "Действует до"
+msgstr "Valid until"
+
+msgid "Заметка"
+msgstr "Note"
+
+msgid "В подвале"
+msgstr "In the footer"
+
+msgid "Кратко"
+msgstr "Summary"
+
+msgid "Письмо подписчикам о новости"
+msgstr "Email subscribers about this news"
+
+msgid "Откуда пришёл"
+msgstr "Source"
+
+msgid "Удалить подписчика"
+msgstr "Delete subscriber"
+
+msgid "Отправлено"
+msgstr "Sent"
+
+msgid "Осталось"
+msgstr "Remaining"
+
+msgid "Кнопка"
+msgstr "Button"
+
+msgid "Сообщений"
+msgstr "Posts"
+
+msgid "Отключить режим"
+msgstr "Turn off this mode"
+
+msgid "Включить режим"
+msgstr "Turn on this mode"
+
+msgid "Что не настроено"
+msgstr "What is not set up"
+
+msgid "Зарегистрирован"
+msgstr "Registered"
+
+msgid "Последний вход"
+msgstr "Last sign-in"
+
+msgid "Скриншот удалится с сайта и сервера."
+msgstr "The screenshot will be deleted from the site and the server."
+
+msgid "загрузка не завершена"
+msgstr "upload not finished"
+
+msgid "Удалить загрузку"
+msgstr "Delete upload"
+
+msgid "Удалить файл"
+msgstr "Delete file"
+
+msgid "Удалятся остатки прерванных загрузок."
+msgstr "Leftovers of interrupted uploads will be deleted."
+
+msgid "нет"
+msgstr "no"
+
+msgid "Изменить ответ"
+msgstr "Edit reply"
+
+msgid "Скрыть отзыв"
+msgstr "Hide review"
+
+msgid "Показать отзыв"
+msgstr "Show review"
+
+msgid "Отзыв удалится навсегда."
+msgstr "The review will be deleted permanently."
+
+msgid "идёт сейчас"
+msgstr "running now"
+
+msgid "не идёт"
+msgstr "not running"
+
+msgid "не подтверждён"
+msgstr "not confirmed"
+
+msgid "Адрес удалится из рассылки."
+msgstr "The address will be removed from the mailing list."
+
+msgid "Я проверил письмо. Отменить отправку будет нельзя"
+msgstr "I have checked the email. Sending cannot be undone"
+
+#, python-format
+msgid "публикаций: %(n)s"
+msgstr "posts: %(n)s"
+
+msgid "Открыть тему"
+msgstr "Unlock topic"
+
+msgid "Закрыть тему"
+msgstr "Lock topic"
+
+msgid "Покупатели больше не смогут платить картой через эти ключи."
+msgstr "Customers will no longer be able to pay by card with these keys."
+
+#, python-format
+msgid "Перевести в группу «%(role)s»"
+msgstr "Move to the group “%(role)s”"
+
+msgid "Аватар удалится с сайта."
+msgstr "The avatar will be deleted from the site."
+
+msgid "этот компьютер"
+msgstr "this computer"
+
+msgid "90 дней"
+msgstr "90 days"
+
+msgid "30 дней"
+msgstr "30 days"
+
+msgid "Год"
+msgstr "Year"
+
+msgid "Скрытые"
+msgstr "Hidden"
+
+msgid "не продаётся"
+msgstr "not on sale"
+
+msgid "Начатая загрузка прервётся, её часть удалится с сервера."
+msgstr ""
+"The upload in progress will stop and its part will be deleted from the "
+"server."
+
+msgid "Файл удалится с сервера, вернуть его нельзя."
+msgstr "The file will be deleted from the server and cannot be restored."
+
+#, python-format
+msgid ""
+"С сервера удалятся файлы, которые не используются продуктами: %(n)s, "
+"%(size)s. Вернуть их нельзя."
+msgstr ""
+"Files not used by any product will be deleted from the server: %(n)s, "
+"%(size)s. They cannot be restored."
+
+msgid "есть ответ"
+msgstr "replied"
+
+#, python-format
+msgid ""
+"Письмо «%(subject)s» получат подписчики: %(n)s. За один раз уходит до "
+"%(batch)s писем."
+msgstr ""
+"Subscribers who will receive the email “%(subject)s”: %(n)s. Up to %(batch)s"
+" emails are sent at a time."
+
+#, python-format
+msgid "отправлено: %(n)s"
+msgstr "sent: %(n)s"
+
+msgid "Покупатели будут платить картой настоящими деньгами."
+msgstr "Customers will pay by card with real money."
+
+msgid "Тестовую оплату картой увидят только администраторы."
+msgstr "Only administrators will see the test card payment."
+
+msgid "Ключи удалятся с сайта. В кабинете Paddle они продолжат действовать."
+msgstr ""
+"The keys will be deleted from the site. They stay valid in the Paddle "
+"dashboard."
+
+#, python-format
+msgid "%(user)s получит права группы «%(role)s»."
+msgstr "%(user)s will get the permissions of the group “%(role)s”."
+
+#, python-format
+msgid "участников: %(n)s"
+msgstr "members: %(n)s"
+
+msgid "Программа на этом компьютере попросит войти заново."
+msgstr "The app on that computer will ask to sign in again."
+
+msgid "тексты и картинки сайта"
+msgstr "site texts and images"
+
+msgid "Шапка и меню"
+msgstr "Header and menu"
+
+msgid "Главная: преимущества"
+msgstr "Home: advantages"
+
+msgid "Главная: быстрые ссылки"
+msgstr "Home: quick links"
+
+msgid "Главная: новости и подписка"
+msgstr "Home: news and subscription"
+
+msgid "Подвал и поисковики"
+msgstr "Footer and search engines"
+
+msgid "Логотип в шапке: тёмная тема"
+msgstr "Header logo: dark theme"
+
+msgid "Логотип в шапке: светлая тема"
+msgstr "Header logo: light theme"
+
+msgid "Эмблема на главной: тёмная тема"
+msgstr "Home emblem: dark theme"
+
+msgid "Эмблема на главной: светлая тема"
+msgstr "Home emblem: light theme"
+
+msgid "Картинка для соцсетей (1200×630)"
+msgstr "Social media image (1200×630)"
+
+msgid "Значок вкладки браузера (64×64)"
+msgstr "Browser tab icon (64×64)"
+
+msgid "Картинки"
+msgstr "Images"
+
+msgid "PNG, JPG, WebP или GIF до 5 МБ. Пусто — стандартная картинка."
+msgstr "PNG, JPG, WebP or GIF up to 5 MB. Empty: the standard image."
+
+msgid "Подходят PNG, JPG, WebP и GIF."
+msgstr "PNG, JPG, WebP and GIF are supported."
+
+msgid "Пусто — стандартный текст."
+msgstr "Empty: the standard text."
+
+msgid "Тексты и картинки сохранены."
+msgstr "Texts and images saved."

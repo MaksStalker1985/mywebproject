@@ -23,7 +23,7 @@ from payments.models import InvoiceSettings, Order, PaymentSettings
 from accounts.models import Role
 
 from . import operations
-from .forms import CategoryForm, HomeSettingsForm, PageForm, ProductForm, RoleForm, SubforumForm
+from .forms import CategoryForm, HomeSettingsForm, PageForm, ProductForm, RoleForm, SiteContentForm, SubforumForm
 
 
 log = logging.getLogger(__name__)
@@ -522,6 +522,27 @@ class HomeSettingsView(StaffRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, _("Главная страница сохранена."))
+        return super().form_valid(form)
+
+
+class SiteContentView(StaffRequiredMixin, UpdateView):
+    """Тексты и картинки шапки, главной и подвала, которые иначе заданы в шаблонах."""
+
+    form_class = SiteContentForm
+    template_name = "dashboard/form.html"
+    success_url = reverse_lazy("dashboard:site_content")
+
+    def get_object(self, queryset=None):
+        from core.models import SiteContent
+
+        return SiteContent.load()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(heading=_("Тексты и картинки сайта"), back_url=reverse("dashboard:index"),
+                                        **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, _("Тексты и картинки сохранены."))
         return super().form_valid(form)
 
 
@@ -1218,7 +1239,7 @@ class CampaignListView(StaffRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        return _campaign_model().objects.annotate(delivered=Count("deliveries"))
+        return _campaign_model().objects.annotate(delivered=Count("deliveries")).order_by("-created_at")
 
     def get_context_data(self, **kwargs):
         from news.models import Subscriber
