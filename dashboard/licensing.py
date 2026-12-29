@@ -2,7 +2,7 @@
 наборы продуктов и лицензии покупателей. Справочники устроены одинаково — общий список и форма."""
 from django import forms
 from django.contrib import messages
-from django.db.models import ProtectedError, Q
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -12,6 +12,7 @@ from django.views import View
 from catalog.models import (LicenseTerm, LicenseUpdatePolicy, ProductBundle, SubscriptionGroup,
                             SubscriptionType)
 
+from . import operations
 from .views import StaffRequiredMixin
 
 
@@ -208,26 +209,8 @@ class CustomerLicensesView(StaffRequiredMixin, View):
     def get(self, request):
         from django.core.paginator import Paginator
 
-        from payments.models import License
-
-        qs = License.objects.select_related("user", "product", "bundle", "order").order_by("-created_at")
-        q = request.GET.get("q", "").strip()
-        if q:
-            from payments.models import normalize_license_key
-
-            qs = qs.filter(Q(user__username__icontains=q) | Q(user__email__icontains=q) | Q(product__title__icontains=q)
-                           | Q(subscription_id__icontains=q) | Q(key__icontains=normalize_license_key(q) or q.upper()))
-        state = request.GET.get("state", "")
-        if state == "active":
-            qs = qs.active()
-        elif state == "subscriptions":
-            qs = qs.filter(auto_renew=True)
-        elif state == "expired":
-            from django.utils import timezone
-
-            qs = qs.filter(expires_at__lte=timezone.now())
-        elif state == "revoked":
-            qs = qs.filter(revoked=True)
+        q, state = request.GET.get("q", "").strip(), request.GET.get("state", "")
+        qs = operations.customer_licenses(q, state)
         page = Paginator(qs, 50).get_page(request.GET.get("page"))
         return render(request, "dashboard/licenses.html", {
             "page_obj": page, "q": q, "state": state, "tabs": _tabs(), "section": "licenses"})
@@ -236,13 +219,5 @@ class CustomerLicensesView(StaffRequiredMixin, View):
         from payments.models import License
 
         lic = get_object_or_404(License, pk=request.POST.get("license"))
-        action = request.POST.get("action")
-        if action == "revoke":
-            lic.revoked = True
-        elif action == "restore":
-            lic.revoked = False
-        elif action == "reset":
-            lic.activations.all().delete()
-        lic.save(update_fields=["revoked"])
-        messages.success(request, _("Лицензия обновлена."))
+        operations.license_action(lic, request.POST.get("action")).show(request)
         return redirect(request.META.get("HTTP_REFERER") or reverse("dashboard:licenses"))

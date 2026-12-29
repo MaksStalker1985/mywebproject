@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import files, licensing, uploads, views
+from . import devices, files, licensing, uploads, views
 from .paddle import PaddleSettingsView
 
 app_name = "dashboard"
@@ -81,6 +81,7 @@ urlpatterns = [
     path("users/", views.UserListView.as_view(), name="users"),
     path("users/<int:pk>/role/", views.UserRoleView.as_view(), name="user_role"),
     path("users/<int:pk>/avatar/delete/", views.UserAvatarDeleteView.as_view(), name="user_avatar_delete"),
+    path("devices/", devices.DeviceListView.as_view(), name="devices"),
     path("groups/", views.RoleListView.as_view(), name="roles"),
     path("groups/new/", views.RoleCreateView.as_view(), name="role_create"),
     path("groups/<int:pk>/", views.RoleUpdateView.as_view(), name="role_edit"),

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n static %}
 {% block content %}
-{% url 'dashboard:index' as d_index %}{% url 'dashboard:products' as d_products %}{% url 'dashboard:categories' as d_categories %}{% url 'dashboard:topics' as d_topics %}{% url 'dashboard:messages' as d_messages %}{% url 'dashboard:orders' as d_orders %}{% url 'dashboard:users' as d_users %}{% url 'dashboard:roles' as d_roles %}{% url 'dashboard:pages' as d_pages %}{% url 'dashboard:home_settings' as d_home %}{% url 'dashboard:files' as d_files %}{% url 'dashboard:news' as d_news %}{% url 'dashboard:reviews' as d_reviews %}{% url 'dashboard:promotions' as d_promo %}{% url 'dashboard:festive' as d_festive %}{% url 'dashboard:marketing' as d_marketing %}{% url 'dashboard:press' as d_press %}{% url 'dashboard:catalog_texts' as d_ctexts %}{% url 'dashboard:licensing_home' as d_lic %}
+{% url 'dashboard:index' as d_index %}{% url 'dashboard:products' as d_products %}{% url 'dashboard:categories' as d_categories %}{% url 'dashboard:topics' as d_topics %}{% url 'dashboard:messages' as d_messages %}{% url 'dashboard:orders' as d_orders %}{% url 'dashboard:users' as d_users %}{% url 'dashboard:roles' as d_roles %}{% url 'dashboard:pages' as d_pages %}{% url 'dashboard:home_settings' as d_home %}{% url 'dashboard:files' as d_files %}{% url 'dashboard:news' as d_news %}{% url 'dashboard:reviews' as d_reviews %}{% url 'dashboard:promotions' as d_promo %}{% url 'dashboard:festive' as d_festive %}{% url 'dashboard:marketing' as d_marketing %}{% url 'dashboard:press' as d_press %}{% url 'dashboard:catalog_texts' as d_ctexts %}{% url 'dashboard:licensing_home' as d_lic %}{% url 'dashboard:devices' as d_devices %}
 <div class="dash">
   <aside class="dash-nav">
     <h3>{% translate "Панель управления" %}</h3>
@@ -25,6 +25,7 @@
     <a href="{{ d_home }}" {% if d_home in request.path %}class="active"{% endif %}>🏠 {% translate "Главная страница" %}</a>
     <a href="{{ d_pages }}" {% if d_pages in request.path %}class="active"{% endif %}>📄 {% translate "Страницы" %}</a>
     <a href="{{ d_roles }}" {% if d_roles in request.path %}class="active"{% endif %}>🛡 {% translate "Группы и доступ" %}</a>
+    <a href="{{ d_devices }}" {% if d_devices in request.path %}class="active"{% endif %}>🖥 {% translate "Программа администратора" %}</a>
     {% if user.is_superuser %}<a href="{% url 'admin:index' %}">⚙ {% translate "Django admin" %}</a>{% endif %}
   </aside>
   <div class="dash-main">{% block dash %}{% endblock %}</div>

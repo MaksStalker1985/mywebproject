@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "payments",
     "diskforge_licensing.apps.DiskforgeLicensingConfig",
     "dashboard",
+    "adminapi",
     "news",
 ]
 

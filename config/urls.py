@@ -30,6 +30,8 @@ urlpatterns = [
     path("api/licenses/activate/", license_keys.activate, name="license_activate"),
     path("api/licenses/check/", license_keys.check, name="license_check"),
     path("api/licenses/deactivate/", license_keys.deactivate, name="license_deactivate"),
+    # API программы администратора (Windows); вход по токену устройства
+    path("api/admin/v1/", include("adminapi.urls")),
     # Укажите этот адрес в Paddle → Checkout settings → Default payment link
     path("payments/paddle/pay/", payments_views.paddle_payment_link, name="paddle_payment_link"),
     # Онлайн-обновления: программа проверяет манифест по постоянному адресу без языкового префикса

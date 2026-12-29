@@ -1,0 +1,37 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Программа администратора" %}{% endblock %}
+
+{% block dash %}
+<h1>🖥 {% translate "Программа администратора" %}</h1>
+<p class="muted small">{% blocktranslate %}Компьютеры, на которых выполнен вход в программу TechVault Admin. Если компьютер потерян или им пользуется кто-то другой, отключите его здесь. После смены пароля и после {{ idle_days }} дней без использования программа сама попросит войти заново.{% endblocktranslate %}</p>
+<div class="table dash-table cols-5">
+  <div class="row head"><span>{% translate "Устройство" %}</span><span>{% translate "Пользователь" %}</span><span>{% translate "IP-адрес" %}</span><span>{% translate "Вход выполнен" %}</span><span>{% translate "Последняя активность" %}</span></div>
+  {% for d in devices %}
+  <div class="row">
+    <span class="row-title">{{ d.name }}{% if not d.is_valid %}<small class="muted">{% translate "нужен повторный вход" %}</small>{% endif %}</span>
+    <span>{{ d.user.username }}</span>
+    <span class="muted">{{ d.last_ip|default:"—" }}</span>
+    <span class="muted">{{ d.created_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+    <span class="muted">{{ d.last_used_at|date:"SHORT_DATETIME_FORMAT" }}
+      {% translate "Отключить это устройство?" as revoke_confirm %}
+      <form method="post" class="inline" onsubmit="return confirm('{{ revoke_confirm|escapejs }}')">{% csrf_token %}<button class="link-btn" name="device" value="{{ d.pk }}">{% translate "Отключить" %}</button></form></span>
+  </div>
+  {% empty %}<p class="muted">{% translate "Подключённых устройств нет." %}</p>{% endfor %}
+</div>
+
+<h2>{% translate "Журнал действий" %}</h2>
+<div class="table dash-table cols-5">
+  <div class="row head"><span>{% translate "Действие" %}</span><span>{% translate "Пользователь" %}</span><span>{% translate "IP-адрес" %}</span><span>{% translate "Устройство" %}</span><span>{% translate "Время" %}</span></div>
+  {% for e in page_obj %}
+  <div class="row">
+    <span class="row-title" style="min-width: 0; overflow-wrap: anywhere">{{ e.get_action_display }} {{ e.target }}{% if not e.ok %} <span class="status-failed">{% translate "отказ" %}</span>{% endif %}<small class="muted">{{ e.details }}</small></span>
+    <span>{{ e.username|default:"—" }}</span>
+    <span class="muted">{{ e.ip|default:"—" }}</span>
+    <span class="muted">{{ e.device_name|default:"—" }}</span>
+    <span class="muted">{{ e.created_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+  </div>
+  {% empty %}<p class="muted">{% translate "Записей пока нет." %}</p>{% endfor %}
+</div>
+{% include "_pagination.html" %}
+{% endblock %}

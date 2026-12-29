@@ -17,13 +17,12 @@ from accounts import roles
 from catalog.models import Product, ProductImage
 from core.models import ContactMessage, HomeSettings, Page
 from forum.models import Category, Subforum, Topic
-from payments import invoices
-from payments.diskforge import license_orders_for
-from payments.forms import InvoicePaymentForm, InvoiceSettingsForm, PaymentSettingsForm
-from payments.models import InvoiceSettings, Order, PaymentSettings, current_currency
+from payments.forms import InvoiceSettingsForm, PaymentSettingsForm
+from payments.models import InvoiceSettings, Order, PaymentSettings
 
 from accounts.models import Role
 
+from . import operations
 from .forms import CategoryForm, HomeSettingsForm, PageForm, ProductForm, RoleForm, SubforumForm
 
 
@@ -52,21 +51,9 @@ class IndexView(StaffRequiredMixin, TemplateView):
     template_name = "dashboard/index.html"
 
     def get_context_data(self, **kwargs):
-        paid = Order.objects.filter(status=Order.Status.PAID)
         return super().get_context_data(
-            stats={
-                "games": Product.objects.filter(kind=Product.Kind.GAME).count(),
-                "software": Product.objects.filter(kind=Product.Kind.SOFTWARE).count(),
-                "users": User.objects.count(),
-                "sales": paid.count(),
-                # После смены валюты в базе есть заказы в разных валютах — выручка по каждой отдельно
-                "revenue": list(paid.values("currency").annotate(total=Sum("amount")).order_by("-total")),
-                "new_messages": ContactMessage.objects.filter(is_processed=False).count(),
-                "downloads": Product.objects.aggregate(s=Sum("download_count"))["s"] or 0,
-                "currency": current_currency(),
-            },
-            top_products=Product.objects.annotate(sales=Count("orders", filter=Q(orders__status="paid")))
-            .order_by("-sales", "-download_count")[:5],
+            stats=operations.overview_stats(),
+            top_products=operations.top_products(),
             recent_orders=Order.objects.select_related("user", "product")[:5],
             recent_messages=ContactMessage.objects.filter(is_processed=False)[:5],
             **kwargs,
@@ -573,23 +560,8 @@ class OrderRefundView(StaffRequiredMixin, View):
 
     def post(self, request, pk):
         order = get_object_or_404(Order, pk=pk)
-        if order.status in {Order.Status.PAID, Order.Status.REVIEW}:
-            from payments.providers import get_provider
-            try:
-                refund_id = get_provider(order.provider).refund(order, reason=request.POST.get("reason", ""))
-            except Exception as exc:
-                log.exception("Возврат по заказу %s не прошёл", pk)
-                messages.error(request, _("Платёжная система не приняла возврат по заказу #%(pk)s: %(err)s") % {
-                    "pk": pk, "err": getattr(exc, "detail", None) or exc})
-            else:
-                order.mark_refunded(refund_id)
-                if order.provider == "invoice":
-                    messages.success(request, _("Заказ #%(pk)s отмечен как возврат, доступ к скачиванию закрыт. "
-                                                "Верните деньги покупателю вручную в Payoneer.") % {"pk": pk})
-                    return redirect(request.POST.get("next") or "dashboard:orders")
-                messages.success(request, _("Возврат по заказу #%(pk)s отправлен в платёжную систему (%(id)s). "
-                                            "Деньги вернутся покупателю, доступ к скачиванию закрыт.") % {
-                    "pk": pk, "id": refund_id})
+        if operations.can_refund(order):
+            operations.refund_order(order, reason=request.POST.get("reason", "")).show(request)
         return redirect(request.POST.get("next") or "dashboard:orders")
 
 
@@ -598,32 +570,8 @@ class OrderStatusView(StaffRequiredMixin, View):
 
     def post(self, request, pk):
         order = get_object_or_404(Order.objects.select_related("invoice"), pk=pk)
-        status, old = request.POST.get("status"), order.status
-        back = redirect(request.POST.get("next") or "dashboard:orders")
-        if status not in Order.MANUAL_STATUSES:
-            messages.error(request, _("Выберите статус заказа."))
-            return back
-        if not order.can_set_status:
-            messages.error(request, _("Деньги по заказу #%(pk)s возвращены через платёжную систему — "
-                                      "статус изменить нельзя.") % {"pk": pk})
-            return back
-        first_payment = order.receipt_sent_at is None
-        if not order.set_status(status):
-            messages.info(request, _("Ничего не изменено."))
-            return back
-        log.info("Статус заказа %s: %s → %s (пользователь %s)", pk, old, status, request.user.pk)
-        if status == Order.Status.PAID:
-            if first_payment and order.provider == "invoice" and hasattr(order, "invoice"):
-                invoices.notify_paid(request, order.invoice)
-            messages.success(request, _("Заказ #%(pk)s оплачен: доступ к скачиванию открыт.") % {"pk": pk})
-        else:
-            messages.success(request, _("Заказ #%(pk)s: статус «%(status)s», доступа к скачиванию нет.") % {
-                "pk": pk, "status": order.get_status_display()})
-            if any(hasattr(record, "issued_license") for lic in order.licenses.all()
-                   for record in license_orders_for(lic)):
-                messages.warning(request, _("Лицензия DiskForge по этому заказу уже выдана — "
-                                            "у покупателя она продолжит работать."))
-        return back
+        operations.change_order_status(request, order, request.POST.get("status")).show(request)
+        return redirect(request.POST.get("next") or "dashboard:orders")
 
 
 class OrderListView(StaffRequiredMixin, ListView):
@@ -652,32 +600,8 @@ class OrderInvoiceView(StaffRequiredMixin, View):
 
     def post(self, request, pk):
         order = get_object_or_404(Order.objects.select_related("invoice", "product"), pk=pk, provider="invoice")
-        invoice = order.invoice
-        action = request.POST.get("action")
-        back = request.POST.get("next") or reverse("dashboard:orders")
-        if order.status != Order.Status.PENDING:
-            messages.error(request, _("Счёт %(number)s уже не ожидает оплаты.") % {"number": invoice.number})
-        elif action == "link":
-            form = InvoicePaymentForm(request.POST, instance=invoice)
-            if form.is_valid() and form.cleaned_data["payoneer_link"]:
-                form.save()
-                if invoices.notify_payment_link(request, invoice):
-                    messages.success(request, _("Ссылка на оплату сохранена и отправлена на %(email)s.") % {
-                        "email": invoice.email})
-                else:
-                    messages.warning(request, _("Ссылка сохранена, но письмо отправить не удалось."))
-            else:
-                messages.error(request, _("Укажите корректную ссылку Payoneer."))
-        elif action == "paid":
-            payment_id = request.POST.get("payment_id", "").strip()[:255] or f"payoneer-{invoice.number}"
-            if order.mark_paid(payment_id):
-                invoices.notify_paid(request, invoice)
-                messages.success(request, _("Счёт %(number)s оплачен: покупателю открыт доступ и отправлено письмо.") % {
-                    "number": invoice.number})
-        elif action == "cancel":
-            order.mark(Order.Status.CANCELLED)
-            messages.info(request, _("Счёт %(number)s отменён.") % {"number": invoice.number})
-        return redirect(back)
+        operations.invoice_action(request, order, request.POST.get("action"), request.POST).show(request)
+        return redirect(request.POST.get("next") or "dashboard:orders")
 
 
 class PaymentMethodsView(StaffRequiredMixin, UpdateView):

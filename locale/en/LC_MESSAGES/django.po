@@ -6481,3 +6481,207 @@ msgstr "DiskForge license"
 msgid "Мы проверяем оплату. Доступ к скачиванию откроется после проверки."
 msgstr ""
 "We are verifying the payment. Download access opens once it is verified."
+
+msgid "Программа администратора"
+msgstr "Admin app"
+
+msgid "Без названия"
+msgstr "Unnamed"
+
+msgid "Ожидается запрос в формате JSON."
+msgstr "A JSON request is expected."
+
+msgid "Не удалось разобрать запрос."
+msgstr "Could not parse the request."
+
+msgid "Нужно войти заново."
+msgstr "Please sign in again."
+
+msgid "У этой учётной записи нет доступа к Панели управления."
+msgstr "This account has no access to the Dashboard."
+
+msgid "Введите логин и пароль."
+msgstr "Enter your username and password."
+
+msgid "Слишком много попыток входа. Попробуйте через 15 минут."
+msgstr "Too many sign-in attempts. Try again in 15 minutes."
+
+msgid "Неверный логин или пароль."
+msgstr "Wrong username or password."
+
+msgid "Слишком большой запрос."
+msgstr "The request is too large."
+
+msgid "Нет доступа к Панели управления"
+msgstr "No access to the Dashboard"
+
+msgid "API работает только по HTTPS."
+msgstr "The API works over HTTPS only."
+
+msgid "Метод не поддерживается."
+msgstr "Method not supported."
+
+msgid "Не найдено."
+msgstr "Not found."
+
+msgid "Ошибка на сервере. Подробности — в журнале сайта."
+msgstr "Server error. See the site log for details."
+
+msgid "Недостаточно прав."
+msgstr "Not enough permissions."
+
+msgid "вход выполнен"
+msgstr "signed in"
+
+msgid "IP-адрес"
+msgstr "IP address"
+
+msgid "отключено"
+msgstr "disconnected"
+
+msgid "устройство администратора"
+msgstr "admin device"
+
+msgid "устройства администраторов"
+msgstr "admin devices"
+
+msgid "действие"
+msgstr "action"
+
+msgid "объект"
+msgstr "object"
+
+msgid "выполнено"
+msgstr "done"
+
+msgid "подробности"
+msgstr "details"
+
+msgid "время"
+msgstr "time"
+
+msgid "запись журнала администратора"
+msgstr "admin log entry"
+
+msgid "журнал программы администратора"
+msgstr "admin app log"
+
+msgid "Неудачный вход"
+msgstr "Failed sign-in"
+
+msgid "Выход"
+msgstr "Sign-out"
+
+msgid "Устройство отключено"
+msgstr "Device disconnected"
+
+msgid "Статус заказа"
+msgstr "Order status"
+
+msgid "Лицензия покупателя"
+msgstr "Customer license"
+
+msgid "Данные заказа DiskForge"
+msgstr "DiskForge order details"
+
+msgid "Выдача лицензии DiskForge"
+msgstr "DiskForge license issue"
+
+msgid "Обращение"
+msgstr "Message"
+
+#, python-format
+msgid "Лицензия выдана. Письмо покупателю отправляется на %(email)s."
+msgstr ""
+"The license has been issued. An e-mail is being sent to the customer at "
+"%(email)s."
+
+msgid "Лицензия уже была выдана раньше, повторно она не создаётся."
+msgstr "The license was issued earlier; it is not created again."
+
+msgid "Возврат возможен только для оплаченного заказа."
+msgstr "Only a paid order can be refunded."
+
+msgid "Неизвестное действие."
+msgstr "Unknown action."
+
+msgid "Нет прав на лицензии DiskForge."
+msgstr "No permission for DiskForge licenses."
+
+msgid "Нет изменений."
+msgstr "No changes."
+
+msgid "Лицензия уже выдана — данные изменить нельзя."
+msgstr ""
+"The license has already been issued, so its details cannot be changed."
+
+msgid "Подтвердите, что оплата проверена."
+msgstr "Confirm that the payment has been verified."
+
+#, python-format
+msgid "Неверное значение поля «%(name)s»."
+msgstr "Invalid value of the “%(name)s” field."
+
+#, python-format
+msgid ""
+"Заказ #%(pk)s изменился: сейчас «%(status)s». Проверьте его и повторите."
+msgstr ""
+"Order #%(pk)s has changed: it is now “%(status)s”. Check it and try again."
+
+msgid "Код оборудования нужен только для Personal."
+msgstr "The hardware code is needed for Personal only."
+
+msgid ""
+"Выдача не выполнена: проверьте на сервере настройки ключа и журнал ошибок. "
+"Оплата не отмечена подтверждённой."
+msgstr ""
+"The license was not issued: check the key settings and the error log on the "
+"server. The payment is not marked as verified."
+
+#, python-format
+msgid "Устройство «%(name)s» отключено: программа попросит войти заново."
+msgstr "Device “%(name)s” is disconnected: the app will ask to sign in again."
+
+msgid "Устройство"
+msgstr "Device"
+
+msgid "Вход выполнен"
+msgstr "Signed in"
+
+msgid "Последняя активность"
+msgstr "Last activity"
+
+msgid "нужен повторный вход"
+msgstr "sign-in required"
+
+msgid "Отключить это устройство?"
+msgstr "Disconnect this device?"
+
+msgid "Подключённых устройств нет."
+msgstr "No connected devices."
+
+msgid "Журнал действий"
+msgstr "Action log"
+
+msgid "Действие"
+msgstr "Action"
+
+msgid "Время"
+msgstr "Time"
+
+msgid "отказ"
+msgstr "refused"
+
+msgid "Записей пока нет."
+msgstr "No entries yet."
+
+#, python-format
+msgid ""
+"Компьютеры, на которых выполнен вход в программу TechVault Admin. Если "
+"компьютер потерян или им пользуется кто-то другой, отключите его здесь. "
+"После смены пароля и после %(idle_days)s дней без использования программа "
+"сама попросит войти заново."
+msgstr ""
+"Computers signed in to the TechVault Admin app. If a computer is lost or "
+"used by someone else, disconnect it here. After a password change, or after "
+"%(idle_days)s days without use, the app asks to sign in again."
