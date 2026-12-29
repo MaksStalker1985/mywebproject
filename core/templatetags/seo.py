@@ -20,5 +20,5 @@ def hreflang_links(context):
         if url == current and not current.startswith(f"/{code}/"):
             return ""  # страница без языковой версии
         links.append((code, base + url))
-    links.append(("x-default", base + translate_url(current, settings.LANGUAGE_CODE)))
+    links.append(("x-default", base + translate_url(current, settings.FALLBACK_LANGUAGE)))
     return format_html_join("\n  ", '<link rel="alternate" hreflang="{}" href="{}">', links)

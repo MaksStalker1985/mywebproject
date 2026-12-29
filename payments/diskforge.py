@@ -138,6 +138,23 @@ def site_license_for(license_order):
     return License.objects.select_related("order", "user").filter(pk=m.group(1)).first() if m else None
 
 
+def _customer_language(license_order):
+    """Язык сайта при покупке. У заказа, созданного вручную (перевыпуск), — из последней покупки на этот e-mail."""
+    from django.db.models import Q
+
+    from core.language import email_language
+
+    from .models import Order
+
+    site_license = site_license_for(license_order)
+    order = site_license.order if site_license is not None else None
+    if order is None:
+        order = (Order.objects.filter(Q(user__email__iexact=license_order.email)
+                                      | Q(invoice__email__iexact=license_order.email))
+                 .exclude(language="").order_by("-created_at").first())
+    return email_language(order.language if order else "")
+
+
 def send_license_email(issued_pk):
     """Письмо покупателю с выданной лицензией: файл .license во вложении и код активации."""
     from diskforge_licensing.models import IssuedLicense
@@ -147,13 +164,9 @@ def send_license_email(issued_pk):
     if issued is None:
         return False
     order = issued.order
-    site_license = site_license_for(order)
-    lang = settings.LANGUAGE_CODE
-    if site_license is not None and site_license.order and site_license.order.language in dict(settings.LANGUAGES):
-        lang = site_license.order.language
     from django.urls import reverse
 
-    with translation.override(lang):
+    with translation.override(_customer_language(order)):
         context = {
             "order": order, "issued": issued, "code": activation_code(issued.license_text),
             "cabinet_url": settings.SITE_URL + reverse("accounts:cabinet"),

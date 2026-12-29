@@ -12,6 +12,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import translation
 
 from catalog.models import Product, ProductEdition
 from diskforge_licensing.models import IssuedLicense, LicenseOrder
@@ -118,6 +119,43 @@ class DiskForgeFlowTests(TestCase):
         self.assertEqual(record.machine_id, HW)
         self.client.force_login(other)
         self.assertEqual(self.client.get(reverse("payments:diskforge_file", args=[record.pk, "license"])).status_code, 404)
+
+    def _issue(self, record):
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            confirm_payment_and_issue(record.pk, actor=self.admin)
+        return mail.outbox[0]
+
+    def _manual(self, number, email):
+        return LicenseOrder.objects.create(external_order_id=number, customer="Client", email=email,
+                                           edition="technician", payment_reference="manual")
+
+    def test_license_email_in_language_of_the_site(self):
+        subjects = {"ru": "Ваша лицензия DiskForge", "en": "Your DiskForge", "uk": "Ваша ліцензія DiskForge"}
+        for lang, subject in subjects.items():
+            with self.subTest(lang):
+                user = User.objects.create_user(f"u-{lang}", f"{lang}@example.com", "S3cure-pass!")
+                self.client.force_login(user)
+                with translation.override(lang):  # адреса /ru/…, /en/…, /uk/…
+                    self.client.post(reverse("payments:checkout", args=["diskforge"]), {"edition": self.tech.pk})
+                    order = Order.objects.get(user=user)
+                    self.client.post(reverse("payments:demo_checkout", args=[order.pk]), {"action": "pay"})
+                self.assertEqual(order.language, lang)
+                # Лицензию выдаёт администратор в русской Панели — письмо всё равно на языке покупателя
+                msg = self._issue(LicenseOrder.objects.get(email=user.email))
+                self.assertIn(subject, msg.subject)
+                self.assertIn(f"/{lang}/accounts/", msg.body)
+                # Перевыпуск — заказ, созданный вручную
+                self.assertIn(subject, self._issue(self._manual(f"reissue-{lang}", user.email.upper())).subject)
+
+    def test_license_email_is_english_when_language_is_unknown(self):
+        msg = self._issue(self._manual("manual-1", "new@example.com"))
+        self.assertIn("Your DiskForge", msg.subject)
+        self.assertNotRegex(msg.subject + msg.body, "[А-Яа-я]")
+        _order, lic = self._pay(self.tech)
+        Order.objects.update(language="")  # заказ, оформленный до того, как сайт стал запоминать язык
+        self.assertIn("Your DiskForge",
+                      self._issue(LicenseOrder.objects.get(external_order_id=f"tv-license-{lic.pk}")).subject)
 
     def test_technician_lifetime_and_invoice_customer(self):
         from .models import InvoiceSettings

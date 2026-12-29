@@ -181,7 +181,7 @@ class Order(models.Model):
         if not self.language:
             from django.utils.translation import get_language
 
-            self.language = (get_language() or settings.LANGUAGE_CODE)[:8]
+            self.language = (get_language() or settings.FALLBACK_LANGUAGE)[:8]
         super().save(*args, **kwargs)
 
     @property
@@ -193,7 +193,7 @@ class Order(models.Model):
     def item_name(self):
         """«DiskForge Technician» — продукт и издание (или набор), без количества."""
         if self.bundle_id:
-            return self.bundle.title
+            return self.bundle.loc_title
         return f"{self.product.title} {self.edition_name}".strip()
 
     @property

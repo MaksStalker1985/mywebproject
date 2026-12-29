@@ -11,6 +11,7 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.base import ContentFile
+from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -165,6 +166,12 @@ class LicensingTests(TestCase):
         self.assertGreater(lic.expires_at, before)
         renewal_order = Order.objects.get(provider_payment_id="txn_2")
         self.assertEqual((renewal_order.amount, renewal_order.renews), (Decimal("9.99"), lic))
+        self.assertEqual(renewal_order.language, "ru")
+        # Покупатель пользуется сайтом на английском: продление приходит без языка, но заказ помнит английский
+        Order.objects.filter(pk=order.pk).update(language="en")
+        renewal["data"]["id"] = "txn_3"
+        hook(renewal)
+        self.assertEqual(Order.objects.get(provider_payment_id="txn_3").language, "en")
         hook({"event_type": "subscription.canceled", "data": {"id": "sub_1"}})
         lic.refresh_from_db()
         self.assertFalse(lic.auto_renew)
@@ -237,6 +244,8 @@ class LicensingTests(TestCase):
         self.client.post(reverse("payments:bundle_checkout", args=["suite"]))
         order = Order.objects.get()
         self.assertEqual((order.bundle, order.product, order.amount, order.term), (bundle, None, Decimal("70"), self.year))
+        self.assertEqual(order.item_title, "Technician suite")  # на языке страницы: последняя была /en/
+        translation.activate("ru")
         self.assertEqual(order.item_title, "Набор специалиста")
         self.client.post(reverse("payments:demo_checkout", args=[order.pk]), {"action": "pay"})
         self.assertEqual(License.objects.filter(order=order).count(), 2)
@@ -245,6 +254,21 @@ class LicensingTests(TestCase):
         self.assertContains(self.client.get(reverse("payments:result", args=[order.pk])), "Набор специалиста")
         self.client.post(reverse("payments:bundle_checkout", args=["suite"]))
         self.assertEqual(Order.objects.count(), 1)
+
+    def test_purchase_email_is_fully_translated(self):
+        bundle = ProductBundle.objects.create(title="Набор специалиста", title_en="Technician suite", slug="suite",
+                                              price=Decimal("70"), term=self.monthly, is_published=True)
+        bundle.products.set([self.product])
+        self.client.force_login(self.user)
+        with translation.override("en"):
+            self.client.post(reverse("payments:bundle_checkout", args=["suite"]))
+            order = Order.objects.get()
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(reverse("payments:demo_checkout", args=[order.pk]), {"action": "pay"})
+        msg = mail.outbox[-1]
+        self.assertIn("Technician suite", msg.subject)
+        self.assertIn("Monthly subscription", msg.body)
+        self.assertNotRegex(msg.subject + msg.body, "[А-Яа-я]")
 
     def test_panel_revoke_license(self):
         order = self._buy()

@@ -302,7 +302,7 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
                                          **attribution.order_fields(request))
             invoice = form.save(commit=False)
             invoice.order = order
-            invoice.language = get_language() or settings.LANGUAGE_CODE
+            invoice.language = get_language() or settings.FALLBACK_LANGUAGE
             invoice.due_date = order.created_at.date() + datetime.timedelta(days=seller.due_days)
             invoice.save()
         guest.remember_order(request, order)

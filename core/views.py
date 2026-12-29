@@ -238,8 +238,7 @@ def legal_shortcut(request, shortcut):
     from django.urls import reverse
     from django.utils import translation
 
-    lang = translation.get_language_from_request(request)
-    with translation.override(lang):
+    with translation.override(request.LANGUAGE_CODE):
         return redirect(reverse("core:page", args=[LEGAL_SHORTCUTS[shortcut]]))
 
 

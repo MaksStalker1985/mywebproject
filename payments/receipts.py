@@ -18,6 +18,8 @@ from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
+from core.language import email_language
+
 log = logging.getLogger(__name__)
 
 SIGNED_DOWNLOAD_DAYS = 30
@@ -43,6 +45,12 @@ def download_links(license_):
     return [(f"{product.title} — {b.get_os_display()}", _absolute(f"{url}?os={b.os}")) for b in builds]
 
 
+def _term_name(license_, order):
+    """Срок на языке письма; если срок в Панели переименовали — как был при покупке."""
+    term = order.term
+    return term.loc_name if term and term.name == license_.term_name else license_.term_name
+
+
 def send_purchase_email(order_pk):
     from .models import License, Order
 
@@ -53,9 +61,8 @@ def send_purchase_email(order_pk):
     if not Order.objects.filter(pk=order.pk, receipt_sent_at__isnull=True).update(receipt_sent_at=timezone.now()):
         return False
     user = order.user
-    lang = order.language if order.language in dict(settings.LANGUAGES) else settings.LANGUAGE_CODE
     licenses = list(License.objects.filter(order=order).select_related("product", "edition"))
-    with translation.override(lang):
+    with translation.override(email_language(order.language)):
         set_password_url = ""
         if not user.has_usable_password():
             uid = urlsafe_base64_encode(force_bytes(user.pk))
@@ -64,7 +71,7 @@ def send_purchase_email(order_pk):
         context = {
             "order": order,
             "user": user,
-            "items": [{"license": lic, "links": download_links(lic),
+            "items": [{"license": lic, "links": download_links(lic), "term": _term_name(lic, order),
                        "diskforge": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition),
                        "needs_code": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition == "personal"
                                           and not order.hardware_code)}

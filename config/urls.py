@@ -9,13 +9,14 @@ from django.urls import include, path
 
 from catalog import views as catalog_views
 from core import views as core_views
+from core.language import set_language
 from core.sitemaps import SITEMAPS
 from payments import keys as license_keys
 from payments import views as payments_views
 
 urlpatterns = [
     # Переключение языка (POST с полем language)
-    path("i18n/", include("django.conf.urls.i18n")),
+    path("i18n/setlang/", set_language, name="set_language"),
     path("robots.txt", core_views.robots_txt, name="robots_txt"),
     path("llms.txt", core_views.llms_txt, name="llms_txt"),
     *[path(f"{short}/", core_views.legal_shortcut, {"shortcut": short}) for short in core_views.LEGAL_SHORTCUTS],

@@ -75,6 +75,7 @@ class OnlineUpdatesTests(TestCase):
         self.assertEqual(self.client.get("/downloads/g/updates.json").status_code, 200)  # и по адресу продукта
         other = Product.objects.create(slug="other", title="O", short_description="s", description="d")
         self.client.force_login(self.admin)
+        translation.activate("ru")  # запросы программы — без языка, то есть на английском
         r = self.client.post(reverse("dashboard:product_edit", args=[other.pk]), {
             "kind": "game", "title": "O", "slug": "other", "genre": "", "short_description": "s",
             "description": "d", "developer": "", "version": "1.0", "release_stage": "release",

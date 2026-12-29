@@ -66,7 +66,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
+    "core.language.LanguageMiddleware",  # LocaleMiddleware с английским, если язык не выбран
     "core.attribution.AttributionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -132,13 +132,15 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # --- Многоязычность ---
-LANGUAGE_CODE = "ru"
+LANGUAGE_CODE = "ru"  # язык исходных строк
+FALLBACK_LANGUAGE = "en"  # сайт и письма, если язык посетителя неизвестен (core/language.py)
 LANGUAGES = [
     ("ru", _("Русский")),
     ("en", _("English")),
     ("uk", _("Українська")),
 ]
 LOCALE_PATHS = [BASE_DIR / "locale"]
+TEST_RUNNER = "config.test_runner.Runner"
 USE_I18N = True
 TIME_ZONE = "Europe/Kyiv"
 USE_TZ = True

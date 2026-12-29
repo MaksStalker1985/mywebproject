@@ -148,6 +148,8 @@ def restore(order):
 def renew_subscription(provider, subscription_id, payment_id, amount, currency):
     """Очередное списание по подписке: заказ-продление (для отчётов и возвратов) и продление лицензий.
     Идемпотентно по ID платежа. Возвращает заказ или None, если подписка неизвестна."""
+    from core.language import email_language
+
     from .models import License, Order
 
     existing = Order.objects.filter(provider=provider, provider_payment_id=payment_id).first()
@@ -163,6 +165,9 @@ def renew_subscription(provider, subscription_id, payment_id, amount, currency):
         edition_name=first.edition_name, term=first.term, recurring=True, subscription_id=subscription_id,
         amount=amount, currency=currency, list_price=amount, provider=provider, provider_payment_id=payment_id,
         status=Order.Status.PAID, paid_at=timezone.now(), renews=lic,
+        # Заказ создаёт уведомление платёжной системы: язык покупателя известен только из первого заказа
+        # (по последнему заказу выбирается язык письма при перевыпуске лицензии DiskForge)
+        language=email_language(first.language),
     )  # срок продлевается при сохранении оплаченного заказа (payments.models._grant_licenses)
     return order
 
