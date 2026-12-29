@@ -50,6 +50,7 @@ urlpatterns = [
     path("orders/payment-methods/paddle/", PaddleSettingsView.as_view(), name="paddle_settings"),
     path("orders/payment-methods/", views.PaymentMethodsView.as_view(), name="payment_methods"),
     path("orders/invoices/settings/", views.InvoiceSettingsView.as_view(), name="invoice_settings"),
+    path("orders/<int:pk>/status/", views.OrderStatusView.as_view(), name="order_status"),
     path("orders/<int:pk>/refund/", views.OrderRefundView.as_view(), name="order_refund"),
     path("home/", views.HomeSettingsView.as_view(), name="home_settings"),
     path("reviews/", views.ReviewListView.as_view(), name="reviews"),

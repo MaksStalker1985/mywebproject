@@ -15,7 +15,7 @@
   {% for value, label in statuses %}<a href="?status={{ value }}" {% if request.GET.status == value and not request.GET.provider %}class="active"{% endif %}>{{ label }}</a>{% endfor %}
   <a href="?provider=invoice&amp;status=pending" {% if request.GET.provider == "invoice" %}class="active"{% endif %}>🧾 {% translate "Счета к оплате" %}{% if pending_invoices %} ({{ pending_invoices }}){% endif %}</a>
 </div>
-<div class="table dash-table">
+<div class="table dash-table orders-admin">
   <div class="row head"><span>{% translate "Заказ" %}</span><span>{% translate "Покупатель" %}</span><span>{% translate "Сумма" %}</span><span>{% translate "Статус" %}</span><span>{% translate "Оплата" %}</span><span>{% translate "Дата" %}</span></div>
   {% for o in page_obj %}
     <div class="row">
@@ -27,7 +27,20 @@
       <span class="status-{{ o.status }}">{{ o.get_status_display }}</span>
       <span>{{ o.provider }}</span>
       <span class="muted">{{ o.created_at|date:"SHORT_DATETIME_FORMAT" }}
-        {% if o.status == "paid" %}{% translate "Вернуть покупателю деньги за этот заказ? Возврат будет отправлен в платёжную систему, доступ к скачиванию закроется." as refund_confirm %}
+        <small class="status-mobile status-{{ o.status }}">{{ o.get_status_display }}</small>
+        {% if o.can_set_status %}
+        <details class="invoice-actions">
+          <summary class="link-btn neutral">{% translate "Изменить статус…" %}</summary>
+          <form method="post" action="{% url 'dashboard:order_status' o.pk %}" class="form">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label>{% translate "Статус" %}<select name="status">{% for value, label in manual_statuses %}<option value="{{ value }}"{% if o.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <small>{% translate "«Оплачен» открывает скачивание, остальные статусы закрывают. Деньги не переводятся: для этого есть «Возврат»." %}</small>
+            <button class="btn btn-sm">{% translate "Сохранить" %}</button>
+          </form>
+        </details>
+        {% endif %}
+        {% if o.status == "paid" and o.edition.diskforge_edition and perms.diskforge_licensing.view_licenseorder %}{% for lic in o.licenses.all %}<a class="link-btn neutral" href="{% url 'admin:diskforge_licensing_licenseorder_changelist' %}?q=tv-license-{{ lic.pk }}">🔏 {% translate "Лицензия DiskForge" %}</a>{% endfor %}{% endif %}
+        {% if o.status == "paid" or o.status == "review" %}{% translate "Вернуть покупателю деньги за этот заказ? Возврат будет отправлен в платёжную систему, доступ к скачиванию закроется." as refund_confirm %}
         <form method="post" action="{% url 'dashboard:order_refund' o.pk %}" class="inline" onsubmit="return confirm('{{ refund_confirm|escapejs }}')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="link-btn">{% translate "Возврат" %}</button></form>{% endif %}
         {% if o.provider == "invoice" and o.status == "pending" and o.invoice %}
         <details class="invoice-actions">

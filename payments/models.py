@@ -114,6 +114,7 @@ class Order(models.Model):
 
     class Status(models.TextChoices):
         PENDING = "pending", _("Ожидает оплаты")
+        REVIEW = "review", _("Ожидает проверки")
         PAID = "paid", _("Оплачен")
         CANCELLED = "cancelled", _("Отменён")
         FAILED = "failed", _("Ошибка оплаты")
@@ -225,32 +226,77 @@ class Order(models.Model):
         return int(self.amount * 100)
 
     def mark_paid(self, payment_id=""):
-        """Идемпотентно отмечает заказ оплаченным (вызывается и из webhook, и со страницы возврата)."""
+        """Идемпотентно отмечает заказ оплаченным (вызывается и из webhook, и со страницы возврата).
+        Заказ «Ожидает проверки» и возвращённый заказ платёжная система сама не открывает: первый
+        ждёт решения администратора (set_status), второй — отмены возврата (restore_paid)."""
         with transaction.atomic():
             order = Order.objects.select_for_update().get(pk=self.pk)
-            if order.status == self.Status.PAID:
+            if order.status in {self.Status.PAID, self.Status.REVIEW, self.Status.REFUNDED}:
                 return False
-            order.status = self.Status.PAID
-            order.paid_at = timezone.now()
-            if payment_id:
-                order.provider_payment_id = payment_id
-            order.save(update_fields=["status", "paid_at", "provider_payment_id"])
+            order._open(payment_id)
+        self.refresh_from_db()
+        return True
+
+    def _open(self, payment_id=""):
+        """Оплачен: выдаёт лицензии (post_save), а отозванные при снятии оплаты — возвращает."""
+        from .licensing import restore
+
+        self.status = self.Status.PAID
+        self.paid_at = timezone.now()
+        if payment_id:
+            self.provider_payment_id = payment_id
+        self.save(update_fields=["status", "paid_at", "provider_payment_id"])
+        restore(self)
+
+    # Что администратор может поставить вручную. «Не оплачен» — это «Ожидает оплаты»: счёт можно оплатить снова
+    MANUAL_STATUSES = (Status.PAID, Status.REVIEW, Status.PENDING)
+
+    @property
+    def can_set_status(self):
+        """Деньги, возвращённые через платёжную систему, обратно не придут — такой заказ не меняем."""
+        return self.status != self.Status.REFUNDED or self.provider == "invoice"
+
+    def set_status(self, status):
+        """Ручная смена статуса в Панели: доступ к скачиванию открывается или закрывается вместе с ней.
+        Деньги не переводятся. Возвращает False, если менять нечего или нельзя."""
+        if status not in self.MANUAL_STATUSES:
+            raise ValueError(status)
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=self.pk)
+            if order.status == status or not order.can_set_status:
+                return False
+            was_paid = order.status == self.Status.PAID
+            order.refund_id, order.refunded_at = "", None
+            if status == self.Status.PAID:
+                order.save(update_fields=["refund_id", "refunded_at"])
+                order._open()
+            else:
+                order.status, order.paid_at = status, None
+                order.save(update_fields=["status", "paid_at", "refund_id", "refunded_at"])
+                if was_paid:
+                    from .licensing import revoke
+
+                    revoke(order)
         self.refresh_from_db()
         return True
 
     def mark_refunded(self, refund_id=""):
         """Возврат денег: доступ к скачиванию закрывается. Идемпотентно."""
-        fields = {"status": self.Status.REFUNDED, "refunded_at": timezone.now()}
-        if refund_id:
-            fields["refund_id"] = refund_id
-        changed = Order.objects.filter(pk=self.pk).exclude(status=self.Status.REFUNDED).update(**fields)
-        self.refresh_from_db()
-        if changed:
-            # Доступ по этому заказу закрывается (для продления — сам продлённый срок)
-            from .licensing import revoke
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=self.pk)
+            changed = order.status != self.Status.REFUNDED
+            if changed:
+                was_paid = order.status == self.Status.PAID
+                order.status, order.refunded_at = self.Status.REFUNDED, timezone.now()
+                order.refund_id = refund_id or order.refund_id
+                order.save(update_fields=["status", "refunded_at", "refund_id"])
+                if was_paid:
+                    # Доступ по этому заказу закрывается (для продления — сам продлённый срок)
+                    from .licensing import revoke
 
-            revoke(self)
-        return bool(changed)
+                    revoke(order)
+        self.refresh_from_db()
+        return changed
 
     def restore_paid(self):
         """Возврат отклонён или чарджбэк отменён — доступ возвращается."""

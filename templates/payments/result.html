@@ -10,6 +10,8 @@
     {% if guest %}<p class="msg msg-info">✉️ {% translate "Письмо со ссылками на скачивание и данными лицензии отправлено на e-mail, указанный при покупке. Если его нет — проверьте папку «Спам»." %}</p>{% endif %}
   {% elif order.status == "pending" %}
     <p class="msg msg-info">{% translate "Ожидаем подтверждение оплаты от платёжной системы. Обновите страницу через минуту." %}</p>
+  {% elif order.status == "review" %}
+    <p class="msg msg-info">{% translate "Мы проверяем оплату. Доступ к скачиванию откроется после проверки." %}</p>
   {% else %}
     <p class="msg msg-error">{% translate "Оплата не завершена." %} {{ order.get_status_display }}.</p>
   {% endif %}
@@ -23,13 +25,13 @@
     </dl>
     <div class="hero-actions">
       {% if guest %}
-        {% if order.status != "pending" and order.status != "paid" %}<a class="btn" href="{{ order.item_url }}">{% translate "Попробовать снова" %}</a>{% endif %}
+        {% if order.status != "pending" and order.status != "paid" and order.status != "review" %}<a class="btn" href="{{ order.item_url }}">{% translate "Попробовать снова" %}</a>{% endif %}
         <a class="btn btn-ghost" href="{% url 'accounts:login' %}">{% translate "Войти" %}</a>
       {% elif order.status == "paid" and order.bundle %}
         <a class="btn" href="{% url 'accounts:cabinet' %}">⬇ {% translate "Открыть библиотеку" %}</a>
       {% elif order.status == "paid" and order.product.has_downloads %}
         <a class="btn" href="{% url 'catalog:download' order.product.slug %}">⬇ {% translate "Скачать" %}</a>
-      {% elif order.status != "pending" %}
+      {% elif order.status != "pending" and order.status != "review" %}
         <a class="btn" href="{{ order.item_url }}">{% translate "Попробовать снова" %}</a>
       {% endif %}
       {% if not guest %}<a class="btn btn-ghost" href="{% url 'accounts:orders' %}">{% translate "Мои покупки" %}</a>{% endif %}

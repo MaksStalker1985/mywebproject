@@ -18,6 +18,7 @@ from catalog.models import Product, ProductImage
 from core.models import ContactMessage, HomeSettings, Page
 from forum.models import Category, Subforum, Topic
 from payments import invoices
+from payments.diskforge import license_orders_for
 from payments.forms import InvoicePaymentForm, InvoiceSettingsForm, PaymentSettingsForm
 from payments.models import InvoiceSettings, Order, PaymentSettings, current_currency
 
@@ -572,7 +573,7 @@ class OrderRefundView(StaffRequiredMixin, View):
 
     def post(self, request, pk):
         order = get_object_or_404(Order, pk=pk)
-        if order.status == Order.Status.PAID:
+        if order.status in {Order.Status.PAID, Order.Status.REVIEW}:
             from payments.providers import get_provider
             try:
                 refund_id = get_provider(order.provider).refund(order, reason=request.POST.get("reason", ""))
@@ -592,12 +593,45 @@ class OrderRefundView(StaffRequiredMixin, View):
         return redirect(request.POST.get("next") or "dashboard:orders")
 
 
+class OrderStatusView(StaffRequiredMixin, View):
+    """Ручная смена статуса заказа: оплачен, ожидает проверки, не оплачен. Деньги при этом не переводятся."""
+
+    def post(self, request, pk):
+        order = get_object_or_404(Order.objects.select_related("invoice"), pk=pk)
+        status, old = request.POST.get("status"), order.status
+        back = redirect(request.POST.get("next") or "dashboard:orders")
+        if status not in Order.MANUAL_STATUSES:
+            messages.error(request, _("Выберите статус заказа."))
+            return back
+        if not order.can_set_status:
+            messages.error(request, _("Деньги по заказу #%(pk)s возвращены через платёжную систему — "
+                                      "статус изменить нельзя.") % {"pk": pk})
+            return back
+        first_payment = order.receipt_sent_at is None
+        if not order.set_status(status):
+            messages.info(request, _("Ничего не изменено."))
+            return back
+        log.info("Статус заказа %s: %s → %s (пользователь %s)", pk, old, status, request.user.pk)
+        if status == Order.Status.PAID:
+            if first_payment and order.provider == "invoice" and hasattr(order, "invoice"):
+                invoices.notify_paid(request, order.invoice)
+            messages.success(request, _("Заказ #%(pk)s оплачен: доступ к скачиванию открыт.") % {"pk": pk})
+        else:
+            messages.success(request, _("Заказ #%(pk)s: статус «%(status)s», доступа к скачиванию нет.") % {
+                "pk": pk, "status": order.get_status_display()})
+            if any(hasattr(record, "issued_license") for lic in order.licenses.all()
+                   for record in license_orders_for(lic)):
+                messages.warning(request, _("Лицензия DiskForge по этому заказу уже выдана — "
+                                            "у покупателя она продолжит работать."))
+        return back
+
+
 class OrderListView(StaffRequiredMixin, ListView):
     template_name = "dashboard/order_list.html"
     paginate_by = 30
 
     def get_queryset(self):
-        qs = Order.objects.select_related("user", "product", "invoice")
+        qs = Order.objects.select_related("user", "product", "bundle", "edition", "invoice").prefetch_related("licenses")
         if status := self.request.GET.get("status"):
             qs = qs.filter(status=status)
         if self.request.GET.get("provider") == "invoice":
@@ -607,6 +641,8 @@ class OrderListView(StaffRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         return super().get_context_data(
             statuses=Order.Status.choices,
+            manual_statuses=[(Order.Status.PAID, _("Оплачен")), (Order.Status.REVIEW, _("Ожидает проверки")),
+                             (Order.Status.PENDING, _("Не оплачен"))],
             pending_invoices=Order.objects.filter(provider="invoice", status=Order.Status.PENDING).count(),
             **kwargs)
 

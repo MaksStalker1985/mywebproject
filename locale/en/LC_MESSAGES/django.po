@@ -6432,3 +6432,52 @@ msgstr "Only a superuser can enter the Paddle keys."
 #, python-format
 msgid "Платёжная система: %(provider)s."
 msgstr "Payment provider: %(provider)s."
+
+msgid "Ожидает проверки"
+msgstr "Awaiting verification"
+
+msgid "Не оплачен"
+msgstr "Not paid"
+
+msgid "Выберите статус заказа."
+msgstr "Choose an order status."
+
+#, python-format
+msgid ""
+"Деньги по заказу #%(pk)s возвращены через платёжную систему — статус "
+"изменить нельзя."
+msgstr ""
+"The money for order #%(pk)s was refunded through the payment provider — its "
+"status can't be changed."
+
+#, python-format
+msgid "Заказ #%(pk)s оплачен: доступ к скачиванию открыт."
+msgstr "Order #%(pk)s is paid: download access is open."
+
+#, python-format
+msgid "Заказ #%(pk)s: статус «%(status)s», доступа к скачиванию нет."
+msgstr "Order #%(pk)s: status \"%(status)s\", no download access."
+
+msgid ""
+"Лицензия DiskForge по этому заказу уже выдана — у покупателя она продолжит "
+"работать."
+msgstr ""
+"A DiskForge license was already issued for this order — it will keep working"
+" for the buyer."
+
+msgid "Изменить статус…"
+msgstr "Change status…"
+
+msgid ""
+"«Оплачен» открывает скачивание, остальные статусы закрывают. Деньги не "
+"переводятся: для этого есть «Возврат»."
+msgstr ""
+"\"Paid\" opens downloads, the other statuses close them. No money is moved: "
+"use \"Refund\" for that."
+
+msgid "Лицензия DiskForge"
+msgstr "DiskForge license"
+
+msgid "Мы проверяем оплату. Доступ к скачиванию откроется после проверки."
+msgstr ""
+"We are verifying the payment. Download access opens once it is verified."

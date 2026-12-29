@@ -187,7 +187,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .price-tag.free, .price-line .free { color: var(--ok); }
 .price-line { font-size: 1.4rem; margin: 8px 0 0; display: flex; align-items: center; gap: 10px; }
 .status-paid { color: var(--ok); }
-.status-pending { color: var(--warn); }
+.status-pending, .status-review { color: var(--warn); }
 .status-failed, .status-cancelled, .status-refunded { color: var(--muted); }
 
 /* Dashboard */
@@ -205,6 +205,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .dash-table.cols-5 .row { grid-template-columns: 1fr 120px 100px 120px 220px; }
 .dash-table .row.head { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .4px; }
 .dash-table small { display: block; }
+.dash-table.orders-admin .row { grid-template-columns: minmax(0, 1fr) 150px 80px 90px 70px 230px; }
+.dash-table .status-mobile { display: none; }
 .row-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; font-size: .9rem; }
 .link-btn.neutral { color: var(--accent); }
 a.danger { color: var(--err); }
@@ -221,7 +223,8 @@ a.danger { color: var(--err); }
   .form-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 1180px) {
-  .dash-table .row, .dash-table.cols-4 .row, .dash-table.cols-5 .row { grid-template-columns: 1fr auto; }
+  .dash-table .row, .dash-table.cols-4 .row, .dash-table.cols-5 .row, .dash-table.orders-admin .row { grid-template-columns: 1fr auto; }
+  .dash-table .status-mobile { display: block; }
   .dash-table .row > span:not(:first-child):not(:last-child) { display: none; }
 }
 
@@ -770,7 +773,7 @@ html.lb-open { overflow: hidden; }
 .overdue { color: var(--err); }
 .invoice-actions summary { cursor: pointer; list-style: none; }
 .invoice-actions .form { display: grid; gap: 6px; margin: 8px 0; min-width: 220px; }
-.invoice-actions input { width: 100%; }
+.invoice-actions input, .invoice-actions select { width: 100%; }
 .print-only { display: none; }
 @media (max-width: 640px) {
   .invoice-paper { padding: 20px 16px; }

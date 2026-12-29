@@ -23,7 +23,7 @@
       <span>
         {% if o.status == "paid" and o.product.has_downloads %}<a class="btn btn-sm" href="{% url 'catalog:download' o.product.slug %}">⬇ {% translate "Скачать" %}</a>
         {% elif o.status == "pending" %}<a class="btn btn-ghost btn-sm" href="{{ o.get_absolute_url }}">{% translate "Проверить" %}</a>
-        {% elif o.product.is_published %}<a class="btn btn-ghost btn-sm" href="{{ o.product.get_absolute_url }}">{% translate "Купить снова" %}</a>{% endif %}
+        {% elif o.status != "review" and o.product.is_published %}<a class="btn btn-ghost btn-sm" href="{{ o.product.get_absolute_url }}">{% translate "Купить снова" %}</a>{% endif %}
       </span>
     </div>
   {% empty %}
