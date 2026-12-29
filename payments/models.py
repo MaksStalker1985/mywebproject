@@ -32,8 +32,12 @@ class PaymentSettings(models.Model):
 
     card_enabled = models.BooleanField(
         _("оплата картой"), default=True,
-        help_text=_("Платёжная система (Paddle или Stripe) должна быть настроена на сервере."),
+        help_text=_("Платёжная система (Paddle или Stripe) должна быть настроена."),
     )
+    # Какой набор ключей Paddle из Панели работает; пусто — настройки из файла на сервере
+    paddle_mode = models.CharField(
+        _("режим Paddle"), max_length=7, blank=True, default="", editable=False,
+        choices=[("sandbox", _("Песочница")), ("live", _("Боевой режим"))])
 
     class Meta:
         verbose_name = _("настройки оплаты")
@@ -50,6 +54,44 @@ class PaymentSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.filter(pk=1).first() or cls(pk=1, currency=settings.PAYMENTS_CURRENCY)
+
+
+class PaddleKeys(models.Model):
+    """Ключи Paddle, введённые в Панели: по записи на песочницу и боевой режим. В базе — только шифртекст
+    (см. payments/paddle.py), поэтому читать и менять их нужно через свойства, а не через поля *_enc."""
+
+    mode = models.CharField(_("режим"), max_length=7, unique=True)
+    api_key_enc = models.TextField(blank=True, editable=False)
+    client_token_enc = models.TextField(blank=True, editable=False)
+    webhook_secret_enc = models.TextField(blank=True, editable=False)
+    updated_at = models.DateTimeField(_("изменено"), auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("кто изменил"), null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        verbose_name = _("ключи Paddle")
+        verbose_name_plural = _("ключи Paddle")
+
+    def __str__(self):
+        return f"Paddle {self.mode}"
+
+    def _secret(name):
+        def read(self):
+            from .paddle import decrypt
+
+            return decrypt(getattr(self, name))
+
+        def write(self, value):
+            from .paddle import encrypt
+
+            setattr(self, name, encrypt(value))
+
+        return property(read, write)
+
+    api_key = _secret("api_key_enc")
+    client_token = _secret("client_token_enc")
+    webhook_secret = _secret("webhook_secret_enc")
+    del _secret
 
 
 @receiver(setting_changed)

@@ -77,20 +77,19 @@
    ФОП/компанию, страну и адрес. Платёжные системы проверяют эти страницы перед подключением.
 7. **Платежи (Paddle).** Сначала всё проверяется в песочнице (sandbox-vendors.paddle.com, тестовые карты),
    затем то же самое повторяется в боевом кабинете (vendors.paddle.com).
-   1. **Ключи** — в кабинете Paddle → Developer tools → Authentication:
-      API key (`pdl_sdbx_apikey_…` / `pdl_live_apikey_…`, права на transactions и adjustments — запись,
-      notification settings — запись) и Client-side token (`test_…` / `live_…`). Впишите в
-      `/etc/techvault/techvault.env`:
-      ```
-      PAYMENTS_PROVIDER=paddle
-      PAYMENTS_CURRENCY=USD        # начальная валюта; дальше меняется в Панели → Заказы → Валюта
-      PADDLE_SANDBOX=1            # 0 — боевой режим
-      PADDLE_API_KEY=pdl_sdbx_apikey_…
-      PADDLE_CLIENT_TOKEN=test_…
-      ```
-   2. **Уведомления** (оплаты, возвраты, чарджбэки) — команда сама создаст адрес в Paddle и напечатает
-      секрет: `sudo techvault-manage paddle setup-webhook https://techvault.tech` → впишите
-      `PADDLE_WEBHOOK_SECRET=…` в тот же файл и `sudo systemctl restart django-site`.
+   1. **Ключи** — в кабинете Paddle → Developer tools → Authentication создайте API key
+      (`pdl_sdbx_apikey_…` / `pdl_live_apikey_…`; права на запись: transactions, adjustments, subscriptions,
+      notification settings) и Client-side token (`test_…` / `live_…`). Вставьте их в **Панель → Заказы →
+      Способы оплаты → Подключение Paddle** (страница доступна только суперпользователю).
+   2. Там же нажмите **«Подключить уведомления»** (сайт сам создаст адрес в Paddle и сохранит секрет) и
+      **«Включить»**. В песочнице оплату картой видят только администраторы.
+      Ключи лежат в базе зашифрованными ключом из `DJANGO_SECRET_KEY`: если его сменить, ключи Paddle нужно
+      ввести заново. При восстановлении копии базы на другом
+      сервере перенесите и `/etc/techvault/techvault.env`.
+
+      Вместо Панели ключи можно держать в `/etc/techvault/techvault.env` (`PAYMENTS_PROVIDER=paddle`,
+      `PADDLE_SANDBOX`, `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`; секрет печатает
+      `sudo techvault-manage paddle setup-webhook https://techvault.tech`). Режим, включённый в Панели, важнее файла.
    3. **В кабинете Paddle:** Checkout → Checkout settings → Default payment link
       `https://techvault.tech/payments/paddle/pay/`; для боевого режима — Checkout → Website approval
       (добавьте techvault.tech и дождитесь одобрения).

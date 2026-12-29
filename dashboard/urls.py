@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import files, licensing, uploads, views
+from .paddle import PaddleSettingsView
 
 app_name = "dashboard"
 
@@ -46,6 +47,7 @@ urlpatterns = [
     path("messages/<int:pk>/toggle/", views.MessageToggleView.as_view(), name="message_toggle"),
     path("orders/", views.OrderListView.as_view(), name="orders"),
     path("orders/<int:pk>/invoice/", views.OrderInvoiceView.as_view(), name="order_invoice"),
+    path("orders/payment-methods/paddle/", PaddleSettingsView.as_view(), name="paddle_settings"),
     path("orders/payment-methods/", views.PaymentMethodsView.as_view(), name="payment_methods"),
     path("orders/invoices/settings/", views.InvoiceSettingsView.as_view(), name="invoice_settings"),
     path("orders/<int:pk>/refund/", views.OrderRefundView.as_view(), name="order_refund"),

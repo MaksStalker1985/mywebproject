@@ -810,6 +810,11 @@ html.lb-open { overflow: hidden; }
 .pay-setting-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .pay-setting-toggle input { width: 18px; height: 18px; }
 .pay-setting .btn-sm { justify-self: start; }
+.pay-setting h2 { margin: 0; }
+.pay-setting .form { max-width: none; }
+.setup-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.setup-steps code { overflow-wrap: anywhere; }
+.paddle-actions { flex-wrap: wrap; }
 .tag-try { background: color-mix(in srgb, var(--accent-2) 16%, transparent); color: var(--accent-2); }
 .trial-note { margin: -4px 0 12px; }
 .btn-demo { border-style: dashed; }

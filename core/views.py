@@ -44,7 +44,7 @@ def _home_content():
 
 def home(request):
     from news.models import News
-    from payments.providers import card_provider_problems
+    from payments.providers import card_checkout_available, card_provider_name
 
     published = Product.objects.filter(is_published=True).prefetch_related("builds")
     # Блок продуктов: отмеченные «рекомендуемые», а если таких нет — последние опубликованные
@@ -60,7 +60,7 @@ def home(request):
         "news_items": news_items,
         # Пока новостей нет — последние выпуски продуктов
         "product_updates": [] if news_items else list(published.order_by("-updated_at")[:2]),
-        "paddle": settings.PAYMENTS_PROVIDER == "paddle" and not card_provider_problems(),
+        "paddle": card_provider_name() == "paddle" and card_checkout_available(request.user),
     }
     return render(request, "core/home.html", context)
 
@@ -124,14 +124,13 @@ def pricing(request):
     from payments import pricing
     from payments.models import InvoiceSettings
     from payments.views import corporate_url
-    from payments.providers import card_checkout_available
 
     paid, free = [], []
     for p in _published_products():
         if p.is_free:
             free.append(p)
             continue
-        p.pay = p.payment_options()
+        p.pay = p.payment_options(request.user)
         p.owned = p.is_owned_by(request.user)
         p.buyable = p.has_downloads and not p.owned and any(p.pay.values())
         p.edition_list = pricing.edition_quotes(p, request)
@@ -154,7 +153,7 @@ def pricing(request):
         "free": free,
         "methods": methods,
         # Для блока «Безопасная оплата» (общий шаблон catalog/_pay_chips.html)
-        "card_enabled": methods["card"] and card_checkout_available(),
+        "card_enabled": methods["card"],
         "invoices_enabled": methods["invoice"] and InvoiceSettings.accepting(),
         "has_trial": any(p.is_shareware or p.has_demo for p in paid),
     })

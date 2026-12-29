@@ -187,7 +187,7 @@ class PaddleTests(TestCase):
     def test_checkout_creates_transaction_and_renders_paddle_js(self):
         buyer = User.objects.create_user("new", "n@example.com", "x-Pass-123")
         self.client.force_login(buyer)
-        with override_settings(PAYMENTS_PROVIDER="paddle"), \
+        with override_settings(PAYMENTS_PROVIDER="paddle", DEBUG=True), \
                 mock.patch("payments.providers.PaddleProvider._api", return_value={"id": "txn_new"}) as api:
             resp = self.client.post(reverse("payments:checkout", args=["paid"]))
         order = Order.objects.get(provider_payment_id="txn_new")

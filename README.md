@@ -201,10 +201,12 @@ Apple Pay, Google Pay. Paddle — Merchant of Record: он официально 
 2. **Developer tools → Authentication**: создайте API key и client-side token.
 3. **Checkout → Checkout settings → Default payment link**: `https://<ваш-домен>/payments/paddle/pay/`.
    Без этого Paddle не создаёт транзакции. Для боевого аккаунта домен должен пройти проверку Paddle.
-4. **Developer tools → Notifications**: новое назначение `https://<ваш-домен>/payments/webhook/paddle/`
-   с событиями `transaction.completed`, `transaction.paid`, `transaction.canceled`,
-   `transaction.payment_failed`. Скопируйте секретный ключ.
-5. Переменные окружения:
+4. **Панель → Заказы → Способы оплаты → Подключение Paddle** (только суперпользователь): вставьте ключи,
+   нажмите «Подключить уведомления» и «Включить». Ключи хранятся в базе зашифрованными (`payments/paddle.py`,
+   ключ шифрования получен из `DJANGO_SECRET_KEY`). В песочнице оплату картой видят только администраторы
+   (при `DEBUG=1` — все).
+
+Вместо Панели ключи можно задать переменными окружения (действуют, пока в Панели не включён режим):
 
 ```powershell
 $env:PAYMENTS_PROVIDER = "paddle"

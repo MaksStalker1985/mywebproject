@@ -5,12 +5,12 @@
     sudo techvault-manage paddle setup-webhook https://techvault.tech
         создаёт в Paddle адрес уведомлений для сайта и печатает секрет для PADDLE_WEBHOOK_SECRET
 """
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.urls import reverse
 
 from payments.models import current_currency
-from payments.providers import PaddleError, PaddleProvider, paddle_config_problems
+from payments.paddle import active_config
+from payments.providers import PaddleError, PaddleProvider, card_provider_name, paddle_config_problems
 
 
 class Command(BaseCommand):
@@ -23,19 +23,22 @@ class Command(BaseCommand):
         hook.add_argument("site_url", help="адрес сайта, например https://techvault.tech")
 
     def handle(self, *args, **options):
-        if not settings.PADDLE_API_KEY:
-            raise CommandError("PADDLE_API_KEY не задан в /etc/techvault/techvault.env")
-        self.paddle = PaddleProvider()
+        self.config = active_config()
+        if not self.config.api_key:
+            raise CommandError("API-ключ Paddle не задан: введите его в Панели → Заказы → Способы оплаты → Paddle "
+                               "или в /etc/techvault/techvault.env (PADDLE_API_KEY)")
+        self.paddle = PaddleProvider(self.config)
         getattr(self, options["action"].replace("-", "_"))(options)
 
     def _webhook_path(self):
         return reverse("paddle_webhook")
 
     def check(self, options):
-        mode = "SANDBOX (тестовые платежи)" if settings.PADDLE_SANDBOX else "LIVE (настоящие деньги)"
+        mode = "SANDBOX (тестовые платежи)" if self.config.sandbox else "LIVE (настоящие деньги)"
         self.stdout.write(f"  Режим                {mode}")
-        self.stdout.write(f"  Платёжная система    {settings.PAYMENTS_PROVIDER}"
-                          + ("" if settings.PAYMENTS_PROVIDER == "paddle" else "  ← укажите PAYMENTS_PROVIDER=paddle"))
+        self.stdout.write(f"  Ключи                {'из Панели' if self.config.from_panel else 'из файла на сервере'}")
+        self.stdout.write(f"  Платёжная система    {card_provider_name()}"
+                          + ("" if card_provider_name() == "paddle" else "  ← укажите PAYMENTS_PROVIDER=paddle"))
         self.stdout.write(f"  Валюта               {current_currency()}")
         problems = paddle_config_problems()
         for p in problems:
@@ -44,7 +47,7 @@ class Command(BaseCommand):
         try:
             destinations = self.paddle._api("GET", "/notification-settings")
         except PaddleError as exc:
-            hint = " Проверьте ключ и режим PADDLE_SANDBOX." if exc.status in (401, 403) else ""
+            hint = " Проверьте ключ и режим (песочница или боевой)." if exc.status in (401, 403) else ""
             raise CommandError(f"Paddle API не принял запрос: {exc.detail}.{hint}")
         except OSError as exc:
             raise CommandError(f"Нет связи с Paddle API: {exc}")
@@ -71,6 +74,9 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("\n  Paddle подключён."))
 
     def setup_webhook(self, options):
+        if self.config.from_panel:
+            raise CommandError("Ключи Paddle заданы в Панели — нажмите там «Подключить уведомления»: "
+                               "секрет сохранится сам.")
         url = options["site_url"].rstrip("/") + self._webhook_path()
         if not url.startswith("https://"):
             raise CommandError("Адрес сайта должен начинаться с https:// — Paddle не шлёт уведомления по http.")

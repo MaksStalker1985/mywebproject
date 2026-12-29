@@ -1,0 +1,65 @@
+{% extends "dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Подключение Paddle" %}{% endblock %}
+
+{% block dash %}
+<nav class="crumbs"><a href="{% url 'dashboard:payment_methods' %}">← {% translate "Способы оплаты и валюта" %}</a></nav>
+<h1>{% translate "Подключение Paddle" %}</h1>
+{% if active %}
+  <p class="status-paid">✓ {% blocktranslate %}Сейчас работает: {{ active_title }}{% endblocktranslate %}</p>
+{% elif file_keys %}
+  <p class="muted">{% translate "Сейчас работают ключи из файла на сервере. Включите режим здесь — сайт перейдёт на ключи из Панели." %}</p>
+{% else %}
+  <p class="muted">{% translate "Paddle ещё не подключён." %}</p>
+{% endif %}
+
+<div class="pay-settings">
+  <section class="card pay-setting">
+    <strong>{% translate "Как подключить" %}</strong>
+    <ol class="setup-steps">
+      <li>{% translate "В кабинете Paddle откройте Developer tools → Authentication и создайте API key (запись: transactions, adjustments, subscriptions, notification settings) и Client-side token." %}
+        <a href="https://sandbox-vendors.paddle.com/" target="_blank" rel="noopener">{% translate "Кабинет песочницы" %}</a> · <a href="https://vendors.paddle.com/" target="_blank" rel="noopener">{% translate "Боевой кабинет" %}</a></li>
+      <li>{% translate "В Checkout → Checkout settings укажите Default payment link:" %} <code>{{ payment_link }}</code></li>
+      <li>{% translate "Вставьте ключи ниже, сохраните и нажмите «Подключить уведомления»." %}</li>
+      <li>{% translate "Включите режим. Начните с песочницы и купите что-нибудь тестовой картой 4242 4242 4242 4242." %}</li>
+      <li>{% translate "Для боевого режима Paddle должен одобрить сайт: Checkout → Website approval." %}</li>
+    </ol>
+    <small class="muted">{% translate "Ключи хранятся в базе в зашифрованном виде. После сохранения видны только последние 4 символа." %}</small>
+  </section>
+
+  {% for b in blocks %}
+  <section class="card pay-setting" id="{{ b.mode }}">
+    <h2>{{ b.title }}{% if b.active %} <span class="tag">✓ {% translate "работает" %}</span>{% endif %}</h2>
+    <p class="muted small">{% if b.mode == "sandbox" %}{% translate "Тестовые платежи: деньги не списываются. Оплату картой видят только администраторы." %}{% else %}{% translate "Настоящие платежи от покупателей." %}{% endif %}</p>
+    {% if b.unreadable %}<p class="msg msg-error">{% translate "Сохранённые ключи не расшифровываются: на сервере сменился DJANGO_SECRET_KEY. Введите ключи заново." %}</p>{% endif %}
+    <form method="post" class="form" autocomplete="off">
+      {% csrf_token %}<input type="hidden" name="mode" value="{{ b.mode }}">
+      {% include "_form_fields.html" with form=b.form %}
+      <div class="form-actions"><button class="btn" name="action" value="save">{% translate "Сохранить ключи" %}</button></div>
+    </form>
+    {% if b.keys.pk %}
+      <small class="muted">{% translate "Изменено" %}: {{ b.keys.updated_at|date:"DATETIME_FORMAT" }}{% if b.keys.updated_by %} · {{ b.keys.updated_by }}{% endif %}</small>
+      {% if b.problems %}
+        <div class="msg msg-warning"><strong>{% translate "Чтобы включить, не хватает:" %}</strong><ul>{% for p in b.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      <form method="post" class="form-actions paddle-actions">
+        {% csrf_token %}<input type="hidden" name="mode" value="{{ b.mode }}">
+        <button class="btn btn-ghost" name="action" value="webhook">{% translate "Подключить уведомления" %}</button>
+        <button class="btn btn-ghost" name="action" value="check">{% translate "Проверить" %}</button>
+        {% if b.active %}
+          <button class="btn btn-danger" name="action" value="disable" data-confirm="{% translate 'Отключить Paddle? Уведомления о возвратах и продлениях тоже перестанут приниматься.' %}">{% translate "Отключить" %}</button>
+        {% else %}
+          {% if not b.problems %}<button class="btn" name="action" value="enable"{% if b.mode == "live" %} data-confirm="{% translate 'Включить настоящие платежи?' %}"{% endif %}>{% translate "Включить" %}</button>{% endif %}
+          <button class="link-btn" name="action" value="delete" data-confirm="{% translate 'Удалить сохранённые ключи?' %}">{% translate "Удалить ключи" %}</button>
+        {% endif %}
+      </form>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+<script>
+  document.querySelectorAll("button[data-confirm]").forEach(function (b) {
+    b.addEventListener("click", function (e) { if (!confirm(b.dataset.confirm)) e.preventDefault(); });
+  });
+</script>
+{% endblock %}

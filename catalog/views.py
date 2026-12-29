@@ -73,7 +73,7 @@ def bundle_detail(request, slug):
     bundle = get_object_or_404(bundles.prefetch_related("products"), slug=slug)
     products = list(bundle.products.all())
     owned = bool(products) and all(p.is_owned_by(request.user) for p in products)
-    pay = bundle.payment_options()
+    pay = bundle.payment_options(request.user)
     total = bundle.separate_total
     return render(request, "catalog/bundle.html", {
         "bundle": bundle,
@@ -186,7 +186,7 @@ def product_detail(request, slug):
     testing_locked = blocked and (product.has_downloads or product.has_demo)
     if testing_locked:
         download_buttons, other_downloads = [], []
-    pay = product.payment_options()
+    pay = product.payment_options(request.user)
     card_enabled, invoices_enabled = pay["card"], pay["invoice"]
     from payments import pricing
 

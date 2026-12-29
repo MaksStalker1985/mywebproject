@@ -645,8 +645,8 @@ class OrderInvoiceView(StaffRequiredMixin, View):
 
 
 class PaymentMethodsView(StaffRequiredMixin, UpdateView):
-    """Способы оплаты (карта, счёт) и валюта цен. Ключи платёжных систем хранятся на сервере, здесь —
-    только включение и проверка настройки."""
+    """Способы оплаты (карта, счёт) и валюта цен. Ключи Paddle вводятся на отдельной
+    странице (dashboard/paddle.py) или хранятся в файле на сервере."""
 
     form_class = PaymentSettingsForm
     template_name = "dashboard/payment_methods.html"
@@ -656,12 +656,13 @@ class PaymentMethodsView(StaffRequiredMixin, UpdateView):
         return PaymentSettings.load()
 
     def get_context_data(self, **kwargs):
-        from payments.providers import card_provider_problems
+        from payments.providers import card_provider_name, card_provider_problems
 
         invoice = InvoiceSettings.load()
         currency = PaymentSettings.load().currency
         return super().get_context_data(
-            provider=settings.PAYMENTS_PROVIDER,
+            provider=card_provider_name(),
+            paddle_mode=PaymentSettings.load().paddle_mode,
             card_problems=card_provider_problems(),
             invoice=invoice,
             invoice_ready=invoice.can_pay(currency),

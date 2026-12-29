@@ -499,7 +499,7 @@ class Product(models.Model):
         return quote(self, code="").price if self.sale else self.price
 
     # --- Способы оплаты
-    def payment_options(self):
+    def payment_options(self, user=None):
         """Какие способы оплаты показать покупателю: включены у продукта и доступны на сайте."""
         if self.is_free or self.price_on_request:
             return {"card": False, "invoice": False, "contact": False}
@@ -507,7 +507,7 @@ class Product(models.Model):
         from payments.providers import card_checkout_available
 
         return {
-            "card": self.pay_card and card_checkout_available(),
+            "card": self.pay_card and card_checkout_available(user),
             "invoice": self.pay_invoice and InvoiceSettings.accepting(),
             "contact": self.pay_contact,
         }
@@ -1268,8 +1268,8 @@ class ProductBundle(models.Model):
             total += edition.price if edition is not None and edition.price is not None else p.price
         return total
 
-    def payment_options(self):
+    def payment_options(self, user=None):
         from payments.models import InvoiceSettings
         from payments.providers import card_checkout_available
 
-        return {"card": card_checkout_available(), "invoice": InvoiceSettings.accepting(), "contact": True}
+        return {"card": card_checkout_available(user), "invoice": InvoiceSettings.accepting(), "contact": True}

@@ -1,6 +1,6 @@
 """Платёжные системы.
 
-Провайдер выбирается настройкой PAYMENTS_PROVIDER:
+Провайдер выбирается настройкой PAYMENTS_PROVIDER (или включением Paddle в Панели, см. paddle.py):
 - "stripe" — безналичная оплата картой (Visa/Mastercard, Apple Pay, Google Pay) через Stripe Checkout;
 - "paddle" — оплата картой, PayPal, Apple/Google Pay через Paddle Billing (Merchant of Record);
 - "invoice" — счёт для компаний с оплатой через Payoneer (включается в Панели, работает вместе с основной системой);
@@ -19,6 +19,9 @@ import urllib.request
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from . import paddle
 
 
 class BaseProvider:
@@ -127,10 +130,11 @@ class PaddleProvider(BaseProvider):
     PAID_STATUSES = {"paid", "completed"}
     SIGNATURE_TOLERANCE = 300  # секунд
 
-    def __init__(self):
-        if not settings.PADDLE_API_KEY:
-            raise ImproperlyConfigured("Не задан PADDLE_API_KEY")
-        self.base_url = "https://sandbox-api.paddle.com" if settings.PADDLE_SANDBOX else "https://api.paddle.com"
+    def __init__(self, config=None):
+        self.config = config or paddle.active_config()
+        if not self.config.api_key:
+            raise ImproperlyConfigured("Не задан API-ключ Paddle")
+        self.base_url = "https://sandbox-api.paddle.com" if self.config.sandbox else "https://api.paddle.com"
 
     # События, на которые должен быть подписан адрес уведомлений (команда paddle setup-webhook)
     WEBHOOK_EVENTS = ["transaction.completed", "transaction.paid", "transaction.canceled",
@@ -142,7 +146,7 @@ class PaddleProvider(BaseProvider):
             self.base_url + path,
             method=method,
             data=json.dumps(payload).encode() if payload is not None else None,
-            headers={"Authorization": f"Bearer {settings.PADDLE_API_KEY}", "Content-Type": "application/json",
+            headers={"Authorization": f"Bearer {self.config.api_key}", "Content-Type": "application/json",
                      "Paddle-Version": "1"},
         )
         try:
@@ -248,10 +252,11 @@ class PaddleProvider(BaseProvider):
         ts, received = parts.get("ts", ""), parts.get("h1", "")
         if not ts.isdigit() or abs(time.time() - int(ts)) > cls.SIGNATURE_TOLERANCE:
             raise ValueError("bad timestamp")
+        secret = paddle.active_config().webhook_secret
         expected = hmac.new(
-            settings.PADDLE_WEBHOOK_SECRET.encode(), f"{ts}:".encode() + payload, hashlib.sha256
+            secret.encode(), f"{ts}:".encode() + payload, hashlib.sha256
         ).hexdigest()
-        if not settings.PADDLE_WEBHOOK_SECRET or not hmac.compare_digest(expected, received):
+        if not secret or not hmac.compare_digest(expected, received):
             raise ValueError("bad signature")
         return json.loads(payload)
 
@@ -262,25 +267,32 @@ class PaddleError(Exception):
         super().__init__(f"Paddle API {status} {code}: {detail}")
 
 
-def paddle_config_problems():
-    """Список проблем настройки Paddle (пустой — всё в порядке). Используется в check и команде paddle."""
+def paddle_config_problems(config=None):
+    """Список проблем настройки Paddle (пустой — всё в порядке). Используется в Панели, check и команде paddle."""
+    cfg = config or paddle.active_config()
     problems = []
-    key, token = settings.PADDLE_API_KEY, settings.PADDLE_CLIENT_TOKEN
-    mode = "sandbox" if settings.PADDLE_SANDBOX else "live"
+    key, token = cfg.api_key, cfg.client_token
+    # Ключи из Панели называем так же, как поля формы, ключи из файла — именами переменных
+    if cfg.from_panel:
+        key_name, token_name, secret_name = _("API-ключ"), _("Client-side token"), _("Секрет уведомлений")
+        mode_name = _("включена песочница") if cfg.sandbox else _("включён боевой режим")
+    else:
+        key_name, token_name, secret_name = "PADDLE_API_KEY", "PADDLE_CLIENT_TOKEN", "PADDLE_WEBHOOK_SECRET"
+        mode_name = f"PADDLE_SANDBOX={int(cfg.sandbox)}"
     if not key:
-        problems.append("PADDLE_API_KEY не задан")
-    elif "_sdbx_" in key and mode == "live":
-        problems.append("PADDLE_API_KEY — ключ песочницы (sandbox), а PADDLE_SANDBOX=0")
-    elif "_live_" in key and mode == "sandbox":
-        problems.append("PADDLE_API_KEY — боевой ключ (live), а PADDLE_SANDBOX=1")
+        problems.append(_("%(name)s не задан") % {"name": key_name})
+    elif "_sdbx_" in key and not cfg.sandbox:
+        problems.append(_("%(name)s — ключ песочницы (sandbox), а %(mode)s") % {"name": key_name, "mode": mode_name})
+    elif "_live_" in key and cfg.sandbox:
+        problems.append(_("%(name)s — боевой ключ (live), а %(mode)s") % {"name": key_name, "mode": mode_name})
     if not token:
-        problems.append("PADDLE_CLIENT_TOKEN не задан — окно оплаты не откроется")
-    elif token.startswith("test_") and mode == "live":
-        problems.append("PADDLE_CLIENT_TOKEN — токен песочницы (test_...), а PADDLE_SANDBOX=0")
-    elif token.startswith("live_") and mode == "sandbox":
-        problems.append("PADDLE_CLIENT_TOKEN — боевой токен (live_...), а PADDLE_SANDBOX=1")
-    if not settings.PADDLE_WEBHOOK_SECRET:
-        problems.append("PADDLE_WEBHOOK_SECRET не задан — сайт не узнает об оплатах и возвратах")
+        problems.append(_("%(name)s не задан — окно оплаты не откроется") % {"name": token_name})
+    elif token.startswith("test_") and not cfg.sandbox:
+        problems.append(_("%(name)s — токен песочницы (test_...), а %(mode)s") % {"name": token_name, "mode": mode_name})
+    elif token.startswith("live_") and cfg.sandbox:
+        problems.append(_("%(name)s — боевой токен (live_...), а %(mode)s") % {"name": token_name, "mode": mode_name})
+    if not cfg.webhook_secret:
+        problems.append(_("%(name)s не задан — сайт не узнает об оплатах и возвратах") % {"name": secret_name})
     return problems
 
 
@@ -300,8 +312,15 @@ class InvoiceProvider(BaseProvider):
 PROVIDERS = {p.name: p for p in [DemoProvider, StripeProvider, PaddleProvider, InvoiceProvider]}
 
 
+def card_provider_name():
+    """Платёжная система для карт: Paddle, если он включён в Панели, иначе PAYMENTS_PROVIDER."""
+    from .models import PaymentSettings
+
+    return "paddle" if PaymentSettings.load().paddle_mode else settings.PAYMENTS_PROVIDER
+
+
 def get_provider(name=None):
-    name = name or settings.PAYMENTS_PROVIDER
+    name = name or card_provider_name()
     try:
         return PROVIDERS[name]()
     except KeyError:
@@ -310,7 +329,7 @@ def get_provider(name=None):
 
 def card_provider_problems():
     """Что мешает принимать карты (пустой список — платёжная система настроена)."""
-    name = settings.PAYMENTS_PROVIDER
+    name = card_provider_name()
     if name == "paddle":
         return paddle_config_problems()
     if name in {"invoice", ""}:
@@ -322,13 +341,22 @@ def card_provider_problems():
     return []
 
 
-def card_checkout_available():
+def card_checkout_available(user=None):
     """Можно ли сейчас оплатить картой: способ включён в Панели и платёжная система настроена.
-    Если нет — в окне оплаты остаются только счета (если они включены)."""
+    Если нет — в окне оплаты остаются только счета (если они включены).
+
+    В песочнице Paddle деньги не списываются, а номер тестовой карты известен всем. Поэтому на рабочем
+    сайте тестовую оплату видят только администраторы — иначе любой получил бы товар бесплатно."""
+    from accounts.roles import is_admin
+
     from .models import PaymentSettings
 
-    if not PaymentSettings.load().card_enabled or settings.PAYMENTS_PROVIDER == "invoice":
+    name = card_provider_name()
+    if not PaymentSettings.load().card_enabled or name == "invoice":
         return False
-    if settings.PAYMENTS_PROVIDER == "paddle":
-        return bool(settings.PADDLE_API_KEY and settings.PADDLE_CLIENT_TOKEN)
+    if name == "paddle":
+        cfg = paddle.active_config()
+        if cfg.sandbox and not settings.DEBUG and not is_admin(user):
+            return False
+        return bool(cfg.api_key and cfg.client_token)
     return not card_provider_problems()

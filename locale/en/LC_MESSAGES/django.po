@@ -6120,3 +6120,315 @@ msgstr "%(title)s for your project"
 
 msgid "Расскажите о проекте — мы подготовим коммерческое предложение."
 msgstr "Tell us about your project and we'll prepare a commercial offer."
+
+msgid "Нет связи с Paddle. Попробуйте позже."
+msgstr "Can't reach Paddle. Try again later."
+
+msgid ""
+"Paddle не принял API-ключ. Проверьте, что он скопирован целиком и относится "
+"к этому режиму."
+msgstr ""
+"Paddle did not accept the API key. Check that it was copied in full and "
+"belongs to this mode."
+
+#, python-format
+msgid "Ответ Paddle: %(detail)s"
+msgstr "Paddle's response: %(detail)s"
+
+msgid ""
+"В Paddle нет адреса уведомлений этого сайта — нажмите «Подключить "
+"уведомления»."
+msgstr ""
+"Paddle has no notification address for this site — click \"Connect "
+"notifications\"."
+
+msgid "Адрес уведомлений в Paddle отключён."
+msgstr "The notification address is turned off in Paddle."
+
+msgid ""
+"Секрет уведомлений на сайте не совпадает с Paddle — нажмите «Подключить "
+"уведомления»."
+msgstr ""
+"The notification secret on the site doesn't match Paddle — click \"Connect "
+"notifications\"."
+
+msgid ""
+"Адрес сайта должен начинаться с https:// — по http Paddle уведомления не "
+"шлёт."
+msgstr ""
+"The site address must start with https:// — Paddle doesn't send "
+"notifications over http."
+
+msgid ""
+"Paddle не прислал секрет. Скопируйте его в кабинете Paddle (Developer tools "
+"→ Notifications) и вставьте в поле «Секрет уведомлений»."
+msgstr ""
+"Paddle didn't return the secret. Copy it from the Paddle dashboard "
+"(Developer tools → Notifications) and paste it into \"Notification secret\"."
+
+#, python-format
+msgid ""
+"Paddle отклонил запрос (%(detail)s). Проверьте, что ключ от этого режима и у"
+" него есть право записи на notification settings."
+msgstr ""
+"Paddle rejected the request (%(detail)s). Check that the key belongs to this"
+" mode and has write permission for notification settings."
+
+#, python-format
+msgid "Не включены события: %(events)s."
+msgstr "Events not enabled: %(events)s."
+
+msgid "API-ключ"
+msgstr "API key"
+
+msgid "Секрет уведомлений"
+msgstr "Notification secret"
+
+msgid "Необязательно: кнопка «Подключить уведомления» получит его сама."
+msgstr "Optional: the \"Connect notifications\" button gets it for you."
+
+msgid "Скопируйте значение целиком, без пробелов и переносов."
+msgstr "Copy the whole value, without spaces or line breaks."
+
+msgid "Это боевой ключ — вставьте его в блок «Боевой режим»."
+msgstr "This is a live key — paste it into the \"Live mode\" block."
+
+msgid "Это ключ песочницы — вставьте его в блок «Песочница»."
+msgstr "This is a sandbox key — paste it into the \"Sandbox\" block."
+
+msgid "Это не API-ключ: он начинается с pdl_."
+msgstr "This is not an API key: API keys start with pdl_."
+
+msgid "Client-side token начинается с test_ или live_."
+msgstr "A client-side token starts with test_ or live_."
+
+#, python-format
+msgid "сохранён: …%(end)s — оставьте пустым, чтобы не менять"
+msgstr "saved: …%(end)s — leave empty to keep it"
+
+msgid "режим Paddle"
+msgstr "Paddle mode"
+
+msgid "режим"
+msgstr "mode"
+
+msgid "ключи Paddle"
+msgstr "Paddle keys"
+
+msgid "Платёжная система (Paddle или Stripe) должна быть настроена."
+msgstr "The payment provider (Paddle or Stripe) must be configured."
+
+msgid "кто изменил"
+msgstr "changed by"
+
+msgid "Песочница"
+msgstr "Sandbox"
+
+msgid "Боевой режим"
+msgstr "Live mode"
+
+msgid "Client-side token"
+msgstr "Client-side token"
+
+msgid "включена песочница"
+msgstr "sandbox mode is selected"
+
+msgid "включён боевой режим"
+msgstr "live mode is selected"
+
+#, python-format
+msgid "%(name)s не задан"
+msgstr "%(name)s is not set"
+
+#, python-format
+msgid "%(name)s не задан — окно оплаты не откроется"
+msgstr "%(name)s is not set — the payment window won't open"
+
+#, python-format
+msgid "%(name)s не задан — сайт не узнает об оплатах и возвратах"
+msgstr "%(name)s is not set — the site won't learn about payments and refunds"
+
+#, python-format
+msgid "%(name)s — ключ песочницы (sandbox), а %(mode)s"
+msgstr "%(name)s is a sandbox key, but %(mode)s"
+
+#, python-format
+msgid "%(name)s — токен песочницы (test_...), а %(mode)s"
+msgstr "%(name)s is a sandbox token (test_...), but %(mode)s"
+
+#, python-format
+msgid "%(name)s — боевой ключ (live), а %(mode)s"
+msgstr "%(name)s is a live key, but %(mode)s"
+
+#, python-format
+msgid "%(name)s — боевой токен (live_...), а %(mode)s"
+msgstr "%(name)s is a live token (live_...), but %(mode)s"
+
+msgid "Уведомления подключены, секрет сохранён."
+msgstr "Notifications connected, secret saved."
+
+msgid "Ничего не изменено."
+msgstr "Nothing was changed."
+
+#, python-format
+msgid "%(mode)s: ключи сохранены."
+msgstr "%(mode)s: keys saved."
+
+msgid "Сначала сохраните API-ключ."
+msgstr "Save the API key first."
+
+msgid ""
+"Песочница включена. Тестовую оплату картой видят только администраторы."
+msgstr "Sandbox is on. Only administrators see the test card payment."
+
+msgid "Боевой режим включён: покупатели платят картой настоящими деньгами."
+msgstr "Live mode is on: buyers pay by card with real money."
+
+msgid ""
+"Ключи из Панели отключены. Теперь действуют настройки из файла на сервере."
+msgstr "The Panel keys are off. The settings from the server file apply now."
+
+msgid "Paddle отключён."
+msgstr "Paddle is off."
+
+msgid "Этот режим сейчас работает — сначала отключите его."
+msgstr "This mode is in use — turn it off first."
+
+#, python-format
+msgid ""
+"%(mode)s: ключи удалены с сайта. В кабинете Paddle они продолжают "
+"действовать — отзовите их там, если больше не нужны."
+msgstr ""
+"%(mode)s: keys deleted from the site. They still work in Paddle — revoke "
+"them there if you no longer need them."
+
+#, python-format
+msgid "%(mode)s: ключи действуют, уведомления подключены."
+msgstr "%(mode)s: keys work, notifications are connected."
+
+#, python-format
+msgid "Ключ сохранён, но не проверен. %(reason)s"
+msgstr "The key is saved but not checked. %(reason)s"
+
+msgid "Подключение Paddle"
+msgstr "Connect Paddle"
+
+msgid ""
+"Сейчас работают ключи из файла на сервере. Включите режим здесь — сайт "
+"перейдёт на ключи из Панели."
+msgstr ""
+"The keys from the server file are in use. Turn on a mode here and the site "
+"will switch to the Panel keys."
+
+msgid "Paddle ещё не подключён."
+msgstr "Paddle is not connected yet."
+
+msgid "Как подключить"
+msgstr "How to connect"
+
+msgid ""
+"В кабинете Paddle откройте Developer tools → Authentication и создайте API "
+"key (запись: transactions, adjustments, subscriptions, notification "
+"settings) и Client-side token."
+msgstr ""
+"In the Paddle dashboard open Developer tools → Authentication and create an "
+"API key (write: transactions, adjustments, subscriptions, notification "
+"settings) and a client-side token."
+
+msgid "Кабинет песочницы"
+msgstr "Sandbox dashboard"
+
+msgid "Боевой кабинет"
+msgstr "Live dashboard"
+
+msgid "В Checkout → Checkout settings укажите Default payment link:"
+msgstr "In Checkout → Checkout settings set the Default payment link:"
+
+msgid "Вставьте ключи ниже, сохраните и нажмите «Подключить уведомления»."
+msgstr "Paste the keys below, save, and click \"Connect notifications\"."
+
+msgid ""
+"Включите режим. Начните с песочницы и купите что-нибудь тестовой картой 4242"
+" 4242 4242 4242."
+msgstr ""
+"Turn the mode on. Start with the sandbox and buy something with the test "
+"card 4242 4242 4242 4242."
+
+msgid ""
+"Для боевого режима Paddle должен одобрить сайт: Checkout → Website approval."
+msgstr ""
+"For live mode Paddle must approve the site: Checkout → Website approval."
+
+msgid ""
+"Ключи хранятся в базе в зашифрованном виде. После сохранения видны только "
+"последние 4 символа."
+msgstr ""
+"Keys are stored encrypted in the database. After saving, only the last 4 "
+"characters are visible."
+
+msgid "работает"
+msgstr "in use"
+
+msgid ""
+"Тестовые платежи: деньги не списываются. Оплату картой видят только "
+"администраторы."
+msgstr ""
+"Test payments: no money is charged. Only administrators see card payment."
+
+msgid "Настоящие платежи от покупателей."
+msgstr "Real payments from buyers."
+
+msgid ""
+"Сохранённые ключи не расшифровываются: на сервере сменился "
+"DJANGO_SECRET_KEY. Введите ключи заново."
+msgstr ""
+"The saved keys can't be decrypted: DJANGO_SECRET_KEY has changed on the "
+"server. Enter the keys again."
+
+msgid "Сохранить ключи"
+msgstr "Save keys"
+
+msgid "Изменено"
+msgstr "Changed"
+
+msgid "Чтобы включить, не хватает:"
+msgstr "Needed before you can turn it on:"
+
+msgid "Подключить уведомления"
+msgstr "Connect notifications"
+
+msgid ""
+"Отключить Paddle? Уведомления о возвратах и продлениях тоже перестанут "
+"приниматься."
+msgstr ""
+"Turn Paddle off? Refund and renewal notifications will also stop being "
+"accepted."
+
+msgid "Включить настоящие платежи?"
+msgstr "Turn on real payments?"
+
+msgid "Включить"
+msgstr "Turn on"
+
+msgid "Удалить сохранённые ключи?"
+msgstr "Delete the saved keys?"
+
+msgid "Удалить ключи"
+msgstr "Delete keys"
+
+#, python-format
+msgid "Сейчас работает: %(active_title)s"
+msgstr "In use now: %(active_title)s"
+
+msgid "Работает песочница: оплату картой видят только администраторы."
+msgstr "Sandbox is on: only administrators see card payment."
+
+msgid "Введите ключи на странице «Подключение Paddle»."
+msgstr "Enter the keys on the \"Connect Paddle\" page."
+
+msgid "Ключи Paddle может ввести только суперпользователь."
+msgstr "Only a superuser can enter the Paddle keys."
+
+#, python-format
+msgid "Платёжная система: %(provider)s."
+msgstr "Payment provider: %(provider)s."

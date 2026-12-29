@@ -28,7 +28,8 @@ from . import diskforge, guest, invoices, licensing, pricing
 from .guest import buyer_required
 from .forms import InvoiceRequestForm
 from .models import Invoice, InvoiceSettings, Order
-from .providers import PaddleProvider, StripeProvider, card_checkout_available, get_provider
+from . import paddle as paddle_settings
+from .providers import PaddleProvider, StripeProvider, card_checkout_available, card_provider_name, get_provider
 
 
 def reverse_url(name, *args):
@@ -111,7 +112,7 @@ def bundle_checkout(request, slug):
     if owns_bundle(request.buyer, bundle):
         messages.info(request, _("Все продукты этого набора у вас уже есть."))
         return redirect(bundle)
-    options = bundle.payment_options()
+    options = bundle.payment_options(request.user)
     if not options["card"]:
         if options["invoice"]:
             return redirect("payments:bundle_invoice", bundle.slug)
@@ -168,12 +169,12 @@ def checkout(request, slug):
             messages.info(request, _("Издание %(name)s у вас уже есть.") % {"name": edition.loc_name})
         return redirect(product)
 
-    options = product.payment_options()
+    options = product.payment_options(request.user)
     if not options["card"]:
         # Карта выключена для продукта или не настроена (например, нет ключей Paddle) — предлагаем
         # счёт или связь с производителем, а не ошибку 500
-        if product.pay_card and not card_checkout_available():
-            log.error("Оплата картой недоступна: PAYMENTS_PROVIDER=%s не настроен", settings.PAYMENTS_PROVIDER)
+        if product.pay_card and not card_checkout_available(request.user):
+            log.error("Оплата картой недоступна: %s не настроен или работает в тестовом режиме", card_provider_name())
         if options["invoice"]:
             return redirect(_with_edition(reverse_url("payments:invoice_request", product.slug), edition))
         if options["contact"]:
@@ -376,11 +377,12 @@ def paddle_checkout(request, pk):
     if order.status != Order.Status.PENDING:
         return redirect(order)
     result_url = request.build_absolute_uri(order.get_absolute_url())
+    config = paddle_settings.active_config()
     return render(request, "payments/paddle_checkout.html", {
         "order": order,
         "paddle": {
-            "token": settings.PADDLE_CLIENT_TOKEN,
-            "sandbox": settings.PADDLE_SANDBOX,
+            "token": config.client_token,
+            "sandbox": config.sandbox,
             "transactionId": order.provider_payment_id,
             "email": order.user.email,
             "locale": get_language() if get_language() in {"en", "ru"} else None,

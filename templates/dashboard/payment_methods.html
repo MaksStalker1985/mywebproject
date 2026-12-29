@@ -13,17 +13,18 @@
 
   <section class="card pay-setting">
     <label class="pay-setting-toggle">{{ form.card_enabled }} <strong>💳 {{ form.card_enabled.label }}</strong></label>
-    <p class="muted small">{% blocktranslate %}Платёжная система: {{ provider }}. Ключи хранятся на сервере в /etc/techvault/techvault.env — в базе сайта их нет.{% endblocktranslate %}</p>
+    <p class="muted small">{% blocktranslate %}Платёжная система: {{ provider }}.{% endblocktranslate %}{% if paddle_mode == "sandbox" %} {% translate "Работает песочница: оплату картой видят только администраторы." %}{% endif %}</p>
     {% if card_problems %}
       <div class="msg msg-error">
         <strong>{% translate "Не настроено — покупатели не увидят этот способ:" %}</strong>
         <ul>{% for p in card_problems %}<li>{{ p }}</li>{% endfor %}</ul>
-        <small>{% translate "Добавьте ключи в файл на сервере и выполните: sudo systemctl restart django-site. Проверка: sudo techvault-manage paddle check" %}</small>
+        <small>{% if user.is_superuser %}{% translate "Введите ключи на странице «Подключение Paddle»." %}{% else %}{% translate "Ключи Paddle может ввести только суперпользователь." %}{% endif %}</small>
       </div>
     {% else %}
       <p class="status-paid small">✓ {% translate "Платёжная система настроена." %}</p>
     {% endif %}
     {% for error in form.card_enabled.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    {% if user.is_superuser %}<a class="btn btn-ghost btn-sm" href="{% url 'dashboard:paddle_settings' %}">{% translate "Подключение Paddle" %} →</a>{% endif %}
   </section>
 
   <section class="card pay-setting">
