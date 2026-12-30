@@ -1,0 +1,14 @@
+{% load i18n %}{# Явный выбор: бессрочная лицензия или на срок. name — имя переключателя, timed — что выбрано #}
+<fieldset class="license-kind">
+  <legend>{% translate "Тип лицензии" %}</legend>
+  <label class="license-kind-option">
+    <input type="radio" name="{{ name }}" value="permanent"{% if not timed %} checked{% endif %}>
+    <span><strong>♾️ {% translate "Бессрочная лицензия" %}</strong>
+      <small class="muted">{% translate "Один платёж, работает без ограничения по времени." %}</small></span>
+  </label>
+  <label class="license-kind-option">
+    <input type="radio" name="{{ name }}" value="timed"{% if timed %} checked{% endif %}>
+    <span><strong>⏳ {% translate "Лицензия на срок" %}</strong>
+      <small class="muted">{% translate "Работает до конца оплаченного срока, затем её нужно продлить." %}</small></span>
+  </label>
+</fieldset>

@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
-from catalog.models import Product, ProductEdition
+from catalog.models import LicenseTerm, Product, ProductEdition, SubscriptionType
 
 from .models import InvoiceSettings, Order, PromoCode
 
@@ -69,6 +69,33 @@ class EditionTests(TestCase):
         offers = json.loads(ld)[0]["offers"]
         self.assertEqual([(o["name"], o["price"]) for o in offers],
                          [("DiskForge Personal", "65.00"), ("DiskForge Technician", "150.00")])
+
+    def test_explicit_choice_of_permanent_or_timed_license(self):
+        page = self.client.get("/en/catalog/df/").content.decode()
+        self.assertNotIn('class="license-kind"', page)  # все издания бессрочные — выбирать не из чего
+        year = LicenseTerm.objects.get(period="year")
+        stype = SubscriptionType.objects.create(name="Personal на год", name_en="Personal yearly", term=year)
+        timed = ProductEdition.objects.create(product=self.product, subscription_type=stype, price=Decimal("20"), order=4)
+        page = self.client.get("/en/catalog/df/").content.decode()
+        for name in ("license-kind", "page-license-kind"):
+            self.assertIn(f'name="{name}" value="permanent" checked', page)
+            self.assertIn(f'name="{name}" value="timed">', page)
+        self.assertIn("Permanent license", page)
+        self.assertIn("Time-limited license", page)
+        self.assertEqual(page.count('class="edition-option" hidden'), 1)  # в окне — издания выбранного типа
+        # Ссылка на срочное издание сразу открывает его тип
+        page = self.client.get(f"/en/catalog/df/?edition={timed.pk}").content.decode()
+        self.assertIn('name="license-kind" value="timed" checked', page)
+        self.assertEqual(page.count('class="edition-option" hidden'), 2)
+        # Срок виден перед запросом счёта и попадает в заказ
+        self.client.force_login(self.user)
+        self.client.post(self.url, {"edition": timed.pk})
+        self.assertEqual(Order.objects.get().term, year)
+        # Срочное издание без цены: на странице выбор есть, в окне покупки — нет
+        ProductEdition.objects.filter(pk=timed.pk).update(price=None)
+        page = self.client.get("/en/catalog/df/").content.decode()
+        self.assertIn('name="page-license-kind"', page)
+        self.assertNotIn('name="license-kind" value', page)
 
     def test_checkout_charges_edition_price(self):
         self.client.force_login(self.user)

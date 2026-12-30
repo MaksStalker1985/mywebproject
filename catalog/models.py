@@ -875,6 +875,12 @@ class ProductEdition(models.Model):
         return value
 
     @property
+    def is_timed(self):
+        """Лицензия с определённым сроком действия (в том числе подписка)."""
+        term = self.term
+        return bool(term and not term.is_perpetual)
+
+    @property
     def max_quantity(self):
         from payments.pricing import max_quantity
 

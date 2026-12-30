@@ -238,6 +238,9 @@ def product_detail(request, slug):
             "expired_license": None if purchased else product.last_expired_license(request.user),
             "bundles": product.bundles.filter(is_published=True).prefetch_related("products"),
             "editions_for_sale": for_sale,
+            # Есть и бессрочные, и срочные издания — покупатель сначала выбирает тип лицензии
+            "choose_kind": len({x["edition"].is_timed for x in editions}) > 1,
+            "choose_kind_for_sale": len({x["edition"].is_timed for x in for_sale}) > 1,
             # Цены изданий разные — в панели покупки «от …»
             "price_from_quote": (min((x["quote"] for x in for_sale), key=lambda q: q.price)
                                  if len({x["quote"].price for x in for_sale}) > 1 else None),

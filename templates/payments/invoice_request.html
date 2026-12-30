@@ -7,6 +7,7 @@
   <nav class="crumbs"><a href="{{ item.get_absolute_url }}">← {{ item_title }}</a></nav>
   <h1>🧾 {% translate "Счёт на оплату" %}</h1>
   <p class="muted">{% blocktranslate with price=quote.price|floatformat:"-2" currency=item.currency title=item_title %}«{{ title }}» — {{ price }} {{ currency }}. Укажите плательщика: мы выставим счёт, который можно оплатить через Payoneer картой или банковским переводом. Доступ к скачиванию откроется после поступления оплаты.{% endblocktranslate %}</p>
+  {% if term %}<p><span class="muted">{% translate "Тип лицензии" %}:</span> <strong>{{ term.loc_name }}</strong></p>{% endif %}
   <form method="post" class="card form">
     {% csrf_token %}
     {% include "_form_fields.html" %}

@@ -173,11 +173,12 @@
 {% if editions %}
 <section class="landing-section" id="editions">
   <h2>{% blocktranslate with title=product.title %}Издания {{ title }}{% endblocktranslate %}</h2>
+  {% if choose_kind %}<div id="page-license-kind">{% include "catalog/_license_kind.html" with name="page-license-kind" timed=selected_edition.is_timed %}</div>{% endif %}
   {% for group, items in edition_groups %}
   {% if group %}<h3 class="edition-group-title">{{ group.loc_name }}</h3>{% if group.loc_description %}<p class="muted edition-group-desc">{{ group.loc_description }}</p>{% endif %}{% endif %}
   <div class="edition-cards">
     {% for x in items %}{% with e=x.edition q=x.quote %}
-    <article class="card edition-card{% if e.is_default %} is-default{% endif %}">
+    <article class="card edition-card{% if e.is_default %} is-default{% endif %}" data-license="{{ e.is_timed|yesno:'timed,permanent' }}">
       {% if e.is_default %}<span class="edition-badge">{% translate "Популярный выбор" %}</span>{% endif %}
       <h3>{{ e.loc_name }}</h3>
       {% if e.loc_description %}<p class="muted">{{ e.loc_description }}</p>{% endif %}
@@ -202,6 +203,28 @@
   </div>
   {% endfor %}
 </section>
+{% if choose_kind %}
+<script>
+  // Карточки изданий выбранного типа лицензии; без JavaScript видны все
+  (function () {
+    var radios = document.querySelectorAll('input[name="page-license-kind"]');
+    function show() {
+      var kind = document.querySelector('input[name="page-license-kind"]:checked').value;
+      document.querySelectorAll("#editions .edition-cards").forEach(function (box) {
+        var any = false;
+        box.querySelectorAll("[data-license]").forEach(function (card) {
+          card.hidden = card.getAttribute("data-license") !== kind;
+          any = any || !card.hidden;
+        });
+        // Заголовок группы без подходящих изданий не нужен
+        for (var el = box.previousElementSibling; el && /edition-group-/.test(el.className); el = el.previousElementSibling) el.hidden = !any;
+      });
+    }
+    radios.forEach(function (r) { r.addEventListener("change", show); });
+    show();
+  })();
+</script>
+{% endif %}
 {% elif corporate_url %}
 <p class="corporate-line muted">🏢 {% translate "Нужно несколько лицензий для компании?" %} <a href="{{ corporate_url }}">{% translate "Корпоративный заказ" %} →</a></p>
 {% endif %}
@@ -350,14 +373,15 @@
 {% if can_buy %}
 <dialog class="pay-dialog" id="pay-dialog" aria-labelledby="pay-dialog-title">
   <form method="dialog" class="pay-dialog-close"><button class="link-btn neutral" aria-label="{% translate 'Закрыть' %}">✕</button></form>
-  <h2 id="pay-dialog-title">{% translate "Способ оплаты" %}</h2>
+  <h2 id="pay-dialog-title">{% if choose_kind_for_sale %}{% translate "Лицензия и оплата" %}{% else %}{% translate "Способ оплаты" %}{% endif %}</h2>
   {% if editions_for_sale|length > 1 or has_per_unit %}
+  {% if choose_kind_for_sale %}{% include "catalog/_license_kind.html" with name="license-kind" timed=selected_edition.is_timed %}{% endif %}
   <fieldset class="edition-pick">
     <legend class="small muted">{% translate "Издание" %}</legend>
     {% for x in editions_for_sale %}
-    <label class="edition-option">
+    <label class="edition-option"{% if choose_kind_for_sale and x.edition.is_timed != selected_edition.is_timed %} hidden{% endif %}>
       <input type="radio" name="edition-choice" value="{{ x.edition.pk }}"{% if x.edition == selected_edition %} checked{% endif %}
-             data-per-unit="{{ x.edition.per_unit|yesno:'1,' }}" data-max="{{ x.edition.max_quantity }}" data-name="{{ x.edition.loc_name }}" data-price="{{ x.quote.price|floatformat:'-2' }}" data-list-price="{{ x.quote.list_price|floatformat:'-2' }}" data-discounted="{{ x.quote.discounted|yesno:'1,' }}">
+             data-per-unit="{{ x.edition.per_unit|yesno:'1,' }}" data-max="{{ x.edition.max_quantity }}" data-license="{{ x.edition.is_timed|yesno:'timed,permanent' }}" data-family="{{ x.edition.diskforge_edition }}" data-term="{% if x.edition.term %}{{ x.edition.term.loc_name }}{% else %}{% translate "Бессрочная лицензия" %}{% endif %}" data-name="{{ x.edition.loc_name }}" data-price="{{ x.quote.price|floatformat:'-2' }}" data-list-price="{{ x.quote.list_price|floatformat:'-2' }}" data-discounted="{{ x.quote.discounted|yesno:'1,' }}">
       <span><strong>{{ x.edition.loc_name }}</strong>{% if x.edition.loc_description %}<small class="muted">{{ x.edition.loc_description }}</small>{% endif %}{% with t=x.edition.term %}{% if t %}<small class="muted">{% if t.auto_renew %}🔁 {% endif %}{{ t.loc_name }}</small>{% endif %}{% endwith %}</span>
       <span class="edition-option-price"><span data-edition-price="{{ x.edition.pk }}">{{ x.quote.price|floatformat:"-2" }} {{ product.currency }}</span>{% if x.edition.per_unit %} <small class="muted">{% translate "за место" %}</small>{% endif %}</span>
     </label>
@@ -369,7 +393,7 @@
     <input type="number" id="pay-qty-input" value="1" min="1" max="{{ selected_edition.max_quantity|default:100 }}" inputmode="numeric">
     <small class="muted">{% translate "Цена указана за одно место; итог — ниже." %}</small></label>
   {% endif %}
-  <p class="muted pay-total">{{ product.title }}{% if selected_edition %} <span data-edition-name>{{ selected_edition.loc_name }}</span>{% endif %} · {% if quote.discounted %}<s class="old-price" data-old-price>{{ quote.list_price|floatformat:"-2" }}</s> {% else %}<s class="old-price" data-old-price hidden></s> {% endif %}<strong data-price>{{ quote.price|floatformat:"-2" }}</strong> <strong>{{ product.currency }}</strong></p>
+  <p class="muted pay-total">{{ product.title }}{% if selected_edition %} <span data-edition-name>{{ selected_edition.loc_name }}</span>{% if choose_kind_for_sale %} · <span data-edition-term>{% if selected_edition.term %}{{ selected_edition.term.loc_name }}{% else %}{% translate "Бессрочная лицензия" %}{% endif %}</span>{% endif %}{% endif %} · {% if quote.discounted %}<s class="old-price" data-old-price>{{ quote.list_price|floatformat:"-2" }}</s> {% else %}<s class="old-price" data-old-price hidden></s> {% endif %}<strong data-price>{{ quote.price|floatformat:"-2" }}</strong> <strong>{{ product.currency }}</strong></p>
   {% if card_enabled or invoices_enabled %}
   <form method="post" action="{% url 'payments:apply_promo' product.slug %}" class="promo-form" id="promo-form">
     {% csrf_token %}{% if selected_edition %}<input type="hidden" name="edition" value="{{ selected_edition.pk }}" data-edition-copy>{% endif %}
@@ -483,11 +507,39 @@
     if (perUnit && input) input.max = max;
     return perUnit && input ? Math.max(1, Math.min(max, parseInt(input.value, 10) || 1)) : 1;
   }
-  function money(v, n) { return (parseFloat(v) * n).toFixed(2).replace(/\.00$/, ""); }
+  // Тип лицензии (бессрочная / на срок): в списке остаются только издания этого типа
+  function showKind(kind) {
+    var chosen = document.querySelector('input[name="license-kind"][value="' + kind + '"]');
+    if (!chosen) return;
+    chosen.checked = true;
+    document.querySelectorAll('input[name="edition-choice"]').forEach(function (r) {
+      r.closest(".edition-option").hidden = r.getAttribute("data-license") !== kind;
+    });
+  }
+  function pickKind(kind) {
+    var now = document.querySelector('input[name="edition-choice"]:checked');
+    var all = [].slice.call(document.querySelectorAll('input[name="edition-choice"][data-license="' + kind + '"]'));
+    if (!all.length || (now && now.getAttribute("data-license") === kind)) return;
+    // То же издание другого типа (Personal → Personal на год), иначе первое в списке
+    var family = now && now.getAttribute("data-family");
+    var next = (family && all.filter(function (r) { return r.getAttribute("data-family") === family; })[0]) || all[0];
+    next.checked = true;
+    pickEdition(next);
+  }
+  document.querySelectorAll('input[name="license-kind"], input[name="page-license-kind"]').forEach(function (r) {
+    r.addEventListener("change", function () { if (document.querySelector('input[name="license-kind"]')) pickKind(r.value); });
+  });
+  // В русской и украинской версиях дробная часть — через запятую: «199,20»
+  function money(v, n) {
+    var sum = (parseFloat(String(v).replace(",", ".")) * n).toFixed(2).replace(/\.00$/, "");
+    return document.documentElement.lang === "en" ? sum : sum.replace(".", ",");
+  }
   function pickEdition(r) {
+    showKind(r.getAttribute("data-license"));
     var setText = function (sel, v) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = v; }); };
     var n = payQty(r);
     setText("[data-edition-name]", r.getAttribute("data-name") + (n > 1 ? " × " + n : ""));
+    setText("[data-edition-term]", r.getAttribute("data-term"));
     setText("[data-price]", money(r.getAttribute("data-price"), n));
     document.querySelectorAll("[data-old-price]").forEach(function (el) {
       el.textContent = money(r.getAttribute("data-list-price"), n); el.hidden = !r.getAttribute("data-discounted");

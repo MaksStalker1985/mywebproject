@@ -5584,7 +5584,7 @@ msgid "У этого продукта уже есть издание этого 
 msgstr "This product already has an edition of this type."
 
 msgid "Бессрочная лицензия"
-msgstr "Perpetual license"
+msgstr "Permanent license"
 
 msgid ""
 "Отменить автопродление? Лицензия будет действовать до конца оплаченного "
@@ -7151,3 +7151,18 @@ msgstr ""
 "A Corporate license is issued for a list of computers. In your account, "
 "enter the company name and the hardware code of each computer (DiskForge → "
 "License), or send them in reply to this e-mail."
+
+msgid "Тип лицензии"
+msgstr "License type"
+
+msgid "Лицензия на срок"
+msgstr "Time-limited license"
+
+msgid "Один платёж, работает без ограничения по времени."
+msgstr "One payment, works with no time limit."
+
+msgid "Работает до конца оплаченного срока, затем её нужно продлить."
+msgstr "Works until the paid term ends, then needs to be renewed."
+
+msgid "Лицензия и оплата"
+msgstr "License and payment"
