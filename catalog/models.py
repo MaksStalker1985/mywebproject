@@ -554,7 +554,7 @@ class Product(models.Model):
             else:
                 points.append(("refresh", _("Возврат 14 дней, если не скачано")))
             term = self.license_term
-            if term and term.is_perpetual:
+            if term and term.is_perpetual and not any(e.term and e.term.auto_renew for e in self.active_editions):
                 points.append(("check", _("Разовая оплата, без подписки")))
             elif term and term.auto_renew:
                 points.append(("refresh", _("Подписку можно отменить в любой момент")))
@@ -653,7 +653,13 @@ class Product(models.Model):
     def license_points(self):
         """Пункты блока «Что входит в лицензию» (пустой список — блок не показывается)."""
         extra = [line.strip(" -•\t") for line in self._localized("license_note").splitlines() if line.strip(" -•\t")]
-        return license_points(self.license_term, self.license_devices, self.license_updates, extra)
+        kinds = {e.is_timed for e in self.active_editions}
+        if True not in kinds:
+            return license_points(self.license_term, self.license_devices, self.license_updates, extra)
+        # Есть издания на срок: общие «бессрочная» и «все обновления» верны не для каждого, точный срок — у издания
+        choice = [_("Лицензия: бессрочная или на срок — на выбор")] if False in kinds else []
+        term = self.license_term if not choice and self.license_term and not self.license_term.is_perpetual else None
+        return choice + license_points(term, self.license_devices, None, extra)
 
     @property
     def update_key(self):

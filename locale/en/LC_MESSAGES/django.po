@@ -7166,3 +7166,6 @@ msgstr "Works until the paid term ends, then needs to be renewed."
 
 msgid "Лицензия и оплата"
 msgstr "License and payment"
+
+msgid "Лицензия: бессрочная или на срок — на выбор"
+msgstr "License: permanent or time-limited — your choice"

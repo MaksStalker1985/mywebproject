@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
-from catalog.models import LicenseTerm, Product, ProductEdition, SubscriptionType
+from catalog.models import LicenseTerm, LicenseUpdatePolicy, Product, ProductEdition, SubscriptionType
 
 from .models import InvoiceSettings, Order, PromoCode
 
@@ -96,6 +96,29 @@ class EditionTests(TestCase):
         page = self.client.get("/en/catalog/df/").content.decode()
         self.assertIn('name="page-license-kind"', page)
         self.assertNotIn('name="license-kind" value', page)
+
+    def test_license_facts_match_editions(self):
+        """«Бессрочная» и «все обновления» рядом с ценой — только если это верно для каждого издания."""
+        Product.objects.filter(pk=self.product.pk).update(
+            license_term=LicenseTerm.objects.filter(period="").first(), license_devices=1,
+            license_updates=LicenseUpdatePolicy.objects.first(), license_note="Своя строка")
+        updates = LicenseUpdatePolicy.objects.first().name
+        self.assertEqual(self._product().license_points,
+                         ["Лицензия: бессрочная", "Компьютеров на одну лицензию: 1", updates, "Своя строка"])
+        year = SubscriptionType.objects.create(name="На год", term=LicenseTerm.objects.get(period="year"))
+        ProductEdition.objects.create(product=self.product, subscription_type=year, price=Decimal("5"), order=4)
+        expected = ["Лицензия: бессрочная или на срок — на выбор", "Компьютеров на одну лицензию: 1", "Своя строка"]
+        self.assertEqual(self._product().license_points, expected)
+        page = self.client.get("/ru/catalog/df/").content.decode()
+        self.assertNotIn("<li>Лицензия: бессрочная</li>", page)
+        self.assertNotIn(f"<li>{updates}</li>", page)
+        ProductEdition.objects.filter(subscription_type=None).update(is_active=False)
+        self.assertEqual(self._product().license_points, expected[1:])
+        # Подписка с автопродлением: «без подписки» писать нельзя
+        self.assertIn("Разовая оплата, без подписки", [str(t) for _i, t in self._product().trust_points])
+        year.term = LicenseTerm.objects.create(name="Подписка", period="month", period_count=1, auto_renew=True)
+        year.save()
+        self.assertNotIn("Разовая оплата, без подписки", [str(t) for _i, t in self._product().trust_points])
 
     def test_checkout_charges_edition_price(self):
         self.client.force_login(self.user)
