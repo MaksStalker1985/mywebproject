@@ -54,30 +54,43 @@ class Command(BaseCommand):
         plan += [(f"{name}, 1 год", f"{name}, 1 year", f"{name}, 1 рік", *rest, year)
                  for name, *rest in EDITIONS if name in YEARLY]
         for order, (name, name_en, name_uk, (ru, en, uk), devices, df_kind, per_unit, term) in enumerate(plan, start=1):
+            edition = product.editions.filter(subscription_type__name=name, subscription_type__group=group).first() \
+                or self._renamed(product, plan, df_kind, per_unit, term)
+            if edition is not None:
+                # Цену, название и «цена за место» меняет только администратор; здесь — лишь новый вид лицензии
+                changed = edition.diskforge_edition != df_kind
+                if changed:
+                    edition.diskforge_edition, edition.per_unit = df_kind, per_unit
+                    edition.save(update_fields=["diskforge_edition", "per_unit"])
+                self._say(False, f"издание {edition.display_name}" + (f" (обновлено: {df_kind})" if changed else ""))
+                continue
             stype, made = SubscriptionType.objects.get_or_create(
                 name=name, group=group,
                 defaults={"name_en": name_en, "name_uk": name_uk, "description": ru, "description_en": en,
                           "description_uk": uk, "term": term, "devices": devices, "order": order * 10})
             self._say(made, f"тип подписки {name}")
-            edition = product.editions.filter(subscription_type=stype).first()
-            if edition is None:
-                edition = ProductEdition.objects.create(
-                    product=product, subscription_type=stype, order=order * 10, per_unit=per_unit,
-                    diskforge_edition=df_kind, is_default=name == "Technician",
-                    is_active=term != year)
-                self._say(True, f"издание {name}")
-            else:
-                changed = [f for f, v in (("per_unit", per_unit), ("diskforge_edition", df_kind))
-                           if getattr(edition, f) != v]
-                for f in changed:
-                    setattr(edition, f, dict(per_unit=per_unit, diskforge_edition=df_kind)[f])
-                if changed:
-                    edition.save(update_fields=changed)
-                self._say(False, f"издание {name}" + (f" (обновлено: {', '.join(changed)})" if changed else ""))
+            ProductEdition.objects.create(
+                product=product, subscription_type=stype, order=order * 10, per_unit=per_unit,
+                diskforge_edition=df_kind, is_active=term != year,
+                is_default=name == "Technician" and not product.editions.filter(is_default=True).exists())
+            self._say(True, f"издание {name}")
         product.sync_edition_price()
         self.stdout.write(self.style.SUCCESS(
             f"Готово: {product.title}. Цены укажите в Панели → продукт → «Издания и цены»; "
             "без цены издание показывается как «Запросить предложение». Издания на 1 год пока сняты с продажи."))
+
+    def _renamed(self, product, plan, df_kind, per_unit, term):
+        """Издание, которое администратор переименовал: тот же вид лицензии и срок.
+        Technician и Company — один вид, отличаются ценой за место."""
+        names = [item[0] for item in plan]
+        for edition in product.editions.filter(diskforge_edition=df_kind).order_by("pk"):
+            own = edition.term
+            same_term = (own.period, own.period_count if own.period else 0) == (
+                term.period, term.period_count if term.period else 0) if own else not term.period
+            if (same_term and edition.display_name not in names
+                    and (df_kind != "technician" or edition.per_unit == per_unit)):
+                return edition
+        return None
 
     def _product(self, slug):
         if slug:

@@ -14,6 +14,7 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
@@ -217,7 +218,6 @@ class DiskForgeCompanyTests(TestCase):
                                               price=Decimal("65"), is_published=True)
         self.product.file.name = "downloads/df.bin"
         self.product.save()
-        from django.core.management import call_command
         from io import StringIO
         call_command("setup_diskforge_editions", stdout=StringIO())
         call_command("setup_diskforge_editions", stdout=StringIO())  # повторный запуск — без дублей
@@ -418,3 +418,22 @@ class DiskForgeTermsTests(TestCase):
         with self.assertRaises(ValidationError):
             confirm_payment_and_issue(LicenseOrder.objects.get().pk, actor=self.admin)
         self.assertFalse(IssuedLicense.objects.exists())
+
+    def test_setup_command_keeps_renamed_editions(self):
+        call_command("setup_diskforge_editions", verbosity=0)
+        renamed = {"Personal": ("Персональная", "25", True), "Technician": ("Техническая", "65", False),
+                   "Company": ("Компания", None, True), "Personal, 1 год": ("Персональная на год", "10", False)}
+        for old, (new, price, per_unit) in renamed.items():
+            edition = self.product.editions.get(subscription_type__name=old)
+            SubscriptionType.objects.filter(pk=edition.subscription_type_id).update(name=new)
+            ProductEdition.objects.filter(pk=edition.pk).update(price=price, per_unit=per_unit)
+        # Corporate из прежней версии команды: места Technician
+        corporate = self.product.editions.filter(subscription_type__name="Corporate")
+        corporate.update(diskforge_edition="technician", per_unit=False)
+        before = list(self.product.editions.order_by("pk").values())
+        call_command("setup_diskforge_editions", verbosity=0)
+        self.assertEqual((corporate.get().diskforge_edition, corporate.get().per_unit), ("corporate", True))
+        for row in before:
+            if row["id"] == corporate.get().pk:
+                row.update(diskforge_edition="corporate", per_unit=True)
+        self.assertEqual(list(self.product.editions.order_by("pk").values()), before)  # ни дублей, ни правок
