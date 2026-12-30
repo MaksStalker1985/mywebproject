@@ -1,5 +1,8 @@
 """Лицензии DiskForge: заказ сайта → заказ DiskForge → выдача администратором → письмо и кабинет.
 Ключ — временная пара, созданная в тесте; ключ издателя не используется."""
+import atexit
+import base64
+import datetime
 import os
 import shutil
 import tempfile
@@ -10,18 +13,21 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
-from catalog.models import Product, ProductEdition
+from catalog.models import LicenseTerm, Product, ProductEdition, SubscriptionType
 from diskforge_licensing.models import IssuedLicense, LicenseOrder
 from diskforge_licensing.services import confirm_payment_and_issue
 from diskforge_licensing.signing import activation_code
 
+from . import diskforge, licensing
 from .models import License, Order
 
 TMP = tempfile.mkdtemp(prefix="tv-df-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 _KEY = Ed25519PrivateKey.generate()
 KEY_PATH = os.path.join(TMP, "test-signing.pem")
 with open(KEY_PATH, "wb") as fh:
@@ -35,10 +41,6 @@ HW = "ab" * 32
                    PAYMENTS_CURRENCY="USD", DISKFORGE_LICENSE_PRIVATE_KEY=KEY_PATH,
                    DISKFORGE_LICENSE_PUBLIC_KEY_HEX=PUBLIC_HEX)
 class DiskForgeFlowTests(TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TMP, ignore_errors=True)
 
     def setUp(self):
         cache.clear()
@@ -225,12 +227,16 @@ class DiskForgeCompanyTests(TestCase):
             self.eds[name].save()
 
     def test_setup_command(self):
-        self.assertEqual(sorted(self.eds), ["Company", "Corporate", "Personal", "Technician"])
+        self.assertEqual(sorted(self.eds), ["Company", "Corporate", "Corporate, 1 год", "Personal", "Personal, 1 год",
+                                            "Technician", "Technician, 1 год"])
+        self.assertEqual((self.eds["Corporate"].diskforge_edition, self.eds["Corporate"].per_unit), ("corporate", True))
+        yearly = [e for name, e in self.eds.items() if "1 год" in name]
+        self.assertTrue(all(e.term.period == "year" and not e.is_active and e.price is None for e in yearly))
         self.assertTrue(self.eds["Company"].per_unit)
         self.assertEqual(self.eds["Company"].diskforge_edition, "technician")
         self.assertEqual(self.eds["Personal"].diskforge_edition, "personal")
         self.assertIsNone(self.eds["Corporate"].price)
-        self.assertTrue(all(e.term and not e.term.period for e in self.eds.values()))  # бессрочно
+        self.assertTrue(all(e.term and not e.term.period for e in self.eds.values() if e not in yearly))  # бессрочно
         page = self.client.get("/ru/catalog/diskforge/").content.decode()
         self.assertIn("за место", page)
         self.assertIn('id="pay-qty-input"', page)
@@ -289,3 +295,126 @@ class DiskForgeCompanyTests(TestCase):
         invoice = self.client.get(reverse("payments:invoice", args=[order.pk])).content.decode()
         self.assertIn("DiskForge Company", invoice)
         self.assertIn("<td>4</td>", invoice)
+
+
+@override_settings(MEDIA_ROOT=os.path.join(TMP, "media"), DEBUG=True, PAYMENTS_PROVIDER="demo",
+                   PAYMENTS_CURRENCY="USD", DISKFORGE_LICENSE_PRIVATE_KEY=KEY_PATH,
+                   DISKFORGE_LICENSE_PUBLIC_KEY_HEX=PUBLIC_HEX)
+class DiskForgeTermsTests(TestCase):
+    """Personal, Technician и Corporate — бессрочные и с определённым сроком действия."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user("firm", "firm@example.com", "S3cure-pass!")
+        self.admin = User.objects.create_superuser("admin", "a@example.com", "S3cure-pass!")
+        self.product = Product.objects.create(kind="software", slug="diskforge", title="DiskForge",
+                                              price=Decimal("65"), is_published=True)
+        self.forever = LicenseTerm.objects.filter(period="").first()
+        self.year = LicenseTerm.objects.get(period="year")
+        self.client.force_login(self.user)
+
+    def _edition(self, kind, term, name=None, **extra):
+        stype = SubscriptionType.objects.create(name=name or f"{kind}-{term.period or 'forever'}", term=term)
+        return ProductEdition.objects.create(product=self.product, subscription_type=stype, price=Decimal("50"),
+                                             diskforge_edition=kind, **extra)
+
+    def _pay(self, edition, **post):
+        self.client.post(reverse("payments:checkout", args=["diskforge"]), {"edition": edition.pk, **post})
+        order = Order.objects.filter(user=self.user, edition=edition).latest("pk")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("payments:demo_checkout", args=[order.pk]), {"action": "pay"})
+        return order, License.objects.get(order=order)
+
+    def _issue(self, record):
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            issued, _created = confirm_payment_and_issue(record.pk, actor=self.admin)
+        payload = base64.b64decode(issued.license_text.splitlines()[1]).decode()
+        return dict(line.split("=", 1) for line in payload.splitlines()), mail.outbox[0].body
+
+    def test_every_edition_with_and_without_term(self):
+        for kind in ("personal", "technician", "corporate"):
+            for term in (self.forever, self.year):
+                with self.subTest(kind=kind, term=term.name):
+                    _order, lic = self._pay(self._edition(kind, term))
+                    LicenseOrder.objects.filter(external_order_id=f"tv-license-{lic.pk}").update(
+                        machine_id=HW if kind == "personal" else "",
+                        **({"corporate_machines": HW, "company": "Firm"} if kind == "corporate" else {}))
+                    record = LicenseOrder.objects.get(external_order_id=f"tv-license-{lic.pk}")
+                    fields, body = self._issue(record)
+                    self.assertEqual(fields["edition"], kind)
+                    self.assertEqual(fields["machine"], "any" if kind == "technician" else HW)
+                    if term == self.year:
+                        end = lic.expires_at.astimezone(datetime.timezone.utc).date()
+                        self.assertEqual((fields["expires_on"], fields["updates_until"]), (str(end), str(end)))
+                        self.assertIn("включительно (UTC)", body)
+                    else:
+                        self.assertNotIn("expires_on", fields)  # прежний формат: подходит и старым версиям
+                        self.assertIn("бессрочно", body)
+                    self.assertEqual("2.2.8" in body, term == self.year or kind == "corporate")
+
+    def test_corporate_is_one_key_for_paid_computers(self):
+        edition = self._edition("corporate", self.year, per_unit=True)
+        order, lic = self._pay(edition, quantity="2")
+        record = LicenseOrder.objects.get()
+        self.assertEqual((record.amount, record.customer_kind, order.quantity), (Decimal("100"), "company", 2))
+        self.assertIn("список компьютеров", mail.outbox[-1].body)
+        self.assertContains(self.client.get(reverse("accounts:cabinet")), "(до 2)")
+        url = reverse("payments:diskforge_hardware", args=[lic.pk])
+        a, b, c = "aa" * 32, "bb" * 32, "cc" * 32
+
+        def save(codes, company="Firm LLC"):
+            self.client.post(url, {"record": record.pk, "hardware_code": codes, "company": company})
+            record.refresh_from_db()
+            return record.corporate_machines.split()
+
+        self.assertEqual(save(f"{a}\n{b}\n{c}"), [])  # оплачено только два
+        self.assertEqual(save(f"{a}\nwrong"), [])
+        self.assertEqual(save(a, company=""), [])
+        self.assertEqual(save(f" {b.upper()} \r\n{a}\r\n{a}"), [a, b])
+        fields, body = self._issue(record)
+        self.assertEqual((fields["machine"], fields["seats"]), (f"{a},{b}", "2"))
+        self.assertEqual(base64.b64decode(fields["company"]).decode(), "Firm LLC")
+        self.assertIn("Компьютеров в лицензии: 2", body)
+        self.assertEqual(save(a), [a, b])  # выданную не изменить
+        self.assertContains(self.client.get(reverse("accounts:cabinet")), "компьютеров: 2")
+
+    def test_corporate_quantity_limit(self):
+        Product.objects.filter(pk=self.product.pk).update(file="downloads/df.exe")
+        edition = self._edition("corporate", self.forever, per_unit=True)
+        self.client.post(reverse("payments:checkout", args=["diskforge"]), {"edition": edition.pk, "quantity": "90"})
+        self.assertEqual(Order.objects.get().quantity, 64)
+        self.assertContains(self.client.get("/ru/catalog/diskforge/"), 'max="64"')
+
+    def test_subscription_renewal_prepares_new_key(self):
+        monthly = LicenseTerm.objects.create(name="Подписка", period="month", period_count=1, auto_renew=True)
+        order, lic = self._pay(self._edition("personal", monthly), hardware_code=HW)
+        record = LicenseOrder.objects.get()
+        # Ключ ещё не выдан — продлевается его срок, второй заказ не нужен
+        licensing.renew_subscription("demo", lic.subscription_id, "p2", Decimal("50"), "USD")
+        lic.refresh_from_db()
+        record.refresh_from_db()
+        self.assertEqual(record.expires_on, lic.expires_at.astimezone(datetime.timezone.utc).date())
+        self.assertEqual(LicenseOrder.objects.count(), 1)
+        first, _body = self._issue(record)
+        # Выдан — нужен новый ключ на новый срок, его подтверждает администратор
+        for _repeat in range(2):
+            renewal = licensing.renew_subscription("demo", lic.subscription_id, "p3", Decimal("50"), "USD")
+        new = LicenseOrder.objects.get(external_order_id=f"tv-license-{lic.pk}-r{renewal.pk}")
+        self.assertEqual((new.machine_id, new.payment_status, new.payment_reference), (HW, "pending", "p3"))
+        self.assertEqual(diskforge.site_order_for(new), renewal)
+        page = self.client.get(reverse("accounts:cabinet")).content.decode()
+        self.assertIn("новая лицензия готовится", page)
+        self.assertIn(reverse("payments:diskforge_file", args=[record.pk, "license"]), page)  # прежняя ещё доступна
+        second, _body = self._issue(new)
+        self.assertGreater(second["expires_on"], first["expires_on"])
+        page = self.client.get(reverse("accounts:cabinet")).content.decode()
+        self.assertIn(reverse("payments:diskforge_file", args=[new.pk, "license"]), page)
+        self.assertNotIn(reverse("payments:diskforge_file", args=[record.pk, "license"]), page)
+
+    def test_expired_license_is_not_issued(self):
+        _order, _lic = self._pay(self._edition("technician", self.year))
+        LicenseOrder.objects.update(expires_on=datetime.date(2026, 1, 1))
+        with self.assertRaises(ValidationError):
+            confirm_payment_and_issue(LicenseOrder.objects.get().pk, actor=self.admin)
+        self.assertFalse(IssuedLicense.objects.exists())

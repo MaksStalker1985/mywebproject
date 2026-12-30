@@ -31,9 +31,11 @@ class LicenseOrder(models.Model):
     email = models.EmailField("E-mail", max_length=254)
     customer_kind = models.CharField("Тип клиента", max_length=16, choices=[("individual", "Частное лицо"), ("company", "Компания")], default="individual")
     company = models.CharField("Компания", max_length=512, blank=True)
-    edition = models.CharField("Редакция", max_length=16, choices=[("personal", "Personal"), ("technician", "Technician")])
+    edition = models.CharField("Редакция", max_length=16, choices=[("personal", "Personal"), ("technician", "Technician"), ("corporate", "Corporate")])
+    corporate_machines = models.TextField("Разрешённые компьютеры Corporate", blank=True, help_text="От 1 до 64 уникальных кодов оборудования, по одному на строку. Изменение списка требует перевыпуска лицензии.")
     machine_id = models.CharField("Код оборудования Personal", max_length=64, blank=True, help_text="64 шестнадцатеричных символа из окна лицензирования клиента; для Technician оставьте пустым.")
     lifetime_upgrades = models.BooleanField("Lifetime Upgrades — пожизненные обновления", default=False)
+    expires_on = models.DateField("Срок действия лицензии до (UTC, включительно)", null=True, blank=True, help_text="Пусто: бессрочное использование. Временные лицензии требуют DiskForge 2.2.8 или новее. Это отдельное условие от срока обновлений.")
     updates_until = models.DateField("Обычные обновления до", default=default_updates_until, null=True, blank=True, help_text="При Lifetime Upgrades дата не используется. Обычная лицензия распространяется на версии 2.x.")
     features = models.JSONField("Разрешённые функции", default=default_features)
     amount = models.DecimalField("Сумма заказа", max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
@@ -76,15 +78,28 @@ class LicenseOrder(models.Model):
             raise ValidationError({"machine_id": "Для Personal нужен код оборудования из 64 символов."})
         if self.edition == "technician" and self.machine_id:
             raise ValidationError({"machine_id": "Technician не привязывается к коду одного компьютера."})
+        if self.edition == "corporate":
+            if self.customer_kind != "company" or not self.company:
+                raise ValidationError({"company": "Для Corporate требуется компания."})
+            members = [x for x in re.split(r"[,\s]+", self.corporate_machines.strip().lower()) if x]
+            if not 1 <= len(members) <= 64 or len(set(members)) != len(members) or any(not re.fullmatch(r"[0-9a-f]{64}", x) for x in members):
+                raise ValidationError({"corporate_machines": "Укажите от 1 до 64 уникальных кодов оборудования по 64 hex-символа."})
+            if self.machine_id:
+                raise ValidationError({"machine_id": "Для Corporate используйте отдельное поле списка компьютеров."})
+            self.corporate_machines = "\n".join(sorted(members))
+        elif self.corporate_machines:
+            raise ValidationError({"corporate_machines": "Список компьютеров доступен только для Corporate."})
         if not isinstance(self.features, list) or not self.features or any(not isinstance(f, str) or f not in FEATURES for f in self.features) or len(set(self.features)) != len(self.features):
             raise ValidationError({"features": "Допустим непустой список уникальных функций: backup, restore, copy, export, flash."})
         if self.lifetime_upgrades:
             self.updates_until = None
         elif self.updates_until is None:
             raise ValidationError({"updates_until": "Укажите дату или выберите Lifetime Upgrades."})
+        if self.expires_on is not None and self.expires_on < timezone.now().date() and not (self.pk and IssuedLicense.objects.filter(order_id=self.pk).exists()):
+            raise ValidationError({"expires_on": "Нельзя выдать уже истёкшую временную лицензию."})
         if self.pk and IssuedLicense.objects.filter(order_id=self.pk).exists():
             old = type(self).objects.get(pk=self.pk)
-            protected = ("external_order_id", "customer", "email", "company", "customer_kind", "edition", "machine_id", "features", "updates_until", "lifetime_upgrades", "payment_reference", "amount", "currency")
+            protected = ("external_order_id", "customer", "email", "company", "customer_kind", "edition", "machine_id", "corporate_machines", "features", "updates_until", "lifetime_upgrades", "expires_on", "payment_reference", "amount", "currency")
             if any(getattr(old, field) != getattr(self, field) for field in protected):
                 raise ValidationError("Данные уже выданной лицензии изменять нельзя. Создайте отдельный заказ на перевыпуск.")
 

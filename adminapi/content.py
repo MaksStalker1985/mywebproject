@@ -22,6 +22,8 @@ def _section(request, key):
         raise Http404
     if section.superuser and not request.user.is_superuser:
         raise ApiError("forbidden", _("Этот раздел доступен только суперпользователю."), 403)
+    if section.perm and not request.user.has_perm(section.perm):
+        raise ApiError("forbidden", _("Недостаточно прав."), 403)
     return section
 
 

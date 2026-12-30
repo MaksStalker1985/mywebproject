@@ -7,6 +7,7 @@
   {% translate "Лицензия" %}: {% if x.term %}{{ x.term }}{% else %}{% translate "бессрочная" %}{% endif %}{% if x.license.visible_expires_at %}, {% if x.license.auto_renew %}{% translate "следующее продление" %}{% else %}{% translate "действует до" %}{% endif %} {{ x.license.visible_expires_at|date:"DATE_FORMAT" }}{% endif %}
 {% if x.diskforge %}  {% translate "Файл лицензии и код активации пришлём отдельным письмом после проверки оплаты." %}
 {% if x.needs_code %}  {% translate "Для лицензии Personal нужен код оборудования: DiskForge → Лицензия. Укажите его в личном кабинете или пришлите ответом на это письмо." %}
+{% endif %}{% if x.corporate %}  {% translate "Корпоративная лицензия выпускается на список компьютеров. Укажите в личном кабинете название компании и код оборудования каждого компьютера (DiskForge → Лицензия) или пришлите их ответом на это письмо." %}
 {% endif %}{% else %}  {% translate "Ключ лицензии" %}: {{ x.license.key }}{% if x.license.max_devices %} ({% blocktranslate with n=x.license.max_devices %}устройств: до {{ n }}{% endblocktranslate %}){% endif %}{% endif %}
 {% for label, url in x.links %}  {% translate "Скачать" %} {{ label }}:
   {{ url }}

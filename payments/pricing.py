@@ -102,13 +102,20 @@ def quote(product, request=None, code=None, edition=None):
 MAX_QUANTITY = 100
 
 
+def max_quantity(edition):
+    """Corporate DiskForge — один ключ не больше чем на 64 компьютера."""
+    from .diskforge import MAX_COMPUTERS
+
+    return MAX_COMPUTERS if edition is not None and edition.diskforge_edition == "corporate" else MAX_QUANTITY
+
+
 def quantity_for(request, edition):
-    """Количество единиц из формы (POST или ссылки) — только у издания «цена за единицу», 1…100."""
+    """Количество единиц из формы (POST или ссылки) — только у издания «цена за единицу»."""
     if edition is None or not edition.per_unit:
         return 1
     raw = request.POST.get("quantity") or request.GET.get("quantity") or "1"
     try:
-        return max(1, min(MAX_QUANTITY, int(raw)))
+        return max(1, min(max_quantity(edition), int(raw)))
     except (TypeError, ValueError):
         return 1
 

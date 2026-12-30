@@ -314,7 +314,7 @@ def _invoice_flow(request, product=None, edition=None, bundle=None, quote=None):
     return render(request, "payments/invoice_request.html", {
         "form": form, "item": item, "item_title": title, "seller": seller, "quote": quote,
         "ask_hardware_code": product is not None and diskforge.product_wants_code(product),
-        "per_unit": bool(edition and edition.per_unit), "quantity": quantity, "max_quantity": pricing.MAX_QUANTITY,
+        "per_unit": bool(edition and edition.per_unit), "quantity": quantity, "max_quantity": pricing.max_quantity(edition),
         "total": quote.price * quantity if quote else None,
         "hardware_code": diskforge.hardware_code_for_order(request, product)})
 

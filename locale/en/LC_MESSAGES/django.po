@@ -7048,3 +7048,106 @@ msgstr "Empty: the standard text."
 
 msgid "Тексты и картинки сохранены."
 msgstr "Texts and images saved."
+
+msgid "Заказы DiskForge"
+msgstr "DiskForge orders"
+
+msgid "Список компьютеров нужен только для Corporate."
+msgstr "The computer list is only needed for Corporate."
+
+msgid "Каждый код оборудования должен состоять из 64 символов 0–9 и a–f."
+msgstr "Each hardware code must be 64 characters, 0–9 and a–f."
+
+#, python-format
+msgid "В лицензию входит компьютеров: %(limit)s, а в списке — %(count)s."
+msgstr ""
+"Computers included in the license: %(limit)s; computers in the list: "
+"%(count)s."
+
+msgid ""
+"Если выбрано — после оплаты создаётся заказ на подписанную лицензию "
+"DiskForge: администратор проверяет оплату и выдаёт лицензию, покупатель "
+"получает её по e-mail. Personal привязывается к коду оборудования, Corporate"
+" — один ключ на список компьютеров компании (до 64). Срок действия ключа — "
+"из срока лицензии: задайте его в типе подписки."
+msgstr ""
+"If set, payment creates an order for a signed DiskForge license: an "
+"administrator verifies the payment and issues the license, and the buyer "
+"receives it by e-mail. Personal is tied to a hardware code; Corporate is one"
+" key for a list of company computers (up to 64). The key's validity comes "
+"from the license term: set it in the subscription type."
+
+msgid ""
+"Заказ DiskForge сохранён. Лицензия будет готова после подтверждения оплаты."
+msgstr ""
+"DiskForge order saved. The license will be ready once the payment is "
+"confirmed."
+
+msgid "Новый заказ DiskForge"
+msgstr "New DiskForge order"
+
+#, python-format
+msgid "Перевыпуск: %(order)s"
+msgstr "Reissue: %(order)s"
+
+msgid "Укажите название компании."
+msgstr "Enter the company name."
+
+msgid ""
+"Список компьютеров сохранён. Лицензию пришлём на e-mail после проверки "
+"оплаты."
+msgstr ""
+"Computer list saved. We will e-mail the license once the payment is "
+"verified."
+
+msgid "новая лицензия готовится — пришлём на e-mail после проверки оплаты"
+msgstr ""
+"a new license is being prepared — we will e-mail it once the payment is "
+"verified"
+
+msgid "Название компании"
+msgstr "Company name"
+
+msgid ""
+"Корпоративная лицензия работает только на перечисленных компьютерах. "
+"Соберите коды в окне DiskForge → Лицензия на каждом из них — без списка "
+"выпустить лицензию нельзя."
+msgstr ""
+"A Corporate license works only on the listed computers. Collect the codes "
+"from DiskForge → License on each of them — the license cannot be issued "
+"without the list."
+
+#, python-format
+msgid "работает до %(date)s"
+msgstr "valid until %(date)s"
+
+#, python-format
+msgid "компьютеров: %(n)s"
+msgstr "computers: %(n)s"
+
+#, python-format
+msgid "Коды оборудования компьютеров (до %(n)s), каждый с новой строки"
+msgstr "Hardware codes of the computers (up to %(n)s), one per line"
+
+#, python-format
+msgid "Компьютеров в лицензии: %(n)s. Она работает только на них:"
+msgstr "Computers in this license: %(n)s. It works only on them:"
+
+#, python-format
+msgid "Срок действия: до %(date)s включительно (UTC)."
+msgstr "Valid until %(date)s inclusive (UTC)."
+
+msgid "Срок действия: бессрочно."
+msgstr "Validity: perpetual."
+
+msgid "Нужна DiskForge 2.2.8 или новее."
+msgstr "Requires DiskForge 2.2.8 or newer."
+
+msgid ""
+"Корпоративная лицензия выпускается на список компьютеров. Укажите в личном "
+"кабинете название компании и код оборудования каждого компьютера (DiskForge "
+"→ Лицензия) или пришлите их ответом на это письмо."
+msgstr ""
+"A Corporate license is issued for a list of computers. In your account, "
+"enter the company name and the hardware code of each computer (DiskForge → "
+"License), or send them in reply to this e-mail."

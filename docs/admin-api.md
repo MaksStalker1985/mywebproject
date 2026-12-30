@@ -26,7 +26,8 @@
 | `licenses/` | GET | `q`, `state` (`active`, `subscriptions`, `expired`, `revoked`) |
 | `licenses/<id>/` | POST | `action` (`revoke`, `restore`, `reset`) |
 | `diskforge/` | GET | `q`, `state` (`pending`, `issued`); право `view_licenseorder` |
-| `diskforge/<id>/` | POST | `machine_id`, `payment_reference`; право `change_licenseorder` |
+| `diskforge/<id>/` | POST | `machine_id`, `corporate_machines` (коды по строкам), `payment_reference`; право `change_licenseorder` |
+| `sections/diskforge/form/` | GET, POST | форма заказа: новый (`add_licenseorder`), `?id=` — условия до выдачи, `?reissue=` — новая лицензия вместо выданной |
 | `diskforge/<id>/issue/` | POST | `payment_verified: true`; права из `require_operator` |
 | `messages/` | GET | `show=all` |
 | `messages/<id>/` | POST | `is_processed` |

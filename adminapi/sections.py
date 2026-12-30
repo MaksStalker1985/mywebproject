@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from accounts import roles
-from dashboard import devices, files, licensing, paddle, views
+from dashboard import devices, diskforge, files, licensing, paddle, views
 
 from .panel import run
 
@@ -32,6 +32,7 @@ class Section:
     kwargs: dict = field(default_factory=dict)
     parent: bool = False               # записи принадлежат другой (?parent=…)
     superuser: bool = False
+    perm: str = ""                     # право Django, без которого раздел закрыт
     pick_form: Callable = None         # страница с несколькими формами: (контекст, pk) → форма
     form_post: Callable = None         # pk → дополнительные поля отправки
     actions: Callable = None           # request → действия раздела
@@ -380,6 +381,17 @@ def licensing_section(key):
                    note=s["help"])
 
 
+def diskforge_items(request):
+    from diskforge_licensing.models import LicenseOrder
+
+    return LicenseOrder.objects.select_related("issued_license")
+
+
+def diskforge_row(request, r):
+    return {"title": str(r), "subtitle": f"{r.get_edition_display()} · {r.email}",
+            "can_edit": not hasattr(r, "issued_license")}
+
+
 def paddle_items(request):
     return run(request, paddle.PaddleSettingsView).context["blocks"]
 
@@ -553,6 +565,11 @@ SECTIONS = {
     "paddle": Section(gettext_lazy("Подключение Paddle"), PAYMENT, paddle_items, paddle_row, paddle.PaddleSettingsView,
                       superuser=True, pick_form=paddle_form, act=paddle_act,
                       form_post=lambda pk: {"action": "save", "mode": pk}),
+
+    # Список и выдача — на странице «Лицензии DiskForge» программы, здесь — форма заказа
+    "diskforge": Section(gettext_lazy("Заказы DiskForge"), "", diskforge_items, diskforge_row,
+                         diskforge.LicenseOrderFormView, diskforge.LicenseOrderFormView,
+                         perm="diskforge_licensing.change_licenseorder"),
 
     "users": Section(gettext_lazy("Пользователи"), PEOPLE, from_view(views.UserListView), user_row, act=user_act,
                      search=gettext_lazy("Имя или e-mail")),

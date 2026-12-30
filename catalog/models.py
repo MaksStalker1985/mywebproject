@@ -846,10 +846,11 @@ class ProductEdition(models.Model):
     # Подписанная офлайн-лицензия DiskForge (diskforge_licensing): выдаёт администратор после проверки оплаты
     diskforge_edition = models.CharField(
         _("лицензия DiskForge"), max_length=16, blank=True,
-        choices=[("personal", "Personal"), ("technician", "Technician")],
+        choices=[("personal", "Personal"), ("technician", "Technician"), ("corporate", "Corporate")],
         help_text=_("Если выбрано — после оплаты создаётся заказ на подписанную лицензию DiskForge: администратор "
                     "проверяет оплату и выдаёт лицензию, покупатель получает её по e-mail. Personal привязывается "
-                    "к коду оборудования."))
+                    "к коду оборудования, Corporate — один ключ на список компьютеров компании (до 64). Срок действия "
+                    "ключа — из срока лицензии: задайте его в типе подписки."))
     diskforge_lifetime = models.BooleanField(_("Lifetime Upgrades"), default=False,
                                              help_text=_("Пожизненные обновления, включая будущие основные версии "
                                                          "(DiskForge 2.2.4+)."))
@@ -872,6 +873,12 @@ class ProductEdition(models.Model):
         if not value.strip() and self.subscription_type_id:
             return self.subscription_type._localized(name)
         return value
+
+    @property
+    def max_quantity(self):
+        from payments.pricing import max_quantity
+
+        return max_quantity(self)
 
     @property
     def display_name(self):

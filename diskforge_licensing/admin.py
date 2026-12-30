@@ -24,7 +24,7 @@ class LicenseOrderAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Заказ и проверка оплаты", {"fields": ("external_order_id", "amount", "currency", "payment_reference", "payment_status", "verified_by", "verified_at")}),
         ("Клиент", {"fields": ("customer", "email", "customer_kind", "company")}),
-        ("Условия лицензии", {"fields": ("edition", "machine_id", "lifetime_upgrades", "updates_until", "features")}),
+        ("Условия лицензии", {"fields": ("edition", "machine_id", "corporate_machines", "expires_on", "lifetime_upgrades", "updates_until", "features")}),
         ("Результат", {"fields": ("license_link", "created_at", "updated_at")}),
     )
 

@@ -97,6 +97,7 @@ def _bundle_edition(order, product):
 
 def extend(license_, order):
     """Очередное списание подписки: срок всех лицензий этой подписки продлевается на период."""
+    from . import diskforge
     from .models import License
 
     term = order.term
@@ -110,6 +111,7 @@ def extend(license_, order):
         lic.expires_at = term.end_from(period_start) + GRACE
         lic.revoked = False
         lic.save(update_fields=["expires_at", "revoked"])
+        diskforge.on_license_extended(lic, order)
 
 
 def revoke(order):

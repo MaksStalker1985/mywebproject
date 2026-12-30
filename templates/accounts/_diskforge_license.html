@@ -1,0 +1,29 @@
+{% load i18n %}{# df — заказ DiskForge (payments.diskforge.cabinet_orders), k — лицензия сайта #}
+{% if df.issued_license %}
+  <a class="btn btn-sm" href="{% url 'payments:diskforge_file' df.pk 'license' %}">⬇ {% translate "Файл .license" %}</a>
+  <a class="link-btn neutral" href="{% url 'payments:diskforge_file' df.pk 'activation' %}">{% translate "Код активации" %}</a>
+{% elif df.payment_status == "refunded" %}<span class="status-failed">{% translate "возврат оплаты" %}</span>
+{% else %}<span>{% if df.is_renewal %}{% translate "новая лицензия готовится — пришлём на e-mail после проверки оплаты" %}{% else %}{% translate "готовится — пришлём на e-mail после проверки оплаты" %}{% endif %}</span>{% endif %}
+<span class="muted">· {% if df.expires_on %}{% blocktranslate with date=df.expires_on|date:"DATE_FORMAT" %}работает до {{ date }}{% endblocktranslate %}{% else %}{% translate "бессрочная" %}{% endif %}{% if df.edition == "corporate" and df.computers %} · {% blocktranslate with n=df.computers|length %}компьютеров: {{ n }}{% endblocktranslate %}{% endif %}</span>
+{% if not df.issued_license and df.payment_status != "refunded" %}
+{% if df.edition == "personal" %}
+<form method="post" action="{% url 'payments:diskforge_hardware' k.pk %}" class="df-hw-form">{% csrf_token %}
+  <input type="hidden" name="record" value="{{ df.pk }}">
+  <label>{% translate "Код оборудования (DiskForge → Лицензия)" %}
+    <input name="hardware_code" value="{{ df.machine_id }}" maxlength="80" spellcheck="false" autocomplete="off"
+           pattern="\s*[0-9a-fA-F]{64}\s*" placeholder="{% translate '64 символа 0–9, a–f' %}" required></label>
+  <button class="btn btn-ghost btn-sm">{% if df.machine_id %}{% translate "Изменить" %}{% else %}{% translate "Сохранить" %}{% endif %}</button>
+</form>
+{% if not df.machine_id %}<span class="msg msg-warn">{% translate "Без кода оборудования лицензию Personal выпустить нельзя — укажите его здесь или пришлите ответом на письмо о покупке." %}</span>{% endif %}
+{% elif df.edition == "corporate" %}
+<form method="post" action="{% url 'payments:diskforge_hardware' k.pk %}" class="df-hw-form">{% csrf_token %}
+  <input type="hidden" name="record" value="{{ df.pk }}">
+  <label>{% translate "Название компании" %}
+    <input name="company" value="{{ df.company }}" maxlength="200" required></label>
+  <label>{% blocktranslate with n=df.computers_limit %}Коды оборудования компьютеров (до {{ n }}), каждый с новой строки{% endblocktranslate %}
+    <textarea name="hardware_code" rows="5" spellcheck="false" autocomplete="off" required
+              placeholder="{% translate 'DiskForge → Лицензия: 64 символа' %}">{{ df.corporate_machines }}</textarea></label>
+  <button class="btn btn-ghost btn-sm">{% if df.corporate_machines %}{% translate "Изменить" %}{% else %}{% translate "Сохранить" %}{% endif %}</button>
+</form>
+{% if not df.corporate_machines or not df.company %}<span class="msg msg-warn">{% translate "Корпоративная лицензия работает только на перечисленных компьютерах. Соберите коды в окне DiskForge → Лицензия на каждом из них — без списка выпустить лицензию нельзя." %}</span>{% endif %}
+{% endif %}{% endif %}

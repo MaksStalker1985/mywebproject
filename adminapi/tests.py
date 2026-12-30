@@ -413,6 +413,48 @@ class DiskForgeApiTests(ApiTestCase):
         self.assertEqual(self.get("diskforge_orders", {"state": "pending"}).json()["total"], 0)
         self.assertEqual(self.get("diskforge_orders", {"state": "issued", "q": "buyer"}).json()["total"], 1)
 
+    def form(self, method="get", data=None, **query):
+        url = reverse("adminapi:section_form", args=["diskforge"], query=query or None)
+        return getattr(self.client, method)(url, data, content_type="application/json", secure=True,
+                                            headers={"Authorization": f"Bearer {self.token}"})
+
+    def test_corporate_order_with_term_and_reissue(self):
+        self.sign_in("boss")
+        today = timezone.now().date()
+        values = {"edition": "corporate", "customer": "Firm", "email": "it@firm.test", "customer_kind": "company",
+                  "company": "Firm LLC", "corporate_machines": HW, "expires_on": str(today + datetime.timedelta(days=30)),
+                  "payment_reference": "bank-1"}
+        self.assertEqual(self.form("post", {"values": {**values, "corporate_machines": "bad"}}).json()["error"], "invalid")
+        resp = self.form("post", {"values": values})
+        self.assertEqual(resp.status_code, 200, resp.content)
+        record = LicenseOrder.objects.get(pk=resp.json()["id"])
+        self.assertTrue(record.external_order_id.startswith("manual-"))
+        codes = f"{HW}\n{'cd' * 32}"
+        self.assertEqual(self.post("diskforge_edit", {"corporate_machines": "zz"}, record.pk).status_code, 400)
+        edited = self.post("diskforge_edit", {"corporate_machines": codes}, record.pk).json()["record"]
+        self.assertEqual((edited["corporate_machines"], edited["computers_limit"]), (codes.split(), 64))
+        self.assertEqual(edited["expires_on"], values["expires_on"])
+        self.assertEqual(self.form("get", reissue=record.pk).status_code, 404)  # ещё не выдана
+        self.assertEqual(self.post("diskforge_issue", {"payment_verified": True}, record.pk).status_code, 200)
+        # Выданную не изменить, но можно оформить новую на её основе
+        self.assertEqual(self.form("post", {"values": {"expires_on": ""}}, id=record.pk).status_code, 400)
+        resp = self.form("post", {"values": {"expires_on": ""}}, reissue=record.pk)
+        self.assertEqual(resp.status_code, 200, resp.content)
+        new = LicenseOrder.objects.get(pk=resp.json()["id"])
+        self.assertEqual((new.external_order_id, new.expires_on, new.corporate_machines),
+                         (f"{record.external_order_id}-m1", None, codes))
+        self.assertEqual(new.payment_status, "pending")
+
+    def test_order_form_needs_rights(self):
+        self.sign_in()
+        self.assertEqual(self.form().status_code, 403)
+        self.grant("view_licenseorder", "change_licenseorder")
+        self.assertEqual(self.form(id=self.record.pk).status_code, 200)
+        self.assertEqual(self.form().status_code, 403)  # создание — отдельное право
+        self.assertFalse(self.get("me").json()["permissions"]["diskforge_add"])
+        self.grant("add_licenseorder")
+        self.assertEqual(self.form().status_code, 200)
+
     def test_key_problem_reveals_nothing(self):
         self.sign_in("boss")
         LicenseOrder.objects.update(machine_id=HW)

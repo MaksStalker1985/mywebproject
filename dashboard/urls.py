@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import devices, files, licensing, uploads, views
+from .diskforge import LicenseOrderFormView
 from .paddle import PaddleSettingsView
 
 app_name = "dashboard"
@@ -20,6 +21,8 @@ urlpatterns = [
     path("guides/<int:pk>/delete/", views.ProductTopicDeleteView.as_view(), name="product_topic_delete"),
     path("licensing/", licensing.CatalogListView.as_view(), name="licensing_home"),
     path("licensing/licenses/", licensing.CustomerLicensesView.as_view(), name="licenses"),
+    path("licensing/diskforge/new/", LicenseOrderFormView.as_view(), name="diskforge_create"),
+    path("licensing/diskforge/<int:pk>/", LicenseOrderFormView.as_view(), name="diskforge_edit"),
     path("licensing/<slug:section>/", licensing.CatalogListView.as_view(), name="licensing"),
     path("licensing/<slug:section>/new/", licensing.CatalogFormView.as_view(), name="licensing_create"),
     path("licensing/<slug:section>/<int:pk>/", licensing.CatalogFormView.as_view(), name="licensing_edit"),

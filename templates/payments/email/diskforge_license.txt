@@ -11,6 +11,11 @@
 
 {% translate "Номер лицензии" %}: {{ issued.pk }}
 {% if order.machine_id %}{% translate "Привязана к компьютеру с кодом оборудования" %}: {{ order.machine_id }}
+{% endif %}{% if computers %}{% blocktranslate with n=computers|length %}Компьютеров в лицензии: {{ n }}. Она работает только на них:{% endblocktranslate %}
+{% for code in computers %}  {{ code }}
+{% endfor %}{% endif %}{% if order.expires_on %}{% blocktranslate with date=order.expires_on|date:"DATE_FORMAT" %}Срок действия: до {{ date }} включительно (UTC).{% endblocktranslate %}
+{% else %}{% translate "Срок действия: бессрочно." %}
+{% endif %}{% if order.expires_on or computers %}{% translate "Нужна DiskForge 2.2.8 или новее." %}
 {% endif %}{% if order.lifetime_upgrades %}{% translate "Обновления: пожизненно, включая будущие основные версии (DiskForge 2.2.4+)." %}{% elif order.updates_until %}{% blocktranslate with date=order.updates_until|date:"DATE_FORMAT" %}Обновления версий 2.x: до {{ date }}.{% endblocktranslate %}{% endif %}
 
 {% blocktranslate %}Лицензия и код активации также есть в личном кабинете: {{ cabinet_url }}{% endblocktranslate %}

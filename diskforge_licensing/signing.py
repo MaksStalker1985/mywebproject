@@ -45,13 +45,20 @@ def load_signing_key():
 
 def signed_fields(order, license_id):
     encode = lambda value: base64.b64encode(value.encode("utf-8")).decode("ascii")
-    return {
+    fields = {
         "product": "DiskForge-Commercial", "id": str(license_id), "customer": encode(order.customer),
         "edition": order.edition, "machine": order.machine_id if order.edition == "personal" else "any",
         "features": ",".join(order.features), "updates_until": "lifetime" if order.lifetime_upgrades else order.updates_until.isoformat(),
         "version_major": "any" if order.lifetime_upgrades else "2", "email": order.email,
         "customer_kind": order.customer_kind, "company": encode(order.company),
     }
+    if order.expires_on is not None:
+        fields["expires_on"] = order.expires_on.isoformat()
+    if order.edition == "corporate":
+        computers = order.corporate_machines.splitlines()
+        fields["machine"] = ",".join(computers)
+        fields["seats"] = str(len(computers))
+    return fields
 
 
 def sign_order(order, license_id):

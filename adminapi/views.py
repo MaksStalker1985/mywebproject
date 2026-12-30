@@ -18,7 +18,7 @@ from core.models import ContactMessage
 from dashboard import operations
 from diskforge_licensing.models import LicenseOrder
 from diskforge_licensing.services import confirm_payment_and_issue, require_operator
-from payments.diskforge import clean_hardware_code, site_license_for
+from payments.diskforge import clean_hardware_code, clean_hardware_codes, computers_limit, site_order_for
 from payments.models import License, Order
 
 from .auth import ApiError, api, login_device, write_log
@@ -71,6 +71,8 @@ def _me(device):
         "permissions": {
             "diskforge_view": _can_view_diskforge(user),
             "diskforge_edit": user.has_perm("diskforge_licensing.change_licenseorder"),
+            "diskforge_add": user.has_perms(("diskforge_licensing.change_licenseorder",
+                                             "diskforge_licensing.add_licenseorder")),
             "diskforge_issue": _can_issue(user),
         },
     }
@@ -275,11 +277,13 @@ def _diskforge_pending():
 
 def _diskforge(record):
     issued = getattr(record, "issued_license", None)
-    site_license = site_license_for(record)
-    order = site_license.order if site_license else None
+    order = site_order_for(record)
+    corporate = record.edition == "corporate"
     return {
         "id": record.pk, "number": record.external_order_id, "customer": record.customer, "email": record.email,
         "company": record.company, "edition": record.edition, "edition_display": record.get_edition_display(),
+        "expires_on": _iso(record.expires_on), "corporate_machines": record.corporate_machines.split(),
+        "computers_limit": computers_limit(record) if corporate else None,
         "machine_id": record.machine_id, "lifetime_upgrades": record.lifetime_upgrades,
         "updates_until": _iso(record.updates_until), "features": record.features,
         "amount": str(record.amount) if record.amount is not None else None, "currency": record.currency,
@@ -309,7 +313,7 @@ def diskforge_orders(request):
 
 @api("POST")
 def diskforge_edit(request, pk):
-    """Код оборудования Personal и номер платежа — до выдачи лицензии."""
+    """Код оборудования Personal, компьютеры Corporate и номер платежа — до выдачи лицензии."""
     _require(request.user.has_perm("diskforge_licensing.change_licenseorder"))
     record = get_object_or_404(_diskforge_qs(), pk=pk)
     values = {}
@@ -320,6 +324,16 @@ def diskforge_edit(request, pk):
         values["machine_id"] = clean_hardware_code(raw)
         if not values["machine_id"]:
             raise ApiError("invalid_request", _("Код оборудования должен состоять из 64 символов 0–9 и a–f."))
+    if "corporate_machines" in request.data:
+        if record.edition != "corporate":
+            raise ApiError("rejected", _("Список компьютеров нужен только для Corporate."), 409)
+        codes, wrong = clean_hardware_codes(_text(request.data, "corporate_machines", 20000))
+        if wrong or not codes:
+            raise ApiError("invalid_request", _("Каждый код оборудования должен состоять из 64 символов 0–9 и a–f."))
+        if len(codes) > (limit := computers_limit(record)):
+            raise ApiError("invalid_request", _("В лицензию входит компьютеров: %(limit)s, а в списке — %(count)s.") % {
+                "limit": limit, "count": len(codes)})
+        values["corporate_machines"] = "\n".join(sorted(codes))
     if "payment_reference" in request.data:
         values["payment_reference"] = _text(request.data, "payment_reference", 256)
     if not values:

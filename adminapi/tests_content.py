@@ -19,6 +19,7 @@ from accounts.models import Role
 from catalog.models import (Product, ProductBundle, ProductEdition, ProductImage,
                             ProductTopic, Review, SubscriptionGroup, SubscriptionType, Upload)
 from core.models import HomeSettings, Page, SiteContent
+from diskforge_licensing.models import LicenseOrder
 from forum.models import Category, Subforum, Topic
 from news.models import Campaign, News, Subscriber
 from payments.models import InvoiceSettings, PaddleKeys, PaymentSettings, PromoCode, Sale
@@ -105,6 +106,8 @@ class EverySectionTests(ContentTestCase):
         bundle.products.set([p, other])
         group = SubscriptionGroup.objects.create(name="Home")
         SubscriptionType.objects.create(name="Personal test", group=group)
+        LicenseOrder.objects.create(external_order_id="manual-1", customer="Client", email="c@example.com",
+                                    edition="technician", expires_on=now.date() + timezone.timedelta(days=30))
         os.makedirs(os.path.join(self.media, "downloads"))
         open(os.path.join(self.media, "downloads", "old.zip"), "wb").close()
 

@@ -73,6 +73,7 @@ def send_purchase_email(order_pk):
             "user": user,
             "items": [{"license": lic, "links": download_links(lic), "term": _term_name(lic, order),
                        "diskforge": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition),
+                       "corporate": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition == "corporate"),
                        "needs_code": bool(lic.edition_id and lic.edition and lic.edition.diskforge_edition == "personal"
                                           and not order.hardware_code)}
                       for lic in licenses],
