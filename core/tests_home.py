@@ -42,7 +42,8 @@ class HomeSettingsTests(TestCase):
 
     def test_defaults_without_settings(self):
         page = self.client.get("/ru/")
-        self.assertContains(page, "Надёжные программы.<br>Живые миры.")
+        self.assertContains(page, "<h1>Программное обеспечение и игры от производителя</h1>")
+        self.assertContains(page, "игры от TechVault.tech.<br>Разрабатываем ПО по заказу.")
         self.assertContains(page, "Напрямую от разработчика")
         self.assertContains(page, "Будьте в курсе")
         self.assertFalse(HomeSettings.objects.exists())
