@@ -55,7 +55,7 @@ class ProductPageSalesTests(TestCase):
         win = reverse("catalog:download_os", args=["df", "windows"])
         self.assertEqual(self._buttons(page)[0], win)
         self.assertNotIn(reverse("catalog:download_os", args=["df", "linux"]), self._buttons(page))
-        self.assertContains(page, "Скачать бесплатно")
+        self.assertContains(page, "Скачать актуальную версию")
         self.assertContains(page, "Другие версии и платформы")
         self.assertContains(page, reverse("catalog:demo_os", args=["df", "windows"]))  # демо — в списке
         # Система без своей сборки — показываем все ОС кнопками

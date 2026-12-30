@@ -12,7 +12,7 @@ from django.urls import reverse
 from accounts import roles
 from payments.models import Order
 
-from .models import Product, ProductBuild
+from .models import Product, ProductBuild, ProductEdition
 
 MEDIA = tempfile.mkdtemp(prefix="tv-demo-")
 WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
@@ -124,6 +124,39 @@ class DemoAndSharewareTests(TestCase):
                 url = reverse("catalog:demo_os", args=["g", os_name])
                 self.assertNotIn(url, [o["url"] for o in page.context["other_downloads"]])
                 self.assertContains(page, f'href="{url}"', count=2)  # у цены и в блоке внизу страницы
+
+    def test_license_hint_only_for_paid_product_without_license(self):
+        self.product.distribution = Product.Distribution.SHAREWARE
+        self.product.save()
+        self._build("windows", b"DEMO")
+        url, text, hint = self.product.get_absolute_url(), "Скачать актуальную версию", "нужна лицензия. Если у вас её нет"
+        page = self.client.get(url)
+        self.assertContains(page, text)
+        self.assertContains(page, hint)
+        self.assertEqual([bool(o["hint"]) for o in page.context["download_buttons"]], [True, False])  # у демо — нет
+        self.client.force_login(self.buyer)
+        Order.objects.create(user=self.buyer, product=self.product, amount=20, currency="USD",
+                             provider="demo").mark_paid("test")
+        page = self.client.get(url)
+        self.assertNotContains(page, text)
+        self.assertNotContains(page, hint)
+        self.client.logout()
+        Product.objects.filter(pk=self.product.pk).update(price=0)
+        page = self.client.get(url)
+        self.assertContains(page, "⬇ Скачать")
+        self.assertNotContains(page, text)
+        self.assertNotContains(page, hint)
+
+    def test_buy_button_text(self):
+        for kind, distribution, text in (("software", "standard", "Купить программу"), ("software", "shareware", "Купить лицензию"),
+                                         ("game", "standard", "Купить")):
+            with self.subTest(kind=kind, distribution=distribution):
+                Product.objects.filter(pk=self.product.pk).update(kind=kind, distribution=distribution)
+                page = self.client.get(self.product.get_absolute_url())
+                self.assertContains(page, f"💳 {text}</button>")
+        Product.objects.filter(pk=self.product.pk).update(kind="software", distribution="standard")
+        ProductEdition.objects.create(product=self.product, name="Pro", price=20)  # продаются лицензии
+        self.assertContains(self.client.get(self.product.get_absolute_url()), "💳 Купить лицензию</button>")
 
     def test_free_product_ignores_shareware(self):
         self.product.price = 0

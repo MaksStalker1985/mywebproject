@@ -80,11 +80,11 @@
         {% endif %}
       {% endif %}
       {% for d in download_buttons %}
-        <a class="btn btn-lg{% if d.demo and can_buy %} btn-ghost{% endif %}" href="{{ d.url }}">{% if d.demo %}▶{% else %}⬇{% endif %} {{ d.text }}{% if d.size %} <small class="btn-size">{{ d.size|filesizeformat }}</small>{% endif %}</a>
+        {% if d.hint %}<span class="tip">{% endif %}<a class="btn btn-lg{% if d.demo and can_buy %} btn-ghost{% endif %}" href="{{ d.url }}"{% if d.hint %} aria-describedby="dl-hint-{{ forloop.counter }}"{% endif %}>{% if d.demo %}▶{% else %}⬇{% endif %} {{ d.text }}{% if d.size %} <small class="btn-size">{{ d.size|filesizeformat }}</small>{% endif %}</a>{% if d.hint %}<span class="tip-text tip-touch" role="tooltip" id="dl-hint-{{ forloop.counter }}">🔑 {{ d.hint }}</span></span>{% endif %}
       {% endfor %}
       {% if can_buy %}
         {# Одна кнопка → окно со способами оплаты; без входа там же указывается e-mail #}
-        <button type="button" class="btn btn-lg{% if download_buttons and not download_buttons.0.demo %} btn-ghost{% endif %}" data-open-dialog="pay-dialog">💳 {% if product.is_shareware %}{% translate "Купить лицензию" %}{% else %}{% translate "Купить" %}{% endif %}</button>
+        <button type="button" class="btn btn-lg{% if download_buttons and not download_buttons.0.demo %} btn-ghost{% endif %}" data-open-dialog="pay-dialog">💳 {{ product.buy_label }}</button>
       {% elif product.price_on_request and corporate_url %}
         <a class="btn btn-lg" href="{{ corporate_url }}">✉️ {% translate "Запросить предложение" %}</a>
       {% elif product.has_downloads and not owned and not testing_locked %}
@@ -100,7 +100,7 @@
     <details class="more-downloads">
       <summary>{% translate "Другие версии и платформы" %}</summary>
       <ul>
-        {% for d in other_downloads %}<li><a href="{{ d.url }}">{% if d.demo %}▶{% else %}⬇{% endif %} {{ d.text }}</a>{% if d.size %} <small class="muted">{{ d.size|filesizeformat }}</small>{% endif %}</li>{% endfor %}
+        {% for d in other_downloads %}<li><a href="{{ d.url }}"{% if d.hint %} title="{{ d.hint }}"{% endif %}>{% if d.demo %}▶{% else %}⬇{% endif %} {{ d.text }}</a>{% if d.size %} <small class="muted">{{ d.size|filesizeformat }}</small>{% endif %}</li>{% endfor %}
       </ul>
     </details>
     {% endif %}
@@ -334,7 +334,7 @@
     <p class="muted">{% if product.has_demo and can_buy %}{% translate "Попробуйте демо-версию бесплатно, а когда будете готовы — купите лицензию." %}{% elif product.is_free %}{% translate "Бесплатно, без регистрации и рекламы." %}{% else %}{% translate "Покупка напрямую у разработчика: лицензия и ссылки на скачивание приходят сразу." %}{% endif %}</p>
   </div>
   <div class="hero-actions">
-    {% if can_buy %}<button type="button" class="btn btn-lg" data-open-dialog="pay-dialog">{% icon "cart" 20 %} {% translate "Купить" %} · {{ quote.price|floatformat:"-2" }} {{ product.currency }}</button>{% endif %}
+    {% if can_buy %}<button type="button" class="btn btn-lg" data-open-dialog="pay-dialog">{% icon "cart" 20 %} {{ product.buy_label }} · {{ quote.price|floatformat:"-2" }} {{ product.currency }}</button>{% endif %}
     {% if can_buy and demo_button %}<a class="btn btn-lg btn-ghost" href="{{ demo_button.url }}">{% icon "play" 20 %} {{ demo_button.text }}</a>
     {% elif download_buttons.0 %}<a class="btn btn-lg{% if can_buy %} btn-ghost{% endif %}" href="{{ download_buttons.0.url }}">{% icon "download" 20 %} {{ download_buttons.0.text }}</a>{% endif %}
   </div>
@@ -354,8 +354,8 @@
     {% if product.cover %}<img src="{{ product.cover.url }}" alt="" width="64" height="36">{% endif %}
     <strong>{{ product.title }}</strong>
     <span class="muted small buy-bar-price">{% if product.is_free %}{% translate "Бесплатно" %}{% else %}{{ quote.price|floatformat:"-2" }} {{ product.currency }}{% endif %}</span>
-    {% if can_buy %}<button type="button" class="btn" data-open-dialog="pay-dialog">{% icon "cart" 18 %} {% translate "Купить" %}</button>{% endif %}
-    {% with first=download_buttons.0 %}{% if first %}<a class="btn{% if can_buy %} btn-ghost{% endif %}" href="{{ first.url }}">{% icon "download" 18 %} <span class="buy-bar-label">{{ first.text }}</span></a>{% endif %}{% endwith %}
+    {% if can_buy %}<button type="button" class="btn" data-open-dialog="pay-dialog">{% icon "cart" 18 %} {{ product.buy_label }}</button>{% endif %}
+    {% with first=download_buttons.0 %}{% if first %}<span class="tip tip-end"><a class="btn{% if can_buy %} btn-ghost{% endif %}" href="{{ first.url }}">{% icon "download" 18 %} <span class="buy-bar-label">{{ first.text }}</span></a>{% if first.hint %}<span class="tip-text" role="tooltip">🔑 {{ first.hint }}</span>{% endif %}</span>{% endif %}{% endwith %}
   </div>
 </div>
 <script>

@@ -51,7 +51,7 @@
         {% elif p.buyable and p.edition_list %}
         <a class="btn" href="{{ p.get_absolute_url }}#editions">{% icon "cart" 18 %} {% translate "Выбрать издание" %}</a>
         {% elif p.buyable %}
-        <a class="btn" href="{{ p.get_absolute_url }}?buy=1" data-buy="{{ p.slug }}">{% icon "cart" 18 %} {% if p.is_shareware %}{% translate "Купить лицензию" %}{% else %}{% translate "Купить" %}{% endif %}</a>
+        <a class="btn" href="{{ p.get_absolute_url }}?buy=1" data-buy="{{ p.slug }}">{% icon "cart" 18 %} {{ p.buy_label }}</a>
         {% if p.is_shareware or p.has_demo %}<a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% translate "Попробовать" %}</a>{% endif %}
         {% else %}
         <a class="btn btn-ghost" href="{{ p.get_absolute_url }}">{% translate "Подробнее" %} →</a>

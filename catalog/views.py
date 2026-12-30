@@ -279,14 +279,21 @@ def _download_options(product, has_access, owned, os_name):
 
     shareware = product.is_shareware and not owned
 
+    # Платная программа скачивается свободно, но работает по лицензии — об этом подсказка у кнопки
+    hint = ""
+    if shareware:
+        hint = (_("После пробного периода для этой версии нужна лицензия. Если у вас её нет, лицензию нужно приобрести.")
+                if product.trial_days else
+                _("Для работы этой версии нужна лицензия. Если у вас её нет, лицензию нужно приобрести."))
+
     def option(url, os_code, os_label, size, demo):
         if demo:
             text = _("Демо-версия")
         else:
-            text = _("Скачать бесплатно") if shareware else _("Скачать")
+            text = _("Скачать актуальную версию") if shareware else _("Скачать")
         if os_label:
             text = f"{text} · {os_label}"
-        return {"url": url, "os": os_code, "text": text, "size": size, "demo": demo}
+        return {"url": url, "os": os_code, "text": text, "size": size, "demo": demo, "hint": "" if demo else hint}
 
     full, demo = [], []
     if has_access and product.has_downloads:

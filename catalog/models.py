@@ -541,6 +541,13 @@ class Product(models.Model):
         return self._rating_summary
 
     @property
+    def buy_label(self):
+        """Надпись на кнопке покупки: программа с лицензиями, программа без них или игра."""
+        if self.kind == self.Kind.GAME:
+            return _("Купить")
+        return _("Купить лицензию") if self.is_shareware or self.active_editions else _("Купить программу")
+
+    @property
     def trust_points(self):
         """Короткие доводы в пользу покупки под кнопками: [(иконка, текст)]."""
         points = []

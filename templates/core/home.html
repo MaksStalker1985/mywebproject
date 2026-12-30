@@ -84,7 +84,7 @@
           <small class="muted">{% if p.license_term %}{{ p.license_term.loc_name }}{% else %}{% translate "Разовая покупка" %}{% endif %}</small>
           {% if sale and sale.show_countdown %}<small class="countdown-line">{% translate "до конца" %} <span class="countdown" data-ends="{{ sale.ends_at|date:'c' }}">{{ sale.ends_at|timeuntil }}</span></small>{% endif %}
           {% endwith %}
-          <a class="btn" href="{{ p.get_absolute_url }}?buy=1#downloads">{% icon "cart" 18 %} {% translate "Купить" %}</a>
+          <a class="btn" href="{{ p.get_absolute_url }}?buy=1#downloads">{% icon "cart" 18 %} {{ p.buy_label }}</a>
           {% if p.is_shareware %}<a class="btn btn-ghost" href="{% url 'catalog:download' p.slug %}">{% icon "download" 18 %} {% translate "Пробная версия" %}</a>
           {% elif p.has_demo %}<a class="btn btn-ghost" href="{% url 'catalog:demo' p.slug %}">{% icon "download" 18 %} {% translate "Скачать демо" %}</a>{% endif %}
         {% endif %}
