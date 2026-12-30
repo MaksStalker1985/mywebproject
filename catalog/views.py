@@ -250,6 +250,7 @@ def product_detail(request, slug):
                               and not product.is_free else ""),
             "visitor_os": os_name,
             "download_buttons": download_buttons,
+            "demo_button": next((o for o in download_buttons if o["demo"]), None),
             "other_downloads": other_downloads,
             "testing_locked": testing_locked,
             "is_tester": product.is_tester(request.user),
@@ -271,9 +272,9 @@ def product_detail(request, slug):
 
 
 def _download_options(product, has_access, owned, os_name):
-    """Кнопки скачивания. Возвращает (кнопки, остальные варианты): обычно одна главная кнопка —
-    под систему посетителя, а прочие ОС, общий архив и демо — в списке «Другие версии».
-    Если систему не определить и общего файла нет, кнопки — все варианты полной версии."""
+    """Кнопки скачивания. Возвращает (кнопки, остальные варианты): полная версия и рядом демо — под систему
+    посетителя, а прочие ОС и общий архив — в списке «Другие версии».
+    Если систему не определить и общего файла нет, кнопки — все варианты."""
     from django.urls import reverse
 
     shareware = product.is_shareware and not owned
@@ -300,14 +301,15 @@ def _download_options(product, has_access, owned, os_name):
             demo.append(option(reverse("catalog:demo_os", args=[product.slug, b.os]), b.os,
                                b.get_os_display() if b.os != "any" else "", b.file_size, True))
 
-    main = full or demo
-    if not main:
-        return [], []
-    primary = main[0] if len(main) == 1 else (
-        next((o for o in main if os_name and o["os"] == os_name), None)
-        # Под систему посетителя отдельной сборки нет — общий файл, если он есть
-        or next((o for o in main if o["os"] == "any"), None))
-    buttons = [primary] if primary else list(main)
+    def suitable(options):
+        if len(options) < 2:
+            return options
+        found = (next((o for o in options if os_name and o["os"] == os_name), None)
+                 # Под систему посетителя отдельной сборки нет — общий файл, если он есть
+                 or next((o for o in options if o["os"] == "any"), None))
+        return [found] if found else options
+
+    buttons = suitable(full) + suitable(demo)
     rest = [o for o in full + demo if o not in buttons]
     return buttons, rest
 

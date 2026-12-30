@@ -108,6 +108,23 @@ class DemoAndSharewareTests(TestCase):
         self.assertNotContains(page, 'data-open-dialog="pay-dialog"')
         self.assertContains(page, "Куплено")
 
+    def test_demo_button_next_to_full_version(self):
+        """Полная версия и демо под Windows, Linux и «все ОС» — демо видно сразу, а не в свёрнутом списке."""
+        self.product.distribution = Product.Distribution.SHAREWARE
+        self.product.save()
+        for os_name in ("windows", "linux"):
+            self._build(os_name, b"FULL", ProductBuild.Edition.FULL)
+        for os_name in ("any", "windows", "linux"):
+            self._build(os_name, b"DEMO")
+        for agent, os_name in (("Windows NT 10.0", "windows"), ("X11; Linux x86_64", "linux"), ("Macintosh", "any")):
+            with self.subTest(os=os_name):
+                page = self.client.get(self.product.get_absolute_url(), headers={"User-Agent": f"Mozilla/5.0 ({agent})"})
+                demos = [o["os"] for o in page.context["download_buttons"] if o["demo"]]
+                self.assertEqual(demos, [os_name])
+                url = reverse("catalog:demo_os", args=["g", os_name])
+                self.assertNotIn(url, [o["url"] for o in page.context["other_downloads"]])
+                self.assertContains(page, f'href="{url}"', count=2)  # у цены и в блоке внизу страницы
+
     def test_free_product_ignores_shareware(self):
         self.product.price = 0
         self.product.distribution = Product.Distribution.SHAREWARE

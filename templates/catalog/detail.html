@@ -335,7 +335,8 @@
   </div>
   <div class="hero-actions">
     {% if can_buy %}<button type="button" class="btn btn-lg" data-open-dialog="pay-dialog">{% icon "cart" 20 %} {% translate "Купить" %} · {{ quote.price|floatformat:"-2" }} {{ product.currency }}</button>{% endif %}
-    {% with first=download_buttons.0 %}{% if first %}<a class="btn btn-lg{% if can_buy %} btn-ghost{% endif %}" href="{{ first.url }}">{% icon "download" 20 %} {{ first.text }}</a>{% endif %}{% endwith %}
+    {% if can_buy and demo_button %}<a class="btn btn-lg btn-ghost" href="{{ demo_button.url }}">{% icon "play" 20 %} {{ demo_button.text }}</a>
+    {% elif download_buttons.0 %}<a class="btn btn-lg{% if can_buy %} btn-ghost{% endif %}" href="{{ download_buttons.0.url }}">{% icon "download" 20 %} {{ download_buttons.0.text }}</a>{% endif %}
   </div>
 </section>
 {% endif %}
